@@ -24,22 +24,38 @@ export async function performDataAction(input: PerformDataActionInput): Promise<
 
 // Define tool schemas and functions
 const AddTransactionInputSchema = z.object({
-  type: z.string().describe("The type of transaction (e.g., expense, income)."),
+  type: z.enum(['income', 'expense']).optional().describe("The type of transaction. Inferred from category if not provided."),
   amount: z.number().describe("The amount of the transaction."),
   vendor: z.string().optional().describe("The vendor or source of the transaction."),
-  category: z.string().optional().describe("The category of the transaction (e.g., travel, consulting)."),
-  date: z.string().optional().describe("The date of the transaction (e.g., YYYY-MM-DD)."),
-  currency: z.string().optional().describe("The currency of the transaction (e.g., USD)."),
+  category: z.string().describe("The category of the transaction (e.g., travel, consulting, software)."),
+  date: z.string().optional().describe("The date of the transaction (e.g., YYYY-MM-DD). Defaults to today if not provided."),
+  currency: z.string().optional().describe("The currency of the transaction (e.g., USD). Defaults to USD if not provided."),
 });
 
 const addTransactionTool = ai.defineTool(
   {
     name: 'addTransaction',
-    description: 'Adds a transaction to the system. Handles vendor vs category fallback logic.',
+    description: 'Adds a transaction to the system. Handles vendor vs category fallback logic and infers transaction type.',
     inputSchema: AddTransactionInputSchema,
     outputSchema: z.string(),
   },
   async input => {
+    // Infer type if not provided
+    if (!input.type) {
+      // Simple inference logic, can be expanded
+      const expenseCategories = ['software', 'travel', 'office', 'marketing', 'salaries', 'miscellaneous'];
+      input.type = expenseCategories.includes(input.category.toLowerCase()) ? 'expense' : 'income';
+    }
+
+    // Defaulting for optional fields
+    if (!input.date) {
+        input.date = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+    }
+    if (!input.currency) {
+        input.currency = 'USD';
+    }
+
+    // Vendor/category fallback
     if (!input.category && input.vendor) {
       input.category = "miscellaneous";
     }
@@ -51,7 +67,7 @@ const addTransactionTool = ai.defineTool(
       input.category = "miscellaneous";
     }
     console.log('Adding transaction:', input);
-    return `Successfully added transaction: ${JSON.stringify(input)}`;
+    return `Successfully added ${input.type} transaction for ${input.amount} ${input.currency} in category '${input.category}'.`;
   }
 );
 
@@ -160,7 +176,8 @@ const prompt = ai.definePrompt({
 You can only respond based on internal company data.
 You must always use the available tools to answer questions and perform actions.
 If a query cannot be fulfilled using internal tools or data, politely decline.
-Never answer general knowledge questions or perform external lookups.`,
+Never answer general knowledge questions or perform external lookups.
+When optional information like a date or currency is missing, assume reasonable defaults (today's date, USD).`,
   prompt: `User: {{{query}}}`,
   input: {schema: PerformDataActionInputSchema},
   output: {schema: PerformDataActionOutputSchema},
