@@ -55,7 +55,11 @@ export default function ClientProfilePage() {
     resolver: zodResolver(clientSchema),
     defaultValues: client ? {
       ...client,
-      tags: client.tags?.join(', '),
+      address: client.address || '',
+      website: client.website || '',
+      source: client.source || '',
+      notes: client.notes || '',
+      tags: client.tags?.join(', ') || '',
     } : {},
   });
 
