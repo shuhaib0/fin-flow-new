@@ -15,6 +15,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { invoices as mockInvoices } from '@/lib/data';
 import type { Invoice } from '@/lib/types';
 import { format } from 'date-fns';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { Download, Edit, MoreHorizontal } from 'lucide-react';
 
 const statusStyles = {
   paid: 'bg-green-100 text-green-800 border-green-200',
@@ -33,6 +36,16 @@ export function InvoiceList() {
     const statusMatch = statusFilter === 'all' || invoice.status === statusFilter;
     return searchMatch && statusMatch;
   });
+
+  const handleEdit = (invoiceId: string) => {
+    // Placeholder for edit functionality
+    console.log(`Editing invoice ${invoiceId}`);
+  };
+
+  const handleDownload = (invoiceId: string) => {
+    // Placeholder for download functionality
+    console.log(`Downloading invoice ${invoiceId}`);
+  };
 
   return (
     <div className="space-y-4">
@@ -66,6 +79,7 @@ export function InvoiceList() {
               <TableHead>Due Date</TableHead>
               <TableHead>Amount</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -82,11 +96,31 @@ export function InvoiceList() {
                       {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
                     </Badge>
                   </TableCell>
+                   <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Open menu</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleEdit(invoice.id)}>
+                          <Edit className="mr-2 h-4 w-4" />
+                          <span>Edit</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDownload(invoice.id)}>
+                           <Download className="mr-2 h-4 w-4" />
+                          <span>Download</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center">
+                <TableCell colSpan={7} className="h-24 text-center">
                   No invoices found.
                 </TableCell>
               </TableRow>
