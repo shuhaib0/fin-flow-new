@@ -3,13 +3,13 @@
 /**
  * @fileOverview This file defines a Genkit flow for performing data-related actions based on natural language input.
  *
- * The flow uses function calling to allow the AI agent to interact with tools like adding transactions or creating invoices.
+ * The flow uses function calling to allow the AI agent to interact with tools.
  *
  * - performDataAction - A function that handles the data action process.
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import {z} from 'zod';
 import {
   PerformDataActionInputSchema,
   PerformDataActionOutputSchema,
@@ -24,85 +24,155 @@ export async function performDataAction(input: PerformDataActionInput): Promise<
 
 // Define tool schemas and functions
 const AddTransactionInputSchema = z.object({
-  type: z.string().describe('The type of transaction (e.g., expense, income).'),
-  amount: z.number().describe('The amount of the transaction.'),
-  category: z.string().describe('The category of the transaction (e.g., travel, consulting).'),
-  vendor: z.string().describe('The vendor or source of the transaction.'),
+  type: z.string().describe("The type of transaction (e.g., expense, income)."),
+  amount: z.number().describe("The amount of the transaction."),
+  vendor: z.string().optional().describe("The vendor or source of the transaction."),
+  category: z.string().optional().describe("The category of the transaction (e.g., travel, consulting)."),
+  date: z.string().optional().describe("The date of the transaction (e.g., YYYY-MM-DD)."),
+  currency: z.string().optional().describe("The currency of the transaction (e.g., USD)."),
 });
 
-const addTransaction = ai.defineTool(
+const addTransactionTool = ai.defineTool(
   {
     name: 'addTransaction',
-    description: 'Adds a transaction to the system.',
+    description: 'Adds a transaction to the system. Handles vendor vs category fallback logic.',
     inputSchema: AddTransactionInputSchema,
     outputSchema: z.string(),
   },
   async input => {
-    // Placeholder implementation for adding a transaction.
-    // In a real application, this would interact with a database or other data store.
+    if (!input.category && input.vendor) {
+      input.category = "miscellaneous";
+    }
+    if (!input.vendor && input.category) {
+      input.vendor = "Unspecified Vendor";
+    }
+    if (!input.vendor && !input.category) {
+      input.vendor = "Unspecified Vendor";
+      input.category = "miscellaneous";
+    }
     console.log('Adding transaction:', input);
     return `Successfully added transaction: ${JSON.stringify(input)}`;
   }
 );
 
 const CreateInvoiceInputSchema = z.object({
-  clientName: z.string().describe('The name of the client for the invoice.'),
+  clientName: z.string().describe("The name of the client for the invoice."),
   items: z
     .array(z.object({description: z.string(), quantity: z.number(), unitPrice: z.number()}))
-    .describe('The line items for the invoice.'),
-  dueDate: z.string().describe('The due date for the invoice (YYYY-MM-DD).'),
+    .describe("The line items for the invoice."),
+  dueDate: z.string().describe("The due date for the invoice (YYYY-MM-DD)."),
+  currency: z.string().optional().describe("The currency of the transaction (e.g., USD)."),
 });
 
-const createInvoice = ai.defineTool(
+const createInvoiceTool = ai.defineTool(
   {
     name: 'createInvoice',
-    description: 'Creates an invoice for a client.',
+    description: 'Creates a draft invoice for a client from structured data.',
     inputSchema: CreateInvoiceInputSchema,
     outputSchema: z.string(),
   },
   async input => {
-    // Placeholder implementation for creating an invoice.
-    // In a real application, this would interact with a database or other data store.
     console.log('Creating invoice:', input);
     return `Successfully created invoice for ${input.clientName} with due date ${input.dueDate}`;
   }
 );
 
-const GetFinancialSummaryInputSchema = z.object({
-  timeframe: z.string().optional().describe('The timeframe for the summary (e.g., monthly, yearly).'),
-});
-
-const getFinancialSummary = ai.defineTool(
+const getFinancialSummaryTool = ai.defineTool(
   {
     name: 'getFinancialSummary',
-    description: 'Retrieves a financial summary.',
-    inputSchema: GetFinancialSummaryInputSchema,
+    description: 'Retrieves a financial summary, including total revenue, total expenses, net profit, and invoice stats.',
+    inputSchema: z.object({}),
     outputSchema: z.string(),
   },
-  async input => {
-    // Placeholder implementation for getting a financial summary.
-    // In a real application, this would interact with a database or other data store.
-    console.log('Getting financial summary:', input);
-    return `Retrieved financial summary for ${input.timeframe || 'current period'}`;
+  async () => {
+    console.log('Getting financial summary');
+    // In a real app, this would fetch and calculate real data.
+    return `Financial Summary: Total Revenue: $50000, Total Expenses: $20000, Net Profit: $30000. 10 invoices pending.`;
   }
 );
 
+const getBalanceSheetTool = ai.defineTool(
+    {
+        name: 'getBalanceSheet',
+        description: 'Returns summarized account balances by type (Assets, Liabilities, Equity).',
+        inputSchema: z.object({}),
+        outputSchema: z.string(),
+    },
+    async () => {
+        console.log('Getting balance sheet');
+        return `Balance Sheet: Assets: $100000, Liabilities: $30000, Equity: $70000.`;
+    }
+);
+
+const addClientTool = ai.defineTool(
+    {
+        name: 'addClient',
+        description: 'Adds a new client to the system.',
+        inputSchema: z.object({
+            name: z.string(),
+            contactPerson: z.string(),
+            email: z.string(),
+            phone: z.string(),
+            taxId: z.string().optional(),
+        }),
+        outputSchema: z.string(),
+    },
+    async (input) => {
+        console.log('Adding client:', input);
+        return `Successfully added client: ${input.name}.`;
+    }
+);
+
+const convertQuotationToInvoiceTool = ai.defineTool(
+    {
+        name: 'convertQuotationToInvoice',
+        description: 'Converts an existing quotation to a new invoice.',
+        inputSchema: z.object({ quotationNumber: z.string() }),
+        outputSchema: z.string(),
+    },
+    async (input) => {
+        console.log('Converting quotation to invoice:', input);
+        return `Successfully converted quotation ${input.quotationNumber} to a new invoice.`;
+    }
+);
+
+const getReportTool = ai.defineTool(
+    {
+        name: 'getReport',
+        description: 'Generates a financial report.',
+        inputSchema: z.object({
+            type: z.enum(['P&L', 'Cash Flow', 'Revenue Breakdown', 'Burn Rate']),
+            fromDate: z.string().optional(),
+            toDate: z.string().optional(),
+        }),
+        outputSchema: z.string(),
+    },
+    async (input) => {
+        console.log('Generating report:', input);
+        return `Successfully generated ${input.type} report. [Report data would be here]`;
+    }
+);
+
+
 const prompt = ai.definePrompt({
-  name: 'performDataActionPrompt',
-  prompt: `You are a finance AI assistant. Your job is to follow the user's instructions to perform actions related to financial data.
-
-  You can use the following tools:
-  - addTransaction: Adds a transaction to the system.
-  - createInvoice: Creates an invoice for a client.
-  - getFinancialSummary: Retrieves a financial summary.
-
-  If the user asks a question or gives a command that requires using one of the tools, use the appropriate tool.
-  If the user asks a question that is not about internal company data, reject the request.
-
-  User query: {{{query}}}`,
+  name: 'financeAgent',
+  system: `You are a financial assistant for Ailutions.
+You can only respond based on internal company data.
+You must always use the available tools to answer questions and perform actions.
+If a query cannot be fulfilled using internal tools or data, politely decline.
+Never answer general knowledge questions or perform external lookups.`,
+  prompt: `User: {{{query}}}`,
   input: {schema: PerformDataActionInputSchema},
   output: {schema: PerformDataActionOutputSchema},
-  tools: [addTransaction, createInvoice, getFinancialSummary],
+  tools: [
+    addTransactionTool,
+    createInvoiceTool,
+    getFinancialSummaryTool,
+    getBalanceSheetTool,
+    addClientTool,
+    convertQuotationToInvoiceTool,
+    getReportTool
+  ],
 });
 
 const performDataActionFlow = ai.defineFlow(

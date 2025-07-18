@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview AI agent to answer questions about company financial data.
+ * @fileOverview This file is now deprecated. The functionality has been merged into perform-data-actions.ts.
  *
  * - answerDataQuestions - A function that answers question about company data.
  * - AnswerDataQuestionsInput - The input type for the answerDataQuestions function.
