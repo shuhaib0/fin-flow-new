@@ -116,7 +116,8 @@ export function InvoiceActions({
     setIsOpen(false);
   };
   
-  const total = form.watch('items').reduce((acc, item) => {
+  const watchedItems = form.watch('items') || [];
+  const total = watchedItems.reduce((acc, item) => {
       const quantity = typeof item.quantity === 'number' ? item.quantity : 0;
       const unitPrice = typeof item.unitPrice === 'number' ? item.unitPrice : 0;
       return acc + (quantity * unitPrice);
@@ -296,4 +297,3 @@ export function InvoiceActions({
     </Dialog>
   );
 }
-
