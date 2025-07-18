@@ -13,6 +13,7 @@ import { QuotationActions } from '@/components/quotations/quotation-actions';
 import { invoices as mockInvoices, clients as mockClients, quotations as mockQuotations } from '@/lib/data';
 import type { Invoice, Quotation } from '@/lib/types';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
+import { SalesAnalyticsDashboard } from '@/components/analytics/sales-analytics-dashboard';
 
 interface QuickAccessCardProps {
   title: string;
@@ -47,7 +48,7 @@ function PlaceholderPage({ title, onBack }: { title: string, onBack: () => void 
                     <Button variant="ghost" onClick={onBack}>
                         &larr; Back to Selling
                     </Button>
-                    <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+                    <h1 className="text-3xl font-bold tracking-tight mt-2">{title}</h1>
                 </div>
             </div>
             <div className="flex flex-col items-center justify-center h-96 border rounded-lg bg-card">
@@ -121,7 +122,7 @@ export default function SellingPage() {
             <Button variant="ghost" onClick={handleBackToDashboard}>
                 &larr; Back to Selling
             </Button>
-            <h1 className="text-3xl font-bold tracking-tight">Invoices</h1>
+            <h1 className="text-3xl font-bold tracking-tight mt-2">Invoices</h1>
           </div>
           <InvoiceActions onAddInvoice={handleAddInvoice} />
         </div>
@@ -138,7 +139,7 @@ export default function SellingPage() {
             <Button variant="ghost" onClick={handleBackToDashboard}>
                 &larr; Back to Selling
             </Button>
-            <h1 className="text-3xl font-bold tracking-tight">Quotations</h1>
+            <h1 className="text-3xl font-bold tracking-tight mt-2">Quotations</h1>
           </div>
           <QuotationActions onAddQuotation={handleAddQuotation} />
         </div>
@@ -148,7 +149,19 @@ export default function SellingPage() {
   }
 
   if (view === 'analytics') {
-     return <PlaceholderPage title="Sales Analytics" onBack={handleBackToDashboard} />;
+     return (
+        <div className="flex flex-col gap-8">
+            <div className="flex items-center justify-between">
+                <div>
+                    <Button variant="ghost" onClick={handleBackToDashboard}>
+                        &larr; Back to Selling
+                    </Button>
+                    <h1 className="text-3xl font-bold tracking-tight mt-2">Sales Analytics</h1>
+                </div>
+            </div>
+            <SalesAnalyticsDashboard />
+        </div>
+     );
   }
   
   if (view === 'proposals') {
