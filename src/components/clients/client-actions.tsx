@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import type { Client, ClientStatus } from '@/lib/types';
+import type { Client } from '@/lib/types';
 
 const clientSchema = z.object({
   name: z.string().min(1, 'Company name is required'),
@@ -35,18 +35,22 @@ const clientSchema = z.object({
   status: z.enum(['lead', 'contacted', 'qualified', 'proposal', 'negotiation', 'won', 'lost']),
 });
 
+type ClientFormData = z.infer<typeof clientSchema>;
+
 interface ClientActionsProps {
   client?: Client;
   mode?: 'add' | 'edit';
+  onAddClient?: (data: ClientFormData) => void;
+  onEditClient?: (data: ClientFormData) => void;
 }
 
-export function ClientActions({ client, mode = 'add' }: ClientActionsProps) {
+export function ClientActions({ client, mode = 'add', onAddClient, onEditClient }: ClientActionsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
   const isEdit = mode === 'edit';
   const formRef = useRef<HTMLFormElement>(null);
 
-  const form = useForm<z.infer<typeof clientSchema>>({
+  const form = useForm<ClientFormData>({
     resolver: zodResolver(clientSchema),
     defaultValues: client ? {
       ...client,
@@ -65,11 +69,13 @@ export function ClientActions({ client, mode = 'add' }: ClientActionsProps) {
     },
   });
 
-  const onSubmit = (values: z.infer<typeof clientSchema>) => {
-    console.log({
-      ...values,
-      tags: values.tags?.split(',').map(tag => tag.trim()).filter(Boolean),
-    });
+  const onSubmit = (values: ClientFormData) => {
+    if(isEdit) {
+        onEditClient?.(values);
+    } else {
+        onAddClient?.(values);
+    }
+    
     toast({
       title: isEdit ? 'Client Updated' : 'Lead Added',
       description: `${values.name} has been successfully ${isEdit ? 'updated' : 'added'}.`,
@@ -96,7 +102,6 @@ export function ClientActions({ client, mode = 'add' }: ClientActionsProps) {
       
       if (currentIndex === -1) return;
       
-      // Prevent default form submission on Enter if not on a submit button
       if (event.key === 'Enter' && activeElement.getAttribute('type') !== 'submit') {
          event.preventDefault();
       }

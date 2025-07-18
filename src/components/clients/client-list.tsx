@@ -12,7 +12,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { clients as mockClients } from '@/lib/data';
 import type { Client, ClientStatus } from '@/lib/types';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -40,8 +39,11 @@ const statusDisplay: Record<ClientStatus, string> = {
   lost: 'Lost',
 }
 
-export function ClientList() {
-  const [clients, setClients] = React.useState<Client[]>(mockClients);
+interface ClientListProps {
+  clients: Client[];
+}
+
+export function ClientList({ clients }: ClientListProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<ClientStatus | 'all'>('all');
 
