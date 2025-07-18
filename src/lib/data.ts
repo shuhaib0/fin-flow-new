@@ -1,4 +1,5 @@
-import type { Client, Invoice, Transaction, Quotation, Proposal } from './types';
+
+import type { Client, Invoice, Transaction, Quotation, Proposal, Account } from './types';
 
 export const clients: Client[] = [
   { id: '1', name: 'Innovate Inc.', contactPerson: 'John Doe', email: 'john.doe@innovate.com', phone: '123-456-7890', address: '123 Innovation Drive, Techville, USA', status: 'won', totalRevenue: 18000, createdAt: '2023-01-15', updatedAt: '2023-10-25', lastActivity: '2023-10-25' },
@@ -15,7 +16,7 @@ export const invoices: Invoice[] = [
     id: 'INV-001',
     invoiceNumber: 'INV-001',
     client: { id: '1', name: 'Innovate Inc.', email: 'john.doe@innovate.com', address: '123 Innovation Drive, Techville, USA' },
-    items: [{ description: 'Consulting Services', quantity: 10, unitPrice: 150 }],
+    items: [{ description: 'Consulting Services', quantity: 1, unitPrice: 1500 }],
     totalAmount: 1500,
     status: 'paid',
     issueDate: '2023-10-01',
@@ -58,14 +59,6 @@ export const invoices: Invoice[] = [
     dueDate: '2023-11-20',
     currency: 'USD',
   },
-];
-
-export const transactions: Transaction[] = [
-  { id: '1', type: 'income', amount: 1500, category: 'Consulting', vendor: 'Innovate Inc.', date: '2023-10-15', description: 'Payment for INV-001' },
-  { id: '2', type: 'expense', amount: 250, category: 'Software', vendor: 'Adobe', date: '2023-10-20', description: 'Creative Cloud Subscription' },
-  { id: '3', type: 'expense', amount: 120, category: 'Travel', vendor: 'Uber', date: '2023-10-22', description: 'Client Meeting Travel' },
-  { id: '4', type: 'income', amount: 500, category: 'Maintenance', vendor: 'Innovate Inc.', date: '2023-11-10', description: 'Payment for INV-004' },
-  { id: '5', type: 'expense', amount: 800, category: 'Office Supplies', vendor: 'Staples', date: '2023-11-12', description: 'New office chairs' },
 ];
 
 export const quotations: Quotation[] = [
@@ -128,4 +121,35 @@ export const proposals: Proposal[] = [
         validUntilDate: '2023-11-25',
         currency: 'USD',
     }
+];
+
+// Chart of Accounts
+export const accounts: Account[] = [
+  // Assets
+  { id: 'asset-cash-bank', name: 'Main Bank Account', type: 'asset', subtype: 'Cash', balance: 50000, currency: 'USD', createdAt: '2023-01-01' },
+  { id: 'asset-cash-upi', name: 'UPI Wallet', type: 'asset', subtype: 'Cash', balance: 5000, currency: 'USD', createdAt: '2023-01-01' },
+  { id: 'asset-ar', name: 'Accounts Receivable', type: 'asset', subtype: 'Accounts Receivable', balance: 2450, currency: 'USD', createdAt: '2023-01-01' },
+  // Liabilities
+  { id: 'liability-ap', name: 'Accounts Payable', type: 'liability', subtype: 'Accounts Payable', balance: 1050, currency: 'USD', createdAt: '2023-01-01' },
+  { id: 'liability-cc', name: 'Business Credit Card', type: 'liability', subtype: 'Credit Card', balance: 2500, currency: 'USD', createdAt: '2023-01-01' },
+  // Equity
+  { id: 'equity-capital', name: "Founder's Capital", type: 'equity', subtype: 'Founder Capital', balance: 40000, currency: 'USD', createdAt: '2023-01-01' },
+  { id: 'equity-retained', name: 'Retained Earnings', type: 'equity', subtype: 'Retained Earnings', balance: 13850, currency: 'USD', createdAt: '2023-01-01' },
+  // Income
+  { id: 'income-services', name: 'Service Revenue', type: 'income', subtype: 'Service Revenue', balance: 2000, currency: 'USD', createdAt: '2023-01-01' },
+  { id: 'income-other', name: 'Other Income', type: 'income', subtype: 'Other Income', balance: 0, currency: 'USD', createdAt: '2023-01-01' },
+  // Expenses
+  { id: 'expense-software', name: 'Software & Subscriptions', type: 'expense', subtype: 'Software', balance: 250, currency: 'USD', createdAt: '2023-01-01' },
+  { id: 'expense-travel', name: 'Travel', type: 'expense', subtype: 'Travel', balance: 120, currency: 'USD', createdAt: '2023-01-01' },
+  { id: 'expense-office', name: 'Office Supplies', type: 'expense', subtype: 'Office/Admin', balance: 800, currency: 'USD', createdAt: '2023-01-01' },
+  { id: 'expense-marketing', name: 'Marketing', type: 'expense', subtype: 'Marketing', balance: 0, currency: 'USD', createdAt: '2023-01-01' },
+];
+
+
+export const transactions: Transaction[] = [
+  { id: '1', date: '2023-10-15', amount: 1500, description: 'Payment for INV-001', accountId: 'income-services', paymentAccountId: 'asset-cash-bank', linkedClientId: '1', referenceType: 'invoice', referenceId: 'INV-001' },
+  { id: '2', date: '2023-10-20', amount: 250, description: 'Creative Cloud Subscription', accountId: 'expense-software', paymentAccountId: 'liability-cc' },
+  { id: '3', date: '2023-10-22', amount: 120, description: 'Client Meeting Travel', accountId: 'expense-travel', paymentAccountId: 'asset-cash-upi' },
+  { id: '4', date: '2023-11-10', amount: 500, description: 'Payment for INV-004', accountId: 'income-services', paymentAccountId: 'asset-cash-bank', linkedClientId: '1', referenceType: 'invoice', referenceId: 'INV-004' },
+  { id: '5', date: '2023-11-12', amount: 800, description: 'New office chairs', accountId: 'expense-office', paymentAccountId: 'asset-cash-bank' },
 ];

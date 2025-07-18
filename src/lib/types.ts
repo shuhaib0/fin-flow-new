@@ -1,3 +1,4 @@
+
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -79,12 +80,29 @@ export interface Proposal {
   currency: 'USD' | 'EUR' | 'GBP' | 'INR';
 }
 
+export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense';
+
+export interface Account {
+  id: string;
+  name: string;
+  type: AccountType;
+  subtype: string;
+  balance: number;
+  currency: string;
+  createdAt: string;
+};
+
 export interface Transaction {
   id: string;
-  type: 'income' | 'expense';
-  amount: number;
-  category: string;
-  vendor: string;
   date: string;
+  amount: number;
   description: string;
-}
+  // For single-entry, we just need one account.
+  // For income, this is the income account. For expenses, the expense account.
+  accountId: string; 
+  // We can track the other side for context, e.g., which bank account was used.
+  paymentAccountId: string; 
+  linkedClientId?: string;
+  referenceType?: 'invoice' | 'expense' | 'payroll';
+  referenceId?: string;
+};

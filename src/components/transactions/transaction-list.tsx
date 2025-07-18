@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -10,16 +11,27 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { transactions as mockTransactions } from '@/lib/data';
-import type { Transaction } from '@/lib/types';
+import type { Transaction, Account } from '@/lib/types';
 import { format } from 'date-fns';
+import { Badge } from '../ui/badge';
+import { ArrowRight } from 'lucide-react';
 
-export function TransactionList() {
-  const [transactions] = React.useState<Transaction[]>(mockTransactions);
+interface TransactionListProps {
+  transactions: Transaction[];
+  accounts: Account[];
+}
+
+export function TransactionList({ transactions, accounts }: TransactionListProps) {
   const [filter, setFilter] = React.useState('all');
+  
+  const accountMap = new Map(accounts.map(acc => [acc.id, acc]));
 
   const filteredTransactions = transactions.filter(
-    (transaction) => filter === 'all' || transaction.type === filter
+    (transaction) => {
+        if (filter === 'all') return true;
+        const account = accountMap.get(transaction.accountId);
+        return account?.type === filter;
+    }
   );
 
   return (
@@ -36,43 +48,42 @@ export function TransactionList() {
           <TableHeader>
             <TableRow>
               <TableHead>Date</TableHead>
-              <TableHead>Type</TableHead>
               <TableHead>Description</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Vendor/Source</TableHead>
+              <TableHead>Account</TableHead>
+              <TableHead>From/To Account</TableHead>
               <TableHead className="text-right">Amount</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredTransactions.length > 0 ? (
-              filteredTransactions.map((transaction) => (
-                <TableRow key={transaction.id}>
-                  <TableCell>{format(new Date(transaction.date), 'PPP')}</TableCell>
-                  <TableCell>
-                    <span
-                      className={`capitalize ${
-                        transaction.type === 'income' ? 'text-green-600' : 'text-red-600'
-                      }`}
+              filteredTransactions.map((transaction) => {
+                const account = accountMap.get(transaction.accountId);
+                const paymentAccount = accountMap.get(transaction.paymentAccountId);
+                const isIncome = account?.type === 'income';
+
+                return (
+                    <TableRow key={transaction.id}>
+                    <TableCell>{format(new Date(transaction.date), 'PPP')}</TableCell>
+                    <TableCell className="font-medium">{transaction.description}</TableCell>
+                    <TableCell>
+                        <Badge variant="outline">{account?.name || 'N/A'}</Badge>
+                    </TableCell>
+                    <TableCell>
+                        {paymentAccount?.name || 'N/A'}
+                    </TableCell>
+                    <TableCell
+                        className={`text-right font-medium ${
+                        isIncome ? 'text-green-600' : 'text-red-600'
+                        }`}
                     >
-                      {transaction.type}
-                    </span>
-                  </TableCell>
-                  <TableCell className="font-medium">{transaction.description}</TableCell>
-                  <TableCell>{transaction.category}</TableCell>
-                  <TableCell>{transaction.vendor}</TableCell>
-                  <TableCell
-                    className={`text-right font-medium ${
-                      transaction.type === 'income' ? 'text-green-600' : 'text-red-600'
-                    }`}
-                  >
-                    {transaction.type === 'income' ? '+' : '-'}$
-                    {transaction.amount.toFixed(2)}
-                  </TableCell>
-                </TableRow>
-              ))
+                        {isIncome ? '+' : '-'}${transaction.amount.toFixed(2)}
+                    </TableCell>
+                    </TableRow>
+                )
+              })
             ) : (
               <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center">
+                <TableCell colSpan={5} className="h-24 text-center">
                   No transactions found.
                 </TableCell>
               </TableRow>
