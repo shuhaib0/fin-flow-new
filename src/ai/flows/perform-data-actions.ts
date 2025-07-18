@@ -6,24 +6,19 @@
  * The flow uses function calling to allow the AI agent to interact with tools like adding transactions or creating invoices.
  *
  * - performDataAction - A function that handles the data action process.
- * - PerformDataActionInput - The input type for the performDataAction function.
- * - PerformDataActionOutput - The return type for the performDataAction function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import {
+  PerformDataActionInputSchema,
+  PerformDataActionOutputSchema,
+  type PerformDataActionInput,
+  type PerformDataActionOutput,
+} from './perform-data-actions.types';
 
-const PerformDataActionInputSchema = z.object({
-  query: z.string().describe('The natural language query describing the data action to perform.'),
-});
-export type PerformDataActionInput = z.infer<typeof PerformDataActionInputSchema>;
 
-const PerformDataActionOutputSchema = z.object({
-  result: z.string().describe('The result of the data action.'),
-});
-export type PerformDataActionOutput = z.infer<typeof PerformDataActionOutputSchema>;
-
-async function performDataAction(input: PerformDataActionInput): Promise<PerformDataActionOutput> {
+export async function performDataAction(input: PerformDataActionInput): Promise<PerformDataActionOutput> {
   return performDataActionFlow(input);
 }
 
@@ -121,9 +116,3 @@ const performDataActionFlow = ai.defineFlow(
     return output!;
   }
 );
-
-export {
-  performDataAction,
-  PerformDataActionInputSchema as PerformDataActionInput,
-  PerformDataActionOutputSchema as PerformDataActionOutput,
-};

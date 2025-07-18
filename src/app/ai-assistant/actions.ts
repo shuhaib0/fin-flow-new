@@ -11,7 +11,7 @@ function isAction(query: string): boolean {
   return actionKeywords.some(keyword => lowerCaseQuery.startsWith(keyword));
 }
 
-export async function getAiResponse(query: string) {
+export async function getAiResponse(query: string): Promise<string> {
   try {
     if (isAction(query)) {
       const { result } = await performDataAction({ query });
