@@ -58,17 +58,27 @@ const addTransactionTool = ai.defineTool(
     
     // In a real app, we'd have better logic for account mapping.
     // For now, find the first matching account by subtype or a generic one.
-    const account = mockAccounts.find(a => a.subtype.toLowerCase() === input.category.toLowerCase() && a.type === input.type) || 
-                    mockAccounts.find(a => a.type === input.type);
+    let account = mockAccounts.find(a => a.subtype.toLowerCase() === input.category.toLowerCase() && a.type === input.type);
+    
+    // If a specific category account isn't found, fall back to a generic income/expense account.
+    if (!account) {
+        account = mockAccounts.find(a => a.type === input.type && a.subtype.toLowerCase().includes(input.type));
+    }
 
     if (!account) {
         return `Error: Could not find an appropriate account for category '${input.category}'.`;
     }
     
-    const paymentAccount = mockAccounts.find(a => a.subtype === 'Cash'); // Default to main bank account
+    // Find a cash account to be the source of funds for an expense, or destination for income.
+    let paymentAccount = mockAccounts.find(a => a.subtype.toLowerCase() === 'cash' || a.subtype.toLowerCase() === 'bank');
     
     if (!paymentAccount) {
-         return `Error: Could not find a payment account.`;
+         // If no cash/bank account, just use the first available asset account as a fallback.
+         paymentAccount = mockAccounts.find(a => a.type === 'asset');
+    }
+
+    if (!paymentAccount) {
+      return `Error: Could not find a payment account (e.g., Cash or Bank) to complete the transaction.`;
     }
 
     transactionService.addTransaction({
