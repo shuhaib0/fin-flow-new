@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -44,6 +44,7 @@ export function ClientActions({ client, mode = 'add' }: ClientActionsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
   const isEdit = mode === 'edit';
+  const formRef = useRef<HTMLFormElement>(null);
 
   const form = useForm<z.infer<typeof clientSchema>>({
     resolver: zodResolver(clientSchema),
@@ -79,6 +80,45 @@ export function ClientActions({ client, mode = 'add' }: ClientActionsProps) {
     }
   };
 
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter') {
+      const form = formRef.current;
+      if (!form) return;
+
+      const focusable = Array.from(
+        form.querySelectorAll<HTMLElement>('input, button, select, textarea')
+      ).filter(
+        (el) => !el.hasAttribute('disabled') && !el.hasAttribute('data-radix-collection-item')
+      );
+      
+      const activeElement = document.activeElement as HTMLElement;
+      const currentIndex = focusable.indexOf(activeElement);
+      
+      if (currentIndex === -1) return;
+      
+      // Prevent default form submission on Enter if not on a submit button
+      if (event.key === 'Enter' && activeElement.getAttribute('type') !== 'submit') {
+         event.preventDefault();
+      }
+
+      let nextIndex = currentIndex;
+      if (event.key === 'ArrowDown' || event.key === 'Enter') {
+        nextIndex = (currentIndex + 1) % focusable.length;
+      } else if (event.key === 'ArrowUp') {
+        nextIndex = (currentIndex - 1 + focusable.length) % focusable.length;
+      }
+
+      const nextElement = focusable[nextIndex];
+      if (nextElement) {
+        nextElement.focus();
+        if (nextElement.tagName.toLowerCase() === 'input' || nextElement.tagName.toLowerCase() === 'textarea') {
+            (nextElement as HTMLInputElement | HTMLTextAreaElement).select();
+        }
+      }
+    }
+  };
+
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
@@ -92,7 +132,12 @@ export function ClientActions({ client, mode = 'add' }: ClientActionsProps) {
           <DialogTitle>{isEdit ? 'Edit Client' : 'Add New Lead'}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form 
+            ref={formRef} 
+            onKeyDown={handleKeyDown} 
+            onSubmit={form.handleSubmit(onSubmit)} 
+            className="space-y-4"
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
