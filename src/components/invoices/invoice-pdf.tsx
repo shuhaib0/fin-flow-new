@@ -1,18 +1,8 @@
 
 import React from 'react';
-import { Page, Text, View, Document, StyleSheet, Font, Image } from '@react-pdf/renderer';
+import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import type { Invoice } from '@/lib/types';
-
-// Register fonts
-Font.register({
-  family: 'Inter',
-  fonts: [
-    { src: 'https://fonts.gstatic.com/s/inter/v13/UcC73FwrK3iLTeHuS_fvQtMwCp50KnMa1ZL7.woff2', fontWeight: 400 },
-    { src: 'https://fonts.gstatic.com/s/inter/v13/UcC73FwrK3iLTeHuS_fvQtMwCp50KnMa1ZL7.woff2', fontWeight: 500 },
-    { src: 'https://fonts.gstatic.com/s/inter/v13/UcC73FwrK3iLTeHuS_fvQtMwCp50KnMa1ZL7.woff2', fontWeight: 600 },
-    { src: 'https://fonts.gstatic.com/s/inter/v13/UcC73FwrK3iLTeHuS_fvQtMwCp50KnMa1ZL7.woff2', fontWeight: 700 },
-  ],
-});
+import '@/lib/pdf-fonts'; // Import the font registration
 
 const styles = StyleSheet.create({
   page: {
@@ -34,7 +24,7 @@ const styles = StyleSheet.create({
   companyName: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#E53E3E', // A shade of red
+    color: '#3F51B5', // Primary color
   },
   companyAddress: {
     fontSize: 10,
@@ -63,7 +53,7 @@ const styles = StyleSheet.create({
   },
   tableHeader: {
     flexDirection: 'row',
-    backgroundColor: '#F7FAFC', // gray-100
+    backgroundColor: '#F5F5F5', // Background color
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0', // gray-300
     padding: 5,
@@ -157,7 +147,7 @@ export const InvoicePDFDocument: React.FC<InvoicePDFDocumentProps> = ({ invoice 
         <View>
           <Text style={styles.billTo}>Bill To:</Text>
           <Text>{invoice.client.name}</Text>
-          <Text>{invoice.client.address}</Text>
+          <Text>{invoice.client.address || ''}</Text>
           <Text>{invoice.client.email}</Text>
         </View>
       </View>
