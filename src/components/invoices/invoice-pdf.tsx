@@ -1,8 +1,24 @@
 
 import React from 'react';
-import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
+import { Page, Text, View, Document, StyleSheet, Font } from '@react-pdf/renderer';
 import type { Invoice } from '@/lib/types';
-import '@/lib/pdf-fonts'; // Import the font registration
+
+// Register fonts directly in the component file.
+// This ensures they are available when the component is rendered for PDF generation.
+Font.register({
+  family: 'Inter',
+  fonts: [
+    { 
+      src: 'https://fonts.gstatic.com/s/inter/v13/UcC73FwrK3iLTeHuS_fvQtMwCp50KnMa1ZL7.woff2', 
+      fontWeight: 400 
+    },
+    { 
+      src: 'https://fonts.gstatic.com/s/inter/v13/UcC73FwrK3iLTeHuS_fvQtMwCp50KnMa1ZL7.woff2', 
+      fontWeight: 'bold' 
+    },
+  ],
+});
+
 
 const styles = StyleSheet.create({
   page: {
