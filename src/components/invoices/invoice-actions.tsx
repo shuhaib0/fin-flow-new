@@ -16,14 +16,16 @@ import {
 } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, PlusCircle, Trash2 } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { clients } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import type { Invoice } from '@/lib/types';
 
 const invoiceItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
@@ -33,20 +35,45 @@ const invoiceItemSchema = z.object({
 
 const invoiceSchema = z.object({
   clientId: z.string().min(1, 'Client is required'),
+  status: z.enum(['draft', 'sent', 'paid', 'overdue']),
   issueDate: z.date({ required_error: 'Issue date is required' }),
   dueDate: z.date({ required_error: 'Due date is required' }),
+  currency: z.enum(['USD', 'EUR', 'GBP', 'INR']),
+  notes: z.string().optional(),
   items: z.array(invoiceItemSchema).min(1, "At least one item is required"),
 });
 
-export function InvoiceActions() {
+type InvoiceFormData = z.infer<typeof invoiceSchema>;
+
+interface InvoiceActionsProps {
+  invoice?: Invoice;
+  mode?: 'add' | 'edit';
+  onAddInvoice?: (data: InvoiceFormData) => void;
+  onEditInvoice?: (data: InvoiceFormData) => void;
+}
+
+export function InvoiceActions({ invoice, mode = 'add', onAddInvoice, onEditInvoice }: InvoiceActionsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
+  const isEdit = mode === 'edit';
 
-  const form = useForm<z.infer<typeof invoiceSchema>>({
+  const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
-    defaultValues: {
+    defaultValues: invoice ? {
+      clientId: invoice.client.id,
+      status: invoice.status,
+      issueDate: new Date(invoice.issueDate),
+      dueDate: new Date(invoice.dueDate),
+      currency: invoice.currency,
+      notes: invoice.notes,
+      items: invoice.items,
+    } : {
       clientId: '',
+      status: 'draft',
+      issueDate: new Date(),
       items: [{ description: '', quantity: 1, unitPrice: 0 }],
+      currency: 'USD',
+      notes: '',
     },
   });
 
@@ -55,36 +82,57 @@ export function InvoiceActions() {
     name: 'items',
   });
 
-  const onSubmit = (values: z.infer<typeof invoiceSchema>) => {
-    console.log(values);
+  const onSubmit = (values: InvoiceFormData) => {
+    if (isEdit) {
+      onEditInvoice?.(values);
+    } else {
+      onAddInvoice?.(values);
+    }
+    
     toast({
-      title: 'Invoice Created',
-      description: `A new invoice has been successfully created.`,
+      title: isEdit ? 'Invoice Updated' : 'Invoice Created',
+      description: `The invoice has been successfully ${isEdit ? 'updated' : 'created'}.`,
     });
     setIsOpen(false);
-    form.reset();
+    if (!isEdit) {
+      form.reset({
+        clientId: '',
+        status: 'draft',
+        issueDate: new Date(),
+        items: [{ description: '', quantity: 1, unitPrice: 0 }],
+        currency: 'USD',
+        notes: '',
+      });
+    }
   };
+  
+  const total = form.watch('items').reduce((acc, item) => {
+      const quantity = typeof item.quantity === 'number' ? item.quantity : 0;
+      const unitPrice = typeof item.unitPrice === 'number' ? item.unitPrice : 0;
+      return acc + (quantity * unitPrice);
+  }, 0);
+
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
-          Create Invoice
+          {isEdit ? 'Edit Invoice' : 'Create Invoice'}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Create New Invoice</DialogTitle>
+          <DialogTitle>{isEdit ? 'Edit Invoice' : 'Create New Invoice'}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <FormField
                 control={form.control}
                 name="clientId"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="md:col-span-2">
                     <FormLabel>Client</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
@@ -134,30 +182,97 @@ export function InvoiceActions() {
               )} />
             </div>
             
-            <div className="space-y-2">
+            <div className="border-t pt-4 space-y-2">
               <FormLabel>Items</FormLabel>
-              {fields.map((field, index) => (
-                <div key={field.id} className="flex gap-2 items-start">
-                  <FormField control={form.control} name={`items.${index}.description`} render={({ field }) => (
-                    <FormItem className="flex-1"><FormControl><Input placeholder="Item description" {...field} /></FormControl><FormMessage /></FormItem>
-                  )} />
-                  <FormField control={form.control} name={`items.${index}.quantity`} render={({ field }) => (
-                    <FormItem className="w-24"><FormControl><Input type="number" placeholder="Qty" {...field} /></FormControl><FormMessage /></FormItem>
-                  )} />
-                  <FormField control={form.control} name={`items.${index}.unitPrice`} render={({ field }) => (
-                    <FormItem className="w-32"><FormControl><Input type="number" placeholder="Price" {...field} /></FormControl><FormMessage /></FormItem>
-                  )} />
-                  <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
-                </div>
-              ))}
+              <div className="space-y-2">
+                {fields.map((field, index) => (
+                  <div key={field.id} className="grid grid-cols-12 gap-2 items-start">
+                    <FormField control={form.control} name={`items.${index}.description`} render={({ field }) => (
+                      <FormItem className="col-span-6"><FormControl><Input placeholder="Item description" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name={`items.${index}.quantity`} render={({ field }) => (
+                      <FormItem className="col-span-2"><FormControl><Input type="number" placeholder="Qty" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name={`items.${index}.unitPrice`} render={({ field }) => (
+                      <FormItem className="col-span-2"><FormControl><Input type="number" placeholder="Price" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                     <div className="col-span-1 flex items-center justify-end font-medium">
+                        ${((form.watch(`items.${index}.quantity`) || 0) * (form.watch(`items.${index}.unitPrice`) || 0)).toFixed(2)}
+                     </div>
+                    <Button type="button" variant="ghost" size="icon" className="col-span-1" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                ))}
+              </div>
               <Button type="button" variant="outline" size="sm" onClick={() => append({ description: '', quantity: 1, unitPrice: 0 })}>
                 <PlusCircle className="mr-2 h-4 w-4" /> Add Item
               </Button>
             </div>
+             <div className="flex justify-end">
+                <div className="w-full max-w-xs space-y-2">
+                    <div className="flex justify-between">
+                        <span className="text-muted-foreground">Subtotal</span>
+                        <span>${total.toFixed(2)}</span>
+                    </div>
+                     <div className="flex justify-between">
+                        <span className="text-muted-foreground">Tax (0%)</span>
+                        <span>$0.00</span>
+                    </div>
+                     <div className="flex justify-between font-bold text-lg">
+                        <span>Total</span>
+                        <span>${total.toFixed(2)}</span>
+                    </div>
+                </div>
+            </div>
             
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t pt-4">
+                 <FormField
+                    control={form.control}
+                    name="notes"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Notes / Terms</FormLabel>
+                        <FormControl><Textarea placeholder="Thank you for your business." {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <div className="space-y-4">
+                    <FormField control={form.control} name="currency" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Currency</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    <SelectItem value="USD">USD</SelectItem>
+                                    <SelectItem value="EUR">EUR</SelectItem>
+                                    <SelectItem value="GBP">GBP</SelectItem>
+                                    <SelectItem value="INR">INR</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                     <FormField control={form.control} name="status" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Status</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    <SelectItem value="draft">Draft</SelectItem>
+                                    <SelectItem value="sent">Sent</SelectItem>
+                                    <SelectItem value="paid">Paid</SelectItem>
+                                    <SelectItem value="overdue">Overdue</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                </div>
+            </div>
+
             <DialogFooter>
               <DialogClose asChild><Button type="button" variant="secondary">Cancel</Button></DialogClose>
-              <Button type="submit">Create Invoice</Button>
+              <Button type="submit">{isEdit ? 'Save Changes' : 'Create Invoice'}</Button>
             </DialogFooter>
           </form>
         </Form>

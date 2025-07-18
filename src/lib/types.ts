@@ -23,6 +23,7 @@ export interface Client {
   updatedAt: string;
   lastActivity?: string;
   totalRevenue?: number;
+  invoiceCount?: number;
 }
 
 export interface InvoiceItem {
@@ -31,14 +32,35 @@ export interface InvoiceItem {
   unitPrice: number;
 }
 
+export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue';
+
 export interface Invoice {
   id: string;
-  client: Pick<Client, 'id' | 'name'>;
+  invoiceNumber: string;
+  client: Pick<Client, 'id' | 'name' | 'email' | 'address'>;
   items: InvoiceItem[];
   totalAmount: number;
-  status: 'draft' | 'sent' | 'paid' | 'overdue';
+  status: InvoiceStatus;
   issueDate: string;
   dueDate: string;
+  currency: 'USD' | 'EUR' | 'GBP' | 'INR';
+  notes?: string;
+  quotationRef?: string;
+}
+
+export type QuotationStatus = 'draft' | 'sent' | 'accepted' | 'rejected';
+
+export interface Quotation {
+  id: string;
+  quotationNumber: string;
+  client: Pick<Client, 'id' | 'name' | 'email' | 'address'>;
+  items: InvoiceItem[];
+  totalAmount: number;
+  status: QuotationStatus;
+  issueDate: string;
+  dueDate: string;
+  currency: 'USD' | 'EUR' | 'GBP' | 'INR';
+  notes?: string;
 }
 
 export interface Transaction {

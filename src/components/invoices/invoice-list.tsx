@@ -12,38 +12,41 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { invoices as mockInvoices } from '@/lib/data';
-import type { Invoice } from '@/lib/types';
+import type { Invoice, InvoiceStatus } from '@/lib/types';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Download, Edit, MoreHorizontal } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { InvoiceActions } from './invoice-actions';
 
-const statusStyles = {
+const statusStyles: Record<InvoiceStatus, string> = {
   paid: 'bg-green-100 text-green-800 border-green-200',
   sent: 'bg-blue-100 text-blue-800 border-blue-200',
   draft: 'bg-gray-100 text-gray-800 border-gray-200',
   overdue: 'bg-red-100 text-red-800 border-red-200',
 };
 
-export function InvoiceList() {
-  const [invoices, setInvoices] = React.useState<Invoice[]>(mockInvoices);
+interface InvoiceListProps {
+    invoices: Invoice[];
+}
+
+export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
+  const [invoices, setInvoices] = React.useState<Invoice[]>(initialInvoices);
   const [searchTerm, setSearchTerm] = React.useState('');
-  const [statusFilter, setStatusFilter] = React.useState('all');
+  const [statusFilter, setStatusFilter] = React.useState<InvoiceStatus | 'all'>('all');
+
+  React.useEffect(() => {
+    setInvoices(initialInvoices);
+  }, [initialInvoices]);
 
   const filteredInvoices = invoices.filter((invoice) => {
-    const searchMatch = invoice.client.name.toLowerCase().includes(searchTerm.toLowerCase()) || invoice.id.toLowerCase().includes(searchTerm.toLowerCase());
+    const searchMatch = invoice.client.name.toLowerCase().includes(searchTerm.toLowerCase()) || invoice.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase());
     const statusMatch = statusFilter === 'all' || invoice.status === statusFilter;
     return searchMatch && statusMatch;
   });
 
-  const handleEdit = (invoiceId: string) => {
-    // Placeholder for edit functionality
-    console.log(`Editing invoice ${invoiceId}`);
-  };
-
   const handleDownload = (invoiceId: string) => {
-    // Placeholder for download functionality
     console.log(`Downloading invoice ${invoiceId}`);
   };
 
@@ -56,7 +59,7 @@ export function InvoiceList() {
           onChange={(e) => setSearchTerm(e.target.value)}
           className="max-w-sm"
         />
-        <Select onValueChange={setStatusFilter} defaultValue="all">
+        <Select onValueChange={(value) => setStatusFilter(value as InvoiceStatus | 'all')} defaultValue="all">
             <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
@@ -86,13 +89,13 @@ export function InvoiceList() {
             {filteredInvoices.length > 0 ? (
               filteredInvoices.map((invoice) => (
                 <TableRow key={invoice.id}>
-                  <TableCell className="font-medium">{invoice.id}</TableCell>
+                  <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
                   <TableCell>{invoice.client.name}</TableCell>
                   <TableCell>{format(new Date(invoice.issueDate), 'PPP')}</TableCell>
                   <TableCell>{format(new Date(invoice.dueDate), 'PPP')}</TableCell>
                   <TableCell>${invoice.totalAmount.toFixed(2)}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={statusStyles[invoice.status]}>
+                    <Badge variant="outline" className={cn(statusStyles[invoice.status])}>
                       {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
                     </Badge>
                   </TableCell>
@@ -105,9 +108,10 @@ export function InvoiceList() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEdit(invoice.id)}>
-                          <Edit className="mr-2 h-4 w-4" />
-                          <span>Edit</span>
+                        <DropdownMenuItem asChild>
+                           <div className="w-full">
+                               <InvoiceActions mode="edit" invoice={invoice} />
+                           </div>
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleDownload(invoice.id)}>
                            <Download className="mr-2 h-4 w-4" />

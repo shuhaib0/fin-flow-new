@@ -1,28 +1,31 @@
-import type { Client, Invoice, Transaction } from './types';
+import type { Client, Invoice, Transaction, Quotation } from './types';
 
 export const clients: Client[] = [
-  { id: '1', name: 'Innovate Inc.', contactPerson: 'John Doe', email: 'john.doe@innovate.com', phone: '123-456-7890', status: 'won', totalRevenue: 18000, createdAt: '2023-01-15', updatedAt: '2023-10-25', lastActivity: '2023-10-25' },
-  { id: '2', name: 'Solutions Co.', contactPerson: 'Jane Smith', email: 'jane.smith@solutions.com', phone: '234-567-8901', status: 'won', totalRevenue: 12300.50, createdAt: '2023-02-20', updatedAt: '2023-11-01', lastActivity: '2023-11-01' },
-  { id: '3', name: 'Synergy Corp.', contactPerson: 'Peter Jones', email: 'peter.jones@synergy.com', phone: '345-678-9012', status: 'lost', totalRevenue: 0, createdAt: '2023-03-10', updatedAt: '2023-09-15', lastActivity: '2023-09-15' },
-  { id: '4', name: 'Quantum Leap', contactPerson: 'Mary Johnson', email: 'mary.j@quantum.com', phone: '456-789-0123', status: 'proposal', totalRevenue: 9800, createdAt: '2023-04-05', updatedAt: '2023-11-05', lastActivity: '2023-11-05' },
-  { id: '5', name: 'Apex Solutions', contactPerson: 'David Williams', email: 'david.w@apex.com', phone: '567-890-1234', status: 'negotiation', totalRevenue: 5400.75, createdAt: '2023-05-12', updatedAt: '2023-11-10', lastActivity: '2023-11-10' },
-  { id: '6', name: 'New Horizons', contactPerson: 'Sarah Brown', email: 'sarah.b@newhorizons.com', phone: '678-901-2345', status: 'qualified', createdAt: '2023-06-22', updatedAt: '2023-11-12', lastActivity: '2023-11-12' },
-  { id: '7', name: 'Lead Gen Example', contactPerson: 'Tom Wilson', email: 'tom.w@leadgen.com', phone: '789-012-3456', status: 'lead', createdAt: '2023-07-01', updatedAt: '2023-10-30', lastActivity: '2023-10-30' },
+  { id: '1', name: 'Innovate Inc.', contactPerson: 'John Doe', email: 'john.doe@innovate.com', phone: '123-456-7890', address: '123 Innovation Drive, Techville, USA', status: 'won', totalRevenue: 18000, createdAt: '2023-01-15', updatedAt: '2023-10-25', lastActivity: '2023-10-25' },
+  { id: '2', name: 'Solutions Co.', contactPerson: 'Jane Smith', email: 'jane.smith@solutions.com', phone: '234-567-8901', address: '456 Solution Ave, Business City, USA', status: 'won', totalRevenue: 12300.50, createdAt: '2023-02-20', updatedAt: '2023-11-01', lastActivity: '2023-11-01' },
+  { id: '3', name: 'Synergy Corp.', contactPerson: 'Peter Jones', email: 'peter.jones@synergy.com', phone: '345-678-9012', address: '789 Synergy Blvd, Corporate Town, USA', status: 'lost', totalRevenue: 0, createdAt: '2023-03-10', updatedAt: '2023-09-15', lastActivity: '2023-09-15' },
+  { id: '4', name: 'Quantum Leap', contactPerson: 'Mary Johnson', email: 'mary.j@quantum.com', phone: '456-789-0123', address: '101 Quantum Rd, Futureville, USA', status: 'proposal', totalRevenue: 9800, createdAt: '2023-04-05', updatedAt: '2023-11-05', lastActivity: '2023-11-05' },
+  { id: '5', name: 'Apex Solutions', contactPerson: 'David Williams', email: 'david.w@apex.com', phone: '567-890-1234', address: '210 Apex Peak, Summit City, USA', status: 'negotiation', totalRevenue: 5400.75, createdAt: '2023-05-12', updatedAt: '2023-11-10', lastActivity: '2023-11-10' },
+  { id: '6', name: 'New Horizons', contactPerson: 'Sarah Brown', email: 'sarah.b@newhorizons.com', phone: '678-901-2345', address: '321 Horizon Ct, Discovery Plains, USA', status: 'qualified', createdAt: '2023-06-22', updatedAt: '2023-11-12', lastActivity: '2023-11-12' },
+  { id: '7', name: 'Lead Gen Example', contactPerson: 'Tom Wilson', email: 'tom.w@leadgen.com', phone: '789-012-3456', address: '432 Lead St, Prospect Valley, USA', status: 'lead', createdAt: '2023-07-01', updatedAt: '2023-10-30', lastActivity: '2023-10-30' },
 ];
 
 export const invoices: Invoice[] = [
   {
     id: 'INV-001',
-    client: { id: '1', name: 'Innovate Inc.' },
+    invoiceNumber: 'INV-001',
+    client: { id: '1', name: 'Innovate Inc.', email: 'john.doe@innovate.com', address: '123 Innovation Drive, Techville, USA' },
     items: [{ description: 'Consulting Services', quantity: 10, unitPrice: 150 }],
     totalAmount: 1500,
     status: 'paid',
     issueDate: '2023-10-01',
     dueDate: '2023-10-31',
+    currency: 'USD',
   },
   {
     id: 'INV-002',
-    client: { id: '2', name: 'Solutions Co.' },
+    invoiceNumber: 'INV-002',
+    client: { id: '2', name: 'Solutions Co.', email: 'jane.smith@solutions.com', address: '456 Solution Ave, Business City, USA' },
     items: [
       { description: 'Software Development', quantity: 20, unitPrice: 120 },
       { description: 'Cloud Hosting', quantity: 1, unitPrice: 50 },
@@ -31,24 +34,29 @@ export const invoices: Invoice[] = [
     status: 'sent',
     issueDate: '2023-10-15',
     dueDate: '2023-11-15',
+    currency: 'USD',
   },
   {
     id: 'INV-003',
-    client: { id: '4', name: 'Quantum Leap' },
+    invoiceNumber: 'INV-003',
+    client: { id: '4', name: 'Quantum Leap', email: 'mary.j@quantum.com', address: '101 Quantum Rd, Futureville, USA' },
     items: [{ description: 'Marketing Campaign', quantity: 1, unitPrice: 3000 }],
     totalAmount: 3000,
     status: 'draft',
     issueDate: '2023-11-01',
     dueDate: '2023-12-01',
+    currency: 'USD',
   },
     {
     id: 'INV-004',
-    client: { id: '1', name: 'Innovate Inc.' },
+    invoiceNumber: 'INV-004',
+    client: { id: '1', name: 'Innovate Inc.', email: 'john.doe@innovate.com', address: '123 Innovation Drive, Techville, USA' },
     items: [{ description: 'Website Maintenance', quantity: 1, unitPrice: 500 }],
     totalAmount: 500,
     status: 'paid',
     issueDate: '2023-11-05',
     dueDate: '2023-11-20',
+    currency: 'USD',
   },
 ];
 
@@ -59,3 +67,5 @@ export const transactions: Transaction[] = [
   { id: '4', type: 'income', amount: 500, category: 'Maintenance', vendor: 'Innovate Inc.', date: '2023-11-10', description: 'Payment for INV-004' },
   { id: '5', type: 'expense', amount: 800, category: 'Office Supplies', vendor: 'Staples', date: '2023-11-12', description: 'New office chairs' },
 ];
+
+export const quotations: Quotation[] = [];
