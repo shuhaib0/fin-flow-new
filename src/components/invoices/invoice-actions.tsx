@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,7 +21,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, PlusCircle, Trash2, X } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { clients } from '@/lib/data';
 import { cn } from '@/lib/utils';
@@ -48,34 +49,53 @@ type InvoiceFormData = z.infer<typeof invoiceSchema>;
 interface InvoiceActionsProps {
   invoice?: Invoice;
   mode?: 'add' | 'edit';
+  isOpen?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
   onAddInvoice?: (data: InvoiceFormData) => void;
   onEditInvoice?: (data: InvoiceFormData) => void;
 }
 
-export function InvoiceActions({ invoice, mode = 'add', onAddInvoice, onEditInvoice }: InvoiceActionsProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function InvoiceActions({ 
+    invoice, 
+    mode = 'add', 
+    isOpen: controlledIsOpen,
+    onOpenChange: setControlledIsOpen,
+    onAddInvoice, 
+    onEditInvoice 
+}: InvoiceActionsProps) {
+  const [internalIsOpen, setInternalIsOpen] = useState(false);
   const { toast } = useToast();
   const isEdit = mode === 'edit';
 
+  const isOpen = controlledIsOpen ?? internalIsOpen;
+  const setIsOpen = setControlledIsOpen ?? setInternalIsOpen;
+
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
-    defaultValues: invoice ? {
-      clientId: invoice.client.id,
-      status: invoice.status,
-      issueDate: new Date(invoice.issueDate),
-      dueDate: new Date(invoice.dueDate),
-      currency: invoice.currency,
-      notes: invoice.notes,
-      items: invoice.items,
-    } : {
-      clientId: '',
-      status: 'draft',
-      issueDate: new Date(),
-      items: [{ description: '', quantity: 1, unitPrice: 0 }],
-      currency: 'USD',
-      notes: '',
-    },
   });
+  
+  useEffect(() => {
+    if (isOpen && (invoice || mode === 'add')) {
+      const defaultValues = invoice ? {
+        clientId: invoice.client.id,
+        status: invoice.status,
+        issueDate: new Date(invoice.issueDate),
+        dueDate: new Date(invoice.dueDate),
+        currency: invoice.currency,
+        notes: invoice.notes,
+        items: invoice.items,
+      } : {
+        clientId: '',
+        status: 'draft' as const,
+        issueDate: new Date(),
+        items: [{ description: '', quantity: 1, unitPrice: 0 }],
+        currency: 'USD' as const,
+        notes: '',
+      };
+      form.reset(defaultValues);
+    }
+  }, [isOpen, invoice, form, mode]);
+
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -94,16 +114,6 @@ export function InvoiceActions({ invoice, mode = 'add', onAddInvoice, onEditInvo
       description: `The invoice has been successfully ${isEdit ? 'updated' : 'created'}.`,
     });
     setIsOpen(false);
-    if (!isEdit) {
-      form.reset({
-        clientId: '',
-        status: 'draft',
-        issueDate: new Date(),
-        items: [{ description: '', quantity: 1, unitPrice: 0 }],
-        currency: 'USD',
-        notes: '',
-      });
-    }
   };
   
   const total = form.watch('items').reduce((acc, item) => {
@@ -113,17 +123,10 @@ export function InvoiceActions({ invoice, mode = 'add', onAddInvoice, onEditInvo
   }, 0);
 
 
-  return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          {isEdit ? 'Edit Invoice' : 'Create Invoice'}
-        </Button>
-      </DialogTrigger>
+  const dialogContent = (
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{isEdit ? 'Edit Invoice' : 'Create New Invoice'}</DialogTitle>
+          <DialogTitle>{isEdit ? `Edit Invoice ${invoice?.invoiceNumber}` : 'Create New Invoice'}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -271,12 +274,26 @@ export function InvoiceActions({ invoice, mode = 'add', onAddInvoice, onEditInvo
             </div>
 
             <DialogFooter>
-              <DialogClose asChild><Button type="button" variant="secondary">Cancel</Button></DialogClose>
+              <DialogClose asChild><Button type="button" variant="secondary" onClick={() => setIsOpen(false)}>Cancel</Button></DialogClose>
               <Button type="submit">{isEdit ? 'Save Changes' : 'Create Invoice'}</Button>
             </DialogFooter>
           </form>
         </Form>
       </DialogContent>
+  );
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      {!isEdit && (
+        <DialogTrigger asChild>
+          <Button>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Create Invoice
+          </Button>
+        </DialogTrigger>
+      )}
+      {dialogContent}
     </Dialog>
   );
 }
+

@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -19,6 +20,8 @@ import { Button } from '@/components/ui/button';
 import { Download, Edit, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { InvoiceActions } from './invoice-actions';
+import { pdf } from '@react-pdf/renderer';
+import { InvoicePDFDocument } from './invoice-pdf';
 
 const statusStyles: Record<InvoiceStatus, string> = {
   paid: 'bg-green-100 text-green-800 border-green-200',
@@ -35,6 +38,8 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
   const [invoices, setInvoices] = React.useState<Invoice[]>(initialInvoices);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<InvoiceStatus | 'all'>('all');
+  const [isEditOpen, setIsEditOpen] = React.useState(false);
+  const [selectedInvoice, setSelectedInvoice] = React.useState<Invoice | undefined>(undefined);
 
   React.useEffect(() => {
     setInvoices(initialInvoices);
@@ -46,9 +51,34 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
     return searchMatch && statusMatch;
   });
 
-  const handleDownload = (invoiceId: string) => {
-    console.log(`Downloading invoice ${invoiceId}`);
+  const handleDownload = async (invoice: Invoice) => {
+    const blob = await pdf(<InvoicePDFDocument invoice={invoice} />).toBlob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${invoice.invoiceNumber}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
+  
+  const handleEditClick = (invoice: Invoice) => {
+    setSelectedInvoice(invoice);
+    setIsEditOpen(true);
+  };
+  
+  const handleEditInvoice = (updatedInvoiceData: any) => {
+    // In a real app, you'd update this in your database
+    setInvoices(prevInvoices => 
+        prevInvoices.map(inv => 
+            inv.id === selectedInvoice?.id ? { ...inv, ...updatedInvoiceData, client: inv.client } : inv
+        )
+    );
+    setIsEditOpen(false);
+    setSelectedInvoice(undefined);
+  };
+
 
   return (
     <div className="space-y-4">
@@ -108,12 +138,11 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                           <div className="w-full">
-                               <InvoiceActions mode="edit" invoice={invoice} />
-                           </div>
+                        <DropdownMenuItem onClick={() => handleEditClick(invoice)}>
+                           <Edit className="mr-2 h-4 w-4" />
+                           <span>Edit</span>
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDownload(invoice.id)}>
+                        <DropdownMenuItem onClick={() => handleDownload(invoice)}>
                            <Download className="mr-2 h-4 w-4" />
                           <span>Download</span>
                         </DropdownMenuItem>
@@ -132,6 +161,16 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
           </TableBody>
         </Table>
       </div>
+
+       {selectedInvoice && (
+        <InvoiceActions
+            mode="edit"
+            invoice={selectedInvoice}
+            isOpen={isEditOpen}
+            onOpenChange={setIsEditOpen}
+            onEditInvoice={handleEditInvoice}
+        />
+       )}
     </div>
   );
 }
