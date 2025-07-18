@@ -20,7 +20,6 @@ import { Button } from '@/components/ui/button';
 import { Download, Edit, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { InvoiceActions } from './invoice-actions';
-import { pdf } from '@react-pdf/renderer';
 import { InvoicePDFDocument } from './invoice-pdf';
 
 const statusStyles: Record<InvoiceStatus, string> = {
@@ -52,6 +51,7 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
   });
 
   const handleDownload = async (invoice: Invoice) => {
+    const { pdf } = await import('@react-pdf/renderer');
     const blob = await pdf(<InvoicePDFDocument invoice={invoice} />).toBlob();
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
