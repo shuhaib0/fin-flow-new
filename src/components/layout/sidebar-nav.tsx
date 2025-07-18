@@ -20,7 +20,7 @@ export function SidebarNav() {
   const menuItems = [
     { href: '/', label: 'Dashboard', icon: <Home /> },
     { href: '/clients', label: 'Clients', icon: <Users /> },
-    { href: '/invoices', label: 'Invoices', icon: <FileText /> },
+    { href: '/invoices', label: 'Sales', icon: <FileText /> },
     { href: '/transactions', label: 'Transactions', icon: <Receipt /> },
     { href: '/ai-assistant', label: 'AI Assistant', icon: <Bot /> },
   ];
