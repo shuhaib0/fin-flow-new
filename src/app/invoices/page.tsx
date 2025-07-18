@@ -111,7 +111,7 @@ export default function SellingPage() {
           <QuickAccessCard title="Invoices" onClick={() => setView('invoices')} />
           <QuickAccessCard title="Quotations" badge="Coming Soon" />
           <QuickAccessCard title="Sales Analytics" badge="Coming Soon" />
-          <QuickAccessCard title="Dashboard" badge="Coming Soon" />
+          <QuickAccessCard title="Proposals" badge="Coming Soon" />
         </div>
       </div>
     </div>
