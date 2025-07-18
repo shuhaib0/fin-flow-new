@@ -16,16 +16,21 @@ import {
   type PerformDataActionInput,
   type PerformDataActionOutput,
 } from './perform-data-actions.types';
+import * as transactionService from '@/lib/services/transactionService';
+import { accounts as mockAccounts } from '@/lib/data';
 
 
 export async function performDataAction(input: PerformDataActionInput): Promise<PerformDataActionOutput> {
-  return performDataActionFlow(input);
+  const result = await performDataActionFlow(input);
+  // The flow returns a structured output, but for the chat we only need the text response.
+  return { result: result.response.text || "I was unable to process that request." };
 }
 
 // Define tool schemas and functions
 const AddTransactionInputSchema = z.object({
   type: z.enum(['income', 'expense']).optional().describe("The type of transaction. Inferred from category if not provided."),
   amount: z.number().describe("The amount of the transaction."),
+  description: z.string().describe("A brief description of the transaction."),
   vendor: z.string().optional().describe("The vendor or source of the transaction."),
   category: z.string().describe("The category of the transaction (e.g., travel, consulting, software)."),
   date: z.string().optional().describe("The date of the transaction (e.g., YYYY-MM-DD). Defaults to today if not provided."),
@@ -42,32 +47,39 @@ const addTransactionTool = ai.defineTool(
   async input => {
     // Infer type if not provided
     if (!input.type) {
-      // Simple inference logic, can be expanded
       const expenseCategories = ['software', 'travel', 'office', 'marketing', 'salaries', 'miscellaneous'];
       input.type = expenseCategories.includes(input.category.toLowerCase()) ? 'expense' : 'income';
     }
 
     // Defaulting for optional fields
     if (!input.date) {
-        input.date = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+        input.date = new Date().toISOString().split('T')[0];
     }
-    if (!input.currency) {
-        input.currency = 'USD';
+    
+    // In a real app, we'd have better logic for account mapping.
+    // For now, find the first matching account by subtype or a generic one.
+    const account = mockAccounts.find(a => a.subtype.toLowerCase() === input.category.toLowerCase() && a.type === input.type) || 
+                    mockAccounts.find(a => a.type === input.type);
+
+    if (!account) {
+        return `Error: Could not find an appropriate account for category '${input.category}'.`;
+    }
+    
+    const paymentAccount = mockAccounts.find(a => a.subtype === 'Cash'); // Default to main bank account
+    
+    if (!paymentAccount) {
+         return `Error: Could not find a payment account.`;
     }
 
-    // Vendor/category fallback
-    if (!input.category && input.vendor) {
-      input.category = "miscellaneous";
-    }
-    if (!input.vendor && input.category) {
-      input.vendor = "Unspecified Vendor";
-    }
-    if (!input.vendor && !input.category) {
-      input.vendor = "Unspecified Vendor";
-      input.category = "miscellaneous";
-    }
-    console.log('Adding transaction:', input);
-    return `Successfully added ${input.type} transaction for ${input.amount} ${input.currency} in category '${input.category}'.`;
+    transactionService.addTransaction({
+        date: input.date,
+        amount: input.amount,
+        description: input.description,
+        accountId: account.id,
+        paymentAccountId: paymentAccount.id,
+    });
+    
+    return `Successfully added ${input.type} transaction for $${input.amount} in category '${input.category}'.`;
   }
 );
 
@@ -180,7 +192,6 @@ Never answer general knowledge questions or perform external lookups.
 When optional information like a date or currency is missing, assume reasonable defaults (today's date, USD).`,
   prompt: `User: {{{query}}}`,
   input: {schema: PerformDataActionInputSchema},
-  output: {schema: PerformDataActionOutputSchema},
   tools: [
     addTransactionTool,
     createInvoiceTool,
@@ -196,10 +207,10 @@ const performDataActionFlow = ai.defineFlow(
   {
     name: 'performDataActionFlow',
     inputSchema: PerformDataActionInputSchema,
-    outputSchema: PerformDataActionOutputSchema,
+    outputSchema: z.any(),
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    const response = await prompt(input);
+    return response;
   }
 );

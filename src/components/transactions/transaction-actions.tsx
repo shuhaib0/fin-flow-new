@@ -25,7 +25,7 @@ import { CalendarIcon, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import type { Account } from '@/lib/types';
+import type { Account, Transaction } from '@/lib/types';
 
 const transactionSchema = z.object({
   description: z.string().min(1, 'Description is required'),
@@ -35,16 +35,18 @@ const transactionSchema = z.object({
   date: z.date({ required_error: 'Date is required' }),
 });
 
+type TransactionFormData = z.infer<typeof transactionSchema>;
+
 interface TransactionActionsProps {
     accounts: Account[];
-    onAddTransaction: (data: z.infer<typeof transactionSchema>) => void;
+    onAddTransaction: (data: Omit<Transaction, 'id'>) => void;
 }
 
 export function TransactionActions({ accounts, onAddTransaction }: TransactionActionsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
 
-  const form = useForm<z.infer<typeof transactionSchema>>({
+  const form = useForm<TransactionFormData>({
     resolver: zodResolver(transactionSchema),
     defaultValues: {
       description: '',
@@ -54,8 +56,11 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
     },
   });
 
-  const onSubmit = (values: z.infer<typeof transactionSchema>) => {
-    onAddTransaction(values);
+  const onSubmit = (values: TransactionFormData) => {
+    onAddTransaction({
+        ...values,
+        date: values.date.toISOString(),
+    });
     toast({
       title: 'Transaction Added',
       description: `The transaction has been successfully added.`,

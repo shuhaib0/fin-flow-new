@@ -7,7 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { TransactionList } from "@/components/transactions/transaction-list";
 import { TransactionActions } from "@/components/transactions/transaction-actions";
 import { ChartOfAccounts } from '@/components/accounts/chart-of-accounts';
-import { transactions as mockTransactions, accounts as mockAccounts } from '@/lib/data';
+import * as transactionService from '@/lib/services/transactionService';
+import { accounts as mockAccounts } from '@/lib/data';
 import type { Transaction, Account } from '@/lib/types';
 import { ProfitLossChart } from '@/components/transactions/profit-loss-chart';
 import { SummaryCard } from '@/components/dashboard/summary-card';
@@ -16,17 +17,15 @@ import { Activity, CreditCard, DollarSign, Receipt } from 'lucide-react';
 
 export default function AccountsPage() {
   const [view, setView] = useState<'dashboard' | 'accounts' | 'transactions'>('dashboard');
-  const [transactions, setTransactions] = useState<Transaction[]>(mockTransactions);
-  const [accounts, setAccounts] = useState<Account[]>(mockAccounts);
+  // Force a re-render when a transaction is added by the service
+  const [refreshKey, setRefreshKey] = useState(0); 
 
-  const handleAddTransaction = (newTransactionData: any) => {
-    // In a real app, you'd update account balances here
-    const newTransaction: Transaction = {
-      ...newTransactionData,
-      id: `TXN-${transactions.length + 1}`,
-      date: newTransactionData.date.toISOString(),
-    };
-    setTransactions(prev => [newTransaction, ...prev]);
+  const transactions = transactionService.getAllTransactions();
+  const accounts = mockAccounts;
+
+  const handleAddTransaction = (newTransactionData: Omit<Transaction, 'id'>) => {
+    transactionService.addTransaction(newTransactionData);
+    setRefreshKey(prev => prev + 1); // Trigger re-render
   };
 
   const renderContent = () => {
@@ -66,7 +65,7 @@ export default function AccountsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8" key={refreshKey}>
       <div className="flex items-center gap-3">
         <Receipt className="h-6 w-6" />
         <h1 className="text-3xl font-bold tracking-tight">Accounting</h1>
