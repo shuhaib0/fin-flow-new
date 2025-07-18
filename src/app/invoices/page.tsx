@@ -10,8 +10,10 @@ import { InvoiceList } from '@/components/invoices/invoice-list';
 import { InvoiceActions } from '@/components/invoices/invoice-actions';
 import { QuotationList } from '@/components/quotations/quotation-list';
 import { QuotationActions } from '@/components/quotations/quotation-actions';
-import { invoices as mockInvoices, clients as mockClients, quotations as mockQuotations } from '@/lib/data';
-import type { Invoice, Quotation } from '@/lib/types';
+import { ProposalList } from '@/components/proposals/proposal-list';
+import { ProposalActions } from '@/components/proposals/proposal-actions';
+import { invoices as mockInvoices, clients as mockClients, quotations as mockQuotations, proposals as mockProposals } from '@/lib/data';
+import type { Invoice, Quotation, Proposal } from '@/lib/types';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
 import { SalesAnalyticsDashboard } from '@/components/analytics/sales-analytics-dashboard';
 
@@ -40,28 +42,10 @@ function QuickAccessCard({ title, badge, onClick, icon }: QuickAccessCardProps) 
   );
 }
 
-function PlaceholderPage({ title, onBack }: { title: string, onBack: () => void }) {
-    return (
-        <div className="flex flex-col gap-8">
-             <div className="flex items-center justify-between">
-                <div>
-                    <Button variant="ghost" onClick={onBack}>
-                        &larr; Back to Selling
-                    </Button>
-                    <h1 className="text-3xl font-bold tracking-tight mt-2">{title}</h1>
-                </div>
-            </div>
-            <div className="flex flex-col items-center justify-center h-96 border rounded-lg bg-card">
-                <h2 className="text-2xl font-bold text-muted-foreground">{title} Coming Soon</h2>
-                <p className="text-muted-foreground">This feature is currently under development.</p>
-            </div>
-        </div>
-    )
-}
-
 export default function SellingPage() {
   const [invoices, setInvoices] = useState<Invoice[]>(mockInvoices);
   const [quotations, setQuotations] = useState<Quotation[]>(mockQuotations);
+  const [proposals, setProposals] = useState<Proposal[]>(mockProposals);
   const [view, setView] = useState('dashboard'); // 'dashboard', 'invoices', 'quotations', 'analytics', 'proposals'
 
   const handleAddInvoice = (newInvoiceData: any) => {
@@ -111,6 +95,30 @@ export default function SellingPage() {
     setQuotations(prevQuotations => [newQuotation, ...prevQuotations]);
     setView('quotations');
   };
+  
+  const handleAddProposal = (newProposalData: any) => {
+    const client = mockClients.find(c => c.id === newProposalData.clientId);
+    if (!client) return;
+
+    const totalAmount = (newProposalData.items || []).reduce((acc: number, item: any) => acc + item.quantity * item.unitPrice, 0);
+    
+    const newProposal: Proposal = {
+      ...newProposalData,
+      id: `PROP-${String(proposals.length + 1).padStart(3, '0')}`,
+      proposalNumber: `PROP-${String(proposals.length + 1).padStart(3, '0')}`,
+      client: {
+        id: client.id,
+        name: client.name,
+        email: client.email,
+        address: client.address,
+      },
+      totalAmount,
+      issueDate: newProposalData.issueDate.toISOString(),
+      validUntilDate: newProposalData.validUntilDate.toISOString(),
+    };
+    setProposals(prevProposals => [newProposal, ...prevProposals]);
+    setView('proposals');
+  };
 
   const handleBackToDashboard = () => setView('dashboard');
 
@@ -147,6 +155,24 @@ export default function SellingPage() {
       </div>
     );
   }
+  
+  if (view === 'proposals') {
+     return (
+      <div className="flex flex-col gap-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <Button variant="ghost" onClick={handleBackToDashboard}>
+                &larr; Back to Selling
+            </Button>
+            <h1 className="text-3xl font-bold tracking-tight mt-2">Proposals</h1>
+          </div>
+          <ProposalActions onAddProposal={handleAddProposal} />
+        </div>
+        <ProposalList proposals={proposals} />
+      </div>
+    );
+  }
+
 
   if (view === 'analytics') {
      return (
@@ -163,11 +189,6 @@ export default function SellingPage() {
         </div>
      );
   }
-  
-  if (view === 'proposals') {
-     return <PlaceholderPage title="Proposals" onBack={handleBackToDashboard} />;
-  }
-
 
   return (
     <div className="flex flex-col gap-8">
@@ -198,8 +219,8 @@ export default function SellingPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           <QuickAccessCard title="Invoices" onClick={() => setView('invoices')} icon={<FileText className="w-5 h-5 text-muted-foreground" />} />
           <QuickAccessCard title="Quotations" onClick={() => setView('quotations')} icon={<FileSignature className="w-5 h-5 text-muted-foreground" />} />
-          <QuickAccessCard title="Sales Analytics" onClick={() => setView('analytics')} icon={<BarChart className="w-5 h-5 text-muted-foreground" />} />
           <QuickAccessCard title="Proposals" onClick={() => setView('proposals')} icon={<FileText className="w-5 h-5 text-muted-foreground" />} />
+          <QuickAccessCard title="Sales Analytics" onClick={() => setView('analytics')} icon={<BarChart className="w-5 h-5 text-muted-foreground" />} />
         </div>
       </div>
     </div>

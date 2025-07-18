@@ -63,6 +63,22 @@ export interface Quotation {
   notes?: string;
 }
 
+export type ProposalStatus = 'draft' | 'sent' | 'accepted' | 'rejected';
+
+export interface Proposal {
+  id: string;
+  proposalNumber: string;
+  client: Pick<Client, 'id' | 'name' | 'email' | 'address'>;
+  title: string;
+  summary: string;
+  items: InvoiceItem[];
+  totalAmount: number;
+  status: ProposalStatus;
+  issueDate: string;
+  validUntilDate: string;
+  currency: 'USD' | 'EUR' | 'GBP' | 'INR';
+}
+
 export interface Transaction {
   id: string;
   type: 'income' | 'expense';

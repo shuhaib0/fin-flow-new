@@ -1,4 +1,4 @@
-import type { Client, Invoice, Transaction, Quotation } from './types';
+import type { Client, Invoice, Transaction, Quotation, Proposal } from './types';
 
 export const clients: Client[] = [
   { id: '1', name: 'Innovate Inc.', contactPerson: 'John Doe', email: 'john.doe@innovate.com', phone: '123-456-7890', address: '123 Innovation Drive, Techville, USA', status: 'won', totalRevenue: 18000, createdAt: '2023-01-15', updatedAt: '2023-10-25', lastActivity: '2023-10-25' },
@@ -89,6 +89,43 @@ export const quotations: Quotation[] = [
         status: 'draft',
         issueDate: '2023-11-15',
         dueDate: '2023-11-25',
+        currency: 'USD',
+    }
+];
+
+export const proposals: Proposal[] = [
+    {
+        id: 'PROP-001',
+        proposalNumber: 'PROP-001',
+        client: { id: '4', name: 'Quantum Leap', email: 'mary.j@quantum.com', address: '101 Quantum Rd, Futureville, USA' },
+        title: 'Q4 Digital Marketing Strategy',
+        summary: 'A comprehensive digital marketing strategy to boost online presence and lead generation for Q4.',
+        items: [
+            { description: 'Social Media Campaign Management', quantity: 3, unitPrice: 1500 },
+            { description: 'Content Creation (10 articles)', quantity: 1, unitPrice: 2000 },
+            { description: 'PPC Campaign Setup & Management', quantity: 1, unitPrice: 1000 },
+        ],
+        totalAmount: 7500,
+        status: 'sent',
+        issueDate: '2023-11-05',
+        validUntilDate: '2023-11-20',
+        currency: 'USD',
+    },
+    {
+        id: 'PROP-002',
+        proposalNumber: 'PROP-002',
+        client: { id: '5', name: 'Apex Solutions', email: 'david.w@apex.com', address: '210 Apex Peak, Summit City, USA' },
+        title: 'CRM Integration Project',
+        summary: 'Proposal to integrate a new CRM system into existing sales and support workflows.',
+        items: [
+            { description: 'System Analysis & Scoping', quantity: 40, unitPrice: 100 },
+            { description: 'CRM Software Licensing', quantity: 1, unitPrice: 2500 },
+            { description: 'Implementation & Data Migration', quantity: 80, unitPrice: 120 },
+        ],
+        totalAmount: 16100,
+        status: 'accepted',
+        issueDate: '2023-11-10',
+        validUntilDate: '2023-11-25',
         currency: 'USD',
     }
 ];
