@@ -42,7 +42,7 @@ export default function SellingPage() {
     const client = mockClients.find(c => c.id === newInvoiceData.clientId);
     if (!client) return;
 
-    const totalAmount = newInvoiceData.items.reduce((acc: number, item: any) => acc + item.quantity * item.unitPrice, 0);
+    const totalAmount = (newInvoiceData.items || []).reduce((acc: number, item: any) => acc + item.quantity * item.unitPrice, 0);
 
     const newInvoice: Invoice = {
       ...newInvoiceData,
@@ -111,7 +111,6 @@ export default function SellingPage() {
           <QuickAccessCard title="Invoices" onClick={() => setView('invoices')} />
           <QuickAccessCard title="Quotations" badge="Coming Soon" />
           <QuickAccessCard title="Sales Analytics" badge="Coming Soon" />
-          <QuickAccessCard title="Point of Sale" badge="Coming Soon" />
           <QuickAccessCard title="Dashboard" badge="Coming Soon" />
           <QuickAccessCard title="Learn Sales Management" badge="Coming Soon" />
         </div>
