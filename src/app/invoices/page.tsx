@@ -8,8 +8,10 @@ import { MoreVertical, Filter, ArrowUpRight, FileText, BarChart, FileSignature }
 import { useState } from 'react';
 import { InvoiceList } from '@/components/invoices/invoice-list';
 import { InvoiceActions } from '@/components/invoices/invoice-actions';
-import { invoices as mockInvoices, clients as mockClients } from '@/lib/data';
-import type { Invoice } from '@/lib/types';
+import { QuotationList } from '@/components/quotations/quotation-list';
+import { QuotationActions } from '@/components/quotations/quotation-actions';
+import { invoices as mockInvoices, clients as mockClients, quotations as mockQuotations } from '@/lib/data';
+import type { Invoice, Quotation } from '@/lib/types';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
 
 interface QuickAccessCardProps {
@@ -58,6 +60,7 @@ function PlaceholderPage({ title, onBack }: { title: string, onBack: () => void 
 
 export default function SellingPage() {
   const [invoices, setInvoices] = useState<Invoice[]>(mockInvoices);
+  const [quotations, setQuotations] = useState<Quotation[]>(mockQuotations);
   const [view, setView] = useState('dashboard'); // 'dashboard', 'invoices', 'quotations', 'analytics', 'proposals'
 
   const handleAddInvoice = (newInvoiceData: any) => {
@@ -84,6 +87,30 @@ export default function SellingPage() {
     setView('invoices');
   };
 
+  const handleAddQuotation = (newQuotationData: any) => {
+    const client = mockClients.find(c => c.id === newQuotationData.clientId);
+    if (!client) return;
+
+    const totalAmount = (newQuotationData.items || []).reduce((acc: number, item: any) => acc + item.quantity * item.unitPrice, 0);
+    
+    const newQuotation: Quotation = {
+      ...newQuotationData,
+      id: `QUO-${String(quotations.length + 1).padStart(3, '0')}`,
+      quotationNumber: `QUO-${String(quotations.length + 1).padStart(3, '0')}`,
+      client: {
+        id: client.id,
+        name: client.name,
+        email: client.email,
+        address: client.address,
+      },
+      totalAmount,
+      issueDate: newQuotationData.issueDate.toISOString(),
+      dueDate: newQuotationData.dueDate.toISOString(),
+    };
+    setQuotations(prevQuotations => [newQuotation, ...prevQuotations]);
+    setView('quotations');
+  };
+
   const handleBackToDashboard = () => setView('dashboard');
 
   if (view === 'invoices') {
@@ -104,7 +131,20 @@ export default function SellingPage() {
   }
 
   if (view === 'quotations') {
-     return <PlaceholderPage title="Quotations" onBack={handleBackToDashboard} />;
+     return (
+      <div className="flex flex-col gap-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <Button variant="ghost" onClick={handleBackToDashboard}>
+                &larr; Back to Selling
+            </Button>
+            <h1 className="text-3xl font-bold tracking-tight">Quotations</h1>
+          </div>
+          <QuotationActions onAddQuotation={handleAddQuotation} />
+        </div>
+        <QuotationList quotations={quotations} />
+      </div>
+    );
   }
 
   if (view === 'analytics') {

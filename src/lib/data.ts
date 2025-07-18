@@ -68,4 +68,27 @@ export const transactions: Transaction[] = [
   { id: '5', type: 'expense', amount: 800, category: 'Office Supplies', vendor: 'Staples', date: '2023-11-12', description: 'New office chairs' },
 ];
 
-export const quotations: Quotation[] = [];
+export const quotations: Quotation[] = [
+    {
+        id: 'QUO-001',
+        quotationNumber: 'QUO-001',
+        client: { id: '6', name: 'New Horizons', email: 'sarah.b@newhorizons.com', address: '321 Horizon Ct, Discovery Plains, USA' },
+        items: [{ description: 'Initial Design Mockups', quantity: 1, unitPrice: 1200 }],
+        totalAmount: 1200,
+        status: 'sent',
+        issueDate: '2023-11-12',
+        dueDate: '2023-11-20',
+        currency: 'USD',
+    },
+    {
+        id: 'QUO-002',
+        quotationNumber: 'QUO-002',
+        client: { id: '7', name: 'Lead Gen Example', email: 'tom.w@leadgen.com', address: '432 Lead St, Prospect Valley, USA' },
+        items: [{ description: 'SEO Audit', quantity: 1, unitPrice: 800 }],
+        totalAmount: 800,
+        status: 'draft',
+        issueDate: '2023-11-15',
+        dueDate: '2023-11-25',
+        currency: 'USD',
+    }
+];
