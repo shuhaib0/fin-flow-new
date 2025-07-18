@@ -112,7 +112,6 @@ export default function SellingPage() {
           <QuickAccessCard title="Quotations" badge="Coming Soon" />
           <QuickAccessCard title="Sales Analytics" badge="Coming Soon" />
           <QuickAccessCard title="Dashboard" badge="Coming Soon" />
-          <QuickAccessCard title="Learn Sales Management" badge="Coming Soon" />
         </div>
       </div>
     </div>
