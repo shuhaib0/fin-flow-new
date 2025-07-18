@@ -4,39 +4,61 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MoreVertical, Filter, ArrowUpRight, FileText } from 'lucide-react';
-import Link from 'next/link';
+import { MoreVertical, Filter, ArrowUpRight, FileText, BarChart, FileSignature } from 'lucide-react';
 import { useState } from 'react';
 import { InvoiceList } from '@/components/invoices/invoice-list';
 import { InvoiceActions } from '@/components/invoices/invoice-actions';
 import { invoices as mockInvoices, clients as mockClients } from '@/lib/data';
 import type { Invoice } from '@/lib/types';
-
+import { RevenueChart } from '@/components/dashboard/revenue-chart';
 
 interface QuickAccessCardProps {
   title: string;
   badge?: string;
   onClick?: () => void;
+  icon: React.ReactNode;
 }
 
-function QuickAccessCard({ title, badge, onClick }: QuickAccessCardProps) {
+function QuickAccessCard({ title, badge, onClick, icon }: QuickAccessCardProps) {
   return (
     <button
       onClick={onClick}
-      className="bg-card p-4 rounded-lg border shadow-sm hover:shadow-md transition-shadow text-left flex justify-between items-center"
+      className="bg-card p-4 rounded-lg border shadow-sm hover:shadow-md transition-shadow text-left flex justify-between items-center group"
     >
       <div>
-        <p className="font-semibold">{title}</p>
-        {badge && <Badge variant="secondary" className="mt-1">{badge}</Badge>}
+        <div className="flex items-center gap-2">
+            {icon}
+            <p className="font-semibold">{title}</p>
+        </div>
+        {badge && <Badge variant="secondary" className="mt-2 ml-7">{badge}</Badge>}
       </div>
-      <ArrowUpRight className="h-5 w-5 text-muted-foreground" />
+      <ArrowUpRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
     </button>
   );
 }
 
+function PlaceholderPage({ title, onBack }: { title: string, onBack: () => void }) {
+    return (
+        <div className="flex flex-col gap-8">
+             <div className="flex items-center justify-between">
+                <div>
+                    <Button variant="ghost" onClick={onBack}>
+                        &larr; Back to Selling
+                    </Button>
+                    <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+                </div>
+            </div>
+            <div className="flex flex-col items-center justify-center h-96 border rounded-lg bg-card">
+                <h2 className="text-2xl font-bold text-muted-foreground">{title} Coming Soon</h2>
+                <p className="text-muted-foreground">This feature is currently under development.</p>
+            </div>
+        </div>
+    )
+}
+
 export default function SellingPage() {
   const [invoices, setInvoices] = useState<Invoice[]>(mockInvoices);
-  const [view, setView] = useState('dashboard'); // 'dashboard', 'invoices', 'quotations'
+  const [view, setView] = useState('dashboard'); // 'dashboard', 'invoices', 'quotations', 'analytics', 'proposals'
 
   const handleAddInvoice = (newInvoiceData: any) => {
     const client = mockClients.find(c => c.id === newInvoiceData.clientId);
@@ -62,12 +84,14 @@ export default function SellingPage() {
     setView('invoices');
   };
 
+  const handleBackToDashboard = () => setView('dashboard');
+
   if (view === 'invoices') {
     return (
       <div className="flex flex-col gap-8">
         <div className="flex items-center justify-between">
           <div>
-            <Button variant="ghost" onClick={() => setView('dashboard')}>
+            <Button variant="ghost" onClick={handleBackToDashboard}>
                 &larr; Back to Selling
             </Button>
             <h1 className="text-3xl font-bold tracking-tight">Invoices</h1>
@@ -79,6 +103,19 @@ export default function SellingPage() {
     );
   }
 
+  if (view === 'quotations') {
+     return <PlaceholderPage title="Quotations" onBack={handleBackToDashboard} />;
+  }
+
+  if (view === 'analytics') {
+     return <PlaceholderPage title="Sales Analytics" onBack={handleBackToDashboard} />;
+  }
+  
+  if (view === 'proposals') {
+     return <PlaceholderPage title="Proposals" onBack={handleBackToDashboard} />;
+  }
+
+
   return (
     <div className="flex flex-col gap-8">
       <div className="flex items-center gap-3">
@@ -88,7 +125,7 @@ export default function SellingPage() {
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-lg font-medium">Sales Order Trends</CardTitle>
+          <CardTitle className="text-lg font-medium">Overview</CardTitle>
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon" className="h-8 w-8">
               <Filter className="h-4 w-4" />
@@ -99,19 +136,17 @@ export default function SellingPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="h-64 flex items-center justify-center text-muted-foreground bg-gray-50 rounded-lg">
-            No Data
-          </div>
+          <RevenueChart />
         </CardContent>
       </Card>
 
       <div>
         <h2 className="text-xl font-semibold mb-4">Quick Access</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          <QuickAccessCard title="Invoices" onClick={() => setView('invoices')} />
-          <QuickAccessCard title="Quotations" badge="Coming Soon" />
-          <QuickAccessCard title="Sales Analytics" badge="Coming Soon" />
-          <QuickAccessCard title="Proposals" badge="Coming Soon" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <QuickAccessCard title="Invoices" onClick={() => setView('invoices')} icon={<FileText className="w-5 h-5 text-muted-foreground" />} />
+          <QuickAccessCard title="Quotations" onClick={() => setView('quotations')} icon={<FileSignature className="w-5 h-5 text-muted-foreground" />} />
+          <QuickAccessCard title="Sales Analytics" onClick={() => setView('analytics')} icon={<BarChart className="w-5 h-5 text-muted-foreground" />} />
+          <QuickAccessCard title="Proposals" onClick={() => setView('proposals')} icon={<FileText className="w-5 h-5 text-muted-foreground" />} />
         </div>
       </div>
     </div>
