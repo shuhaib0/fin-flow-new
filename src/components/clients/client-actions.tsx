@@ -17,43 +17,66 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import type { Client } from '@/lib/types';
+import type { Client, ClientStatus } from '@/lib/types';
 
 const clientSchema = z.object({
-  name: z.string().min(1, 'Client name is required'),
+  name: z.string().min(1, 'Company name is required'),
   contactPerson: z.string().min(1, 'Contact person is required'),
   email: z.string().email('Invalid email address'),
-  status: z.enum(['active', 'inactive']),
+  phone: z.string().min(1, 'Phone number is required'),
+  address: z.string().optional(),
+  website: z.string().url('Invalid URL').optional().or(z.literal('')),
+  source: z.string().optional(),
+  tags: z.string().optional(),
+  notes: z.string().optional(),
+  status: z.enum(['lead', 'contacted', 'qualified', 'proposal', 'negotiation', 'won', 'lost']),
 });
 
 interface ClientActionsProps {
   client?: Client;
+  mode?: 'add' | 'edit';
 }
 
-export function ClientActions({ client }: ClientActionsProps) {
+export function ClientActions({ client, mode = 'add' }: ClientActionsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
+  const isEdit = mode === 'edit';
 
   const form = useForm<z.infer<typeof clientSchema>>({
     resolver: zodResolver(clientSchema),
-    defaultValues: client || {
+    defaultValues: client ? {
+      ...client,
+      tags: client.tags?.join(', '),
+    } : {
       name: '',
       contactPerson: '',
       email: '',
-      status: 'active',
+      phone: '',
+      address: '',
+      website: '',
+      source: '',
+      tags: '',
+      notes: '',
+      status: 'lead',
     },
   });
 
   const onSubmit = (values: z.infer<typeof clientSchema>) => {
-    console.log(values);
+    console.log({
+      ...values,
+      tags: values.tags?.split(',').map(tag => tag.trim()).filter(Boolean),
+    });
     toast({
-      title: client ? 'Client Updated' : 'Client Added',
-      description: `${values.name} has been successfully ${client ? 'updated' : 'added'}.`,
+      title: isEdit ? 'Client Updated' : 'Lead Added',
+      description: `${values.name} has been successfully ${isEdit ? 'updated' : 'added'}.`,
     });
     setIsOpen(false);
-    form.reset();
+    if (!isEdit) {
+      form.reset();
+    }
   };
 
   return (
@@ -61,81 +84,144 @@ export function ClientActions({ client }: ClientActionsProps) {
       <DialogTrigger asChild>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
-          Add Client
+          {isEdit ? 'Edit Client' : 'Add New Lead'}
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{client ? 'Edit Client' : 'Add New Client'}</DialogTitle>
+          <DialogTitle>{isEdit ? 'Edit Client' : 'Add New Lead'}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Company Name</FormLabel>
+                    <FormControl><Input placeholder="Innovate Inc." {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="contactPerson"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Contact Person</FormLabel>
+                    <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl><Input type="email" placeholder="contact@innovate.com" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Phone</FormLabel>
+                    <FormControl><Input placeholder="123-456-7890" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="lead">Lead</SelectItem>
+                        <SelectItem value="contacted">Contacted</SelectItem>
+                        <SelectItem value="qualified">Qualified</SelectItem>
+                        <SelectItem value="proposal">Proposal Sent</SelectItem>
+                        <SelectItem value="negotiation">Negotiation</SelectItem>
+                        <SelectItem value="won">Won</SelectItem>
+                        <SelectItem value="lost">Lost</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="source"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Lead Source</FormLabel>
+                    <FormControl><Input placeholder="e.g., Web, Referral" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
             <FormField
               control={form.control}
-              name="name"
+              name="address"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Client Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Innovate Inc." {...field} />
-                  </FormControl>
+                  <FormLabel>Address</FormLabel>
+                  <FormControl><Input placeholder="123 Main St, Anytown, USA" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <FormField
               control={form.control}
-              name="contactPerson"
+              name="website"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Contact Person</FormLabel>
-                  <FormControl>
-                    <Input placeholder="John Doe" {...field} />
-                  </FormControl>
+                  <FormLabel>Website</FormLabel>
+                  <FormControl><Input placeholder="https://innovate.com" {...field} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="tags"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Tags</FormLabel>
+                  <FormControl><Input placeholder="hot lead, follow-up (comma separated)" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <FormField
               control={form.control}
-              name="email"
+              name="notes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input type="email" placeholder="contact@innovate.com" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Status</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select status" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <FormLabel>Notes</FormLabel>
+                  <FormControl><Textarea placeholder="Initial discovery notes..." {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="secondary">
-                  Cancel
-                </Button>
-              </DialogClose>
+              <DialogClose asChild><Button type="button" variant="secondary">Cancel</Button></DialogClose>
               <Button type="submit">Save</Button>
             </DialogFooter>
           </form>
