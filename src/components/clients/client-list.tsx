@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import {
   Table,
   TableBody,
@@ -93,7 +94,11 @@ export function ClientList({ clients }: ClientListProps) {
             {filteredClients.length > 0 ? (
               filteredClients.map((client) => (
                 <TableRow key={client.id}>
-                  <TableCell className="font-medium">{client.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <Link href={`/clients/${client.id}`} className="hover:underline text-primary">
+                      {client.name}
+                    </Link>
+                  </TableCell>
                   <TableCell>{client.contactPerson}</TableCell>
                   <TableCell>{client.lastActivity ? format(new Date(client.lastActivity), 'PPP') : 'N/A'}</TableCell>
                   <TableCell>${(client.totalRevenue || 0).toLocaleString()}</TableCell>
@@ -111,7 +116,9 @@ export function ClientList({ clients }: ClientListProps) {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>View Client</DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href={`/clients/${client.id}`}>View Client</Link>
+                        </DropdownMenuItem>
                         <DropdownMenuItem>Edit</DropdownMenuItem>
                         <DropdownMenuItem>Add Note</DropdownMenuItem>
                         <DropdownMenuItem className="text-red-600">Delete</DropdownMenuItem>
