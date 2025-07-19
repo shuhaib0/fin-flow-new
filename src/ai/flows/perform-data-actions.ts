@@ -12,7 +12,6 @@ import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 import {
   PerformDataActionInputSchema,
-  PerformDataActionOutputSchema,
   type PerformDataActionInput,
   type PerformDataActionOutput,
 } from './perform-data-actions.types';
@@ -36,7 +35,7 @@ export async function performDataAction(input: PerformDataActionInput): Promise<
     // In a more complex scenario, we might summarize multiple tool calls.
     const toolOutput = toolResponsePart.toolResponse.parts.find(p => p.content)?.content;
     if (toolOutput) {
-        return { result: `Tool executed successfully. Result: ${toolOutput}` };
+        return { result: `${toolOutput}` };
     }
   }
 
@@ -135,14 +134,24 @@ const createInvoiceTool = ai.defineTool(
 const getFinancialSummaryTool = ai.defineTool(
   {
     name: 'getFinancialSummary',
-    description: 'Retrieves a financial summary, including total revenue, total expenses, net profit, and invoice stats.',
-    inputSchema: z.object({}),
+    description: 'Retrieves a financial summary, including total revenue, total expenses, and net profit. Can be filtered by a date range.',
+    inputSchema: z.object({
+      fromDate: z.string().optional().describe("The start date for the summary, format YYYY-MM-DD."),
+      toDate: z.string().optional().describe("The end date for the summary, format YYYY-MM-DD.")
+    }),
     outputSchema: z.string(),
   },
-  async () => {
-    console.log('Getting financial summary');
-    // In a real app, this would fetch and calculate real data.
-    return `Financial Summary: Total Revenue: $50000, Total Expenses: $20000, Net Profit: $30000. 10 invoices pending.`;
+  async (input) => {
+    console.log('Getting financial summary for dates:', input.fromDate, 'to', input.toDate);
+    
+    // In a real app, you would now use input.fromDate and input.toDate
+    // in your database query to filter the results.
+    let reportPeriod = "for all time";
+    if(input.fromDate && input.toDate) {
+      reportPeriod = `from ${input.fromDate} to ${input.toDate}`;
+    }
+
+    return `Financial Summary ${reportPeriod}: Total Revenue: $50000, Total Expenses: $20000, Net Profit: $30000. 10 invoices pending.`;
   }
 );
 
