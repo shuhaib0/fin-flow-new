@@ -21,9 +21,11 @@ import { accounts as mockAccounts } from '@/lib/data';
 
 
 export async function performDataAction(input: PerformDataActionInput): Promise<PerformDataActionOutput> {
-  const result = await performDataActionFlow(input);
-  // The flow returns a structured output, but for the chat we only need the text response.
-  return { result: result.response.text || "I was unable to process that request." };
+  const llmResponse = await performDataActionFlow(input);
+  // The flow returns a complex object with tool outputs and text.
+  // We extract just the final text response for the chat UI.
+  const textResponse = llmResponse.output?.message.content.find(p => p.text)?.text;
+  return { result: textResponse || "I was unable to process that request." };
 }
 
 // Define tool schemas and functions
@@ -196,7 +198,7 @@ const prompt = ai.definePrompt({
   name: 'financeAgent',
   system: `You are a financial assistant for Ailutions.
 You can only respond based on internal company data.
-You must always use the available tools to answer questions and perform actions.
+You must always use the available tools to answer questions and perform actions. After using a tool, provide a friendly confirmation message to the user summarizing what you did.
 If a query cannot be fulfilled using internal tools or data, politely decline.
 Never answer general knowledge questions or perform external lookups.
 When optional information like a date or currency is missing, assume reasonable defaults (today's date, USD).`,
@@ -220,7 +222,6 @@ const performDataActionFlow = ai.defineFlow(
     outputSchema: z.any(),
   },
   async input => {
-    const response = await prompt(input);
-    return response;
+    return await prompt(input);
   }
 );
