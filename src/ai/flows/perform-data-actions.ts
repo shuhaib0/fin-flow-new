@@ -1,9 +1,9 @@
 'use server';
 
 /**
- * @fileOverview This file defines a Genkit flow for performing data-related actions based on natural language input.
+ * @fileOverview This file defines a Genkit flow for performing data-related actions and answering questions based on natural language input.
  *
- * The flow uses function calling to allow the AI agent to interact with tools.
+ * The flow uses function calling to allow the AI agent to interact with tools for actions and data retrieval.
  *
  * - performDataAction - A function that handles the data action process.
  */
@@ -198,7 +198,8 @@ const prompt = ai.definePrompt({
   name: 'financeAgent',
   system: `You are a financial assistant for Ailutions.
 You can only respond based on internal company data.
-You must always use the available tools to answer questions and perform actions. After using a tool, provide a friendly confirmation message to the user summarizing what you did.
+Use the available tools when you need to perform an action or retrieve specific data. After using a tool, provide a friendly confirmation message to the user summarizing what you did.
+If you can answer a question without a tool, do so.
 If a query cannot be fulfilled using internal tools or data, politely decline.
 Never answer general knowledge questions or perform external lookups.
 When optional information like a date or currency is missing, assume reasonable defaults (today's date, USD).`,
