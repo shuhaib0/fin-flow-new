@@ -22,10 +22,25 @@ import { accounts as mockAccounts } from '@/lib/data';
 
 export async function performDataAction(input: PerformDataActionInput): Promise<PerformDataActionOutput> {
   const llmResponse = await performDataActionFlow(input);
-  // The flow returns a complex object with tool outputs and text.
-  // We extract just the final text response for the chat UI.
+  
   const textResponse = llmResponse.output?.message.content.find(p => p.text)?.text;
-  return { result: textResponse || "I was unable to process that request." };
+  
+  if (textResponse) {
+    return { result: textResponse };
+  }
+
+  // If no direct text response, check for tool output.
+  const toolResponsePart = llmResponse.output?.message.content.find(p => p.toolResponse);
+  if (toolResponsePart && toolResponsePart.toolResponse) {
+    // Return the output from the first tool call as the result.
+    // In a more complex scenario, we might summarize multiple tool calls.
+    const toolOutput = toolResponsePart.toolResponse.parts.find(p => p.content)?.content;
+    if (toolOutput) {
+        return { result: `Tool executed successfully. Result: ${toolOutput}` };
+    }
+  }
+
+  return { result: "I was unable to process that request." };
 }
 
 // Define tool schemas and functions
