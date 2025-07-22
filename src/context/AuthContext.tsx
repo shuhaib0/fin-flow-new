@@ -28,14 +28,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
         if (firebaseUser) {
+            // Force refresh the token to get custom claims.
+            // This is crucial after signup to get the tenantId claim.
+            await firebaseUser.getIdToken(true);
             setUser(firebaseUser);
-            // Fetch the corresponding user profile from Firestore
+            
             const userDocRef = doc(db, 'users', firebaseUser.uid);
             const userDoc = await getDoc(userDocRef);
             if (userDoc.exists()) {
                 setAppUser(userDoc.data() as AppUser);
             } else {
-                // This case might happen if signup process was interrupted
                 setAppUser(null);
             }
         } else {

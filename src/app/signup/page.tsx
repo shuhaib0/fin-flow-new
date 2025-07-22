@@ -7,13 +7,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, collection, addDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase/config';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
 
 const signupSchema = z.object({
   companyName: z.string().min(1, 'Company name is required'),
@@ -25,6 +26,7 @@ type SignupFormData = z.infer<typeof signupSchema>;
 
 export default function SignupPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
@@ -38,29 +40,42 @@ export default function SignupPage() {
     }
 
     try {
-      // 1. Create Firebase Auth user
-      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
-      const user = userCredential.user;
-
-      // 2. Create a new tenant document
-      const tenantRef = doc(db, 'tenants', user.uid); // Use user's UID as tenantId for simplicity
-      await setDoc(tenantRef, {
+      // 1. Create a new tenant document
+      const tenantRef = await addDoc(collection(db, 'tenants'), {
         name: data.companyName,
         plan: 'free',
         createdAt: serverTimestamp(),
       });
+      const tenantId = tenantRef.id;
+
+      // 2. Create Firebase Auth user
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+      const user = userCredential.user;
 
       // 3. Create a corresponding user document in Firestore
       const userRef = doc(db, 'users', user.uid);
       await setDoc(userRef, {
         uid: user.uid,
         email: user.email,
-        tenantId: user.uid, // The user is the owner of this tenant
+        tenantId: tenantId,
         role: 'admin',
+      });
+      
+      // IMPORTANT: In a real production app, you would now trigger a backend function
+      // (e.g., a Cloud Function) to set a custom claim on the user's auth token.
+      // admin.auth().setCustomUserClaims(user.uid, { tenantId: tenantId });
+      // This allows Firestore rules to work securely.
+      // Since we can't run backend code here, we'll rely on the user refreshing/re-logging in
+      // after the claim is hypothetically set.
+
+      toast({
+        title: 'Account Created!',
+        description: "You will now be redirected. If you are not, please log in manually.",
       });
 
       // 4. Redirect to dashboard
       router.push('/');
+
     } catch (err: any) {
       if (err.code === 'auth/email-already-in-use') {
         setError('This email address is already in use.');
