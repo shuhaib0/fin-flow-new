@@ -17,7 +17,7 @@ import type { Proposal, ProposalStatus } from '@/lib/types';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Download, Edit, MoreHorizontal, FileCheck } from 'lucide-react';
+import { Download, Edit, MoreHorizontal, FileCheck, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ProposalActions } from './proposal-actions';
 import { useToast } from '@/hooks/use-toast';
@@ -80,6 +80,14 @@ export function ProposalList({ proposals: initialProposals }: ProposalListProps)
         description: `Proposal ${proposal.proposalNumber} has been marked as accepted.`,
     });
   }
+  
+  const handleDelete = (proposalId: string) => {
+    setProposals(prevProposals => prevProposals.filter(p => p.id !== proposalId));
+    toast({
+      title: 'Proposal Deleted',
+      description: `The proposal has been successfully deleted.`,
+    });
+  };
 
   return (
     <div className="space-y-4">
@@ -111,7 +119,7 @@ export function ProposalList({ proposals: initialProposals }: ProposalListProps)
               <TableHead>Title</TableHead>
               <TableHead>Client</TableHead>
               <TableHead>Valid Until</TableHead>
-              <TableHead>Amount</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
               <TableHead>Status</TableHead>
               <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
@@ -120,17 +128,21 @@ export function ProposalList({ proposals: initialProposals }: ProposalListProps)
             {filteredProposals.length > 0 ? (
               filteredProposals.map((proposal) => (
                 <TableRow key={proposal.id}>
-                  <TableCell className="font-medium">{proposal.proposalNumber}</TableCell>
+                  <TableCell className="font-medium">
+                     <Button variant="link" onClick={() => handleEditClick(proposal)} className="p-0 h-auto">
+                        {proposal.proposalNumber}
+                     </Button>
+                  </TableCell>
                   <TableCell className="font-medium">{proposal.title}</TableCell>
                   <TableCell>{proposal.client.name}</TableCell>
                   <TableCell>{format(new Date(proposal.validUntilDate), 'PPP')}</TableCell>
-                  <TableCell>${proposal.totalAmount.toFixed(2)}</TableCell>
+                  <TableCell className="text-right font-mono">${proposal.totalAmount.toFixed(2)}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className={cn(statusStyles[proposal.status])}>
                       {proposal.status.charAt(0).toUpperCase() + proposal.status.slice(1)}
                     </Badge>
                   </TableCell>
-                   <TableCell>
+                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
@@ -153,6 +165,10 @@ export function ProposalList({ proposals: initialProposals }: ProposalListProps)
                               <span>Mark as Accepted</span>
                             </DropdownMenuItem>
                          )}
+                         <DropdownMenuItem onClick={() => handleDelete(proposal.id)} className="text-red-600">
+                           <Trash2 className="mr-2 h-4 w-4" />
+                           <span>Delete</span>
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

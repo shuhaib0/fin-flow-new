@@ -17,7 +17,7 @@ import type { Invoice, InvoiceStatus } from '@/lib/types';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Download, Edit, MoreHorizontal } from 'lucide-react';
+import { Download, Edit, MoreHorizontal, Trash2 } from 'lucide-react';
 import { cn, handleDownload } from '@/lib/utils';
 import { InvoiceActions } from './invoice-actions';
 import { useToast } from '@/hooks/use-toast';
@@ -82,6 +82,15 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
       });
     }
   };
+  
+  const handleDelete = (invoiceId: string) => {
+    // In a real app, you'd delete this from your database
+    setInvoices(prevInvoices => prevInvoices.filter(inv => inv.id !== invoiceId));
+    toast({
+      title: 'Invoice Deleted',
+      description: `The invoice has been successfully deleted.`,
+    });
+  };
 
   return (
     <div className="space-y-4">
@@ -113,7 +122,7 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
               <TableHead>Client</TableHead>
               <TableHead>Issue Date</TableHead>
               <TableHead>Due Date</TableHead>
-              <TableHead>Amount</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
               <TableHead>Status</TableHead>
               <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
@@ -122,17 +131,21 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
             {filteredInvoices.length > 0 ? (
               filteredInvoices.map((invoice) => (
                 <TableRow key={invoice.id}>
-                  <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
+                  <TableCell className="font-medium">
+                     <Button variant="link" onClick={() => handleEditClick(invoice)} className="p-0 h-auto">
+                        {invoice.invoiceNumber}
+                     </Button>
+                  </TableCell>
                   <TableCell>{invoice.client.name}</TableCell>
                   <TableCell>{format(new Date(invoice.issueDate), 'PPP')}</TableCell>
                   <TableCell>{format(new Date(invoice.dueDate), 'PPP')}</TableCell>
-                  <TableCell>${invoice.totalAmount.toFixed(2)}</TableCell>
+                  <TableCell className="text-right font-mono">${invoice.totalAmount.toFixed(2)}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className={cn(statusStyles[invoice.status])}>
                       {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
                     </Badge>
                   </TableCell>
-                   <TableCell>
+                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
@@ -147,7 +160,11 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => downloadInvoice(invoice)}>
                            <Download className="mr-2 h-4 w-4" />
-                          <span>Download</span>
+                          <span>Download PDF</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDelete(invoice.id)} className="text-red-600">
+                           <Trash2 className="mr-2 h-4 w-4" />
+                           <span>Delete</span>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

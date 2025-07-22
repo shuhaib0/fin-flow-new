@@ -17,7 +17,7 @@ import type { Quotation, QuotationStatus } from '@/lib/types';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Download, Edit, MoreHorizontal, FileCheck } from 'lucide-react';
+import { Download, Edit, MoreHorizontal, FileCheck, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { QuotationActions } from './quotation-actions';
 import { useToast } from '@/hooks/use-toast';
@@ -81,6 +81,14 @@ export function QuotationList({ quotations: initialQuotations }: QuotationListPr
         description: `Quotation ${quotation.quotationNumber} has been converted to an invoice.`,
     });
   }
+  
+  const handleDelete = (quotationId: string) => {
+    setQuotations(prevQuotations => prevQuotations.filter(q => q.id !== quotationId));
+    toast({
+      title: 'Quotation Deleted',
+      description: `The quotation has been successfully deleted.`,
+    });
+  };
 
 
   return (
@@ -113,7 +121,7 @@ export function QuotationList({ quotations: initialQuotations }: QuotationListPr
               <TableHead>Client</TableHead>
               <TableHead>Issue Date</TableHead>
               <TableHead>Valid Until</TableHead>
-              <TableHead>Amount</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
               <TableHead>Status</TableHead>
               <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
@@ -122,17 +130,21 @@ export function QuotationList({ quotations: initialQuotations }: QuotationListPr
             {filteredQuotations.length > 0 ? (
               filteredQuotations.map((quotation) => (
                 <TableRow key={quotation.id}>
-                  <TableCell className="font-medium">{quotation.quotationNumber}</TableCell>
+                  <TableCell className="font-medium">
+                     <Button variant="link" onClick={() => handleEditClick(quotation)} className="p-0 h-auto">
+                        {quotation.quotationNumber}
+                     </Button>
+                  </TableCell>
                   <TableCell>{quotation.client.name}</TableCell>
                   <TableCell>{format(new Date(quotation.issueDate), 'PPP')}</TableCell>
                   <TableCell>{format(new Date(quotation.dueDate), 'PPP')}</TableCell>
-                  <TableCell>${quotation.totalAmount.toFixed(2)}</TableCell>
+                  <TableCell className="text-right font-mono">${quotation.totalAmount.toFixed(2)}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className={cn(statusStyles[quotation.status])}>
                       {quotation.status.charAt(0).toUpperCase() + quotation.status.slice(1)}
                     </Badge>
                   </TableCell>
-                   <TableCell>
+                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
@@ -155,6 +167,10 @@ export function QuotationList({ quotations: initialQuotations }: QuotationListPr
                               <span>Convert to Invoice</span>
                             </DropdownMenuItem>
                          )}
+                         <DropdownMenuItem onClick={() => handleDelete(quotation.id)} className="text-red-600">
+                           <Trash2 className="mr-2 h-4 w-4" />
+                           <span>Delete</span>
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -183,4 +199,3 @@ export function QuotationList({ quotations: initialQuotations }: QuotationListPr
     </div>
   );
 }
-
