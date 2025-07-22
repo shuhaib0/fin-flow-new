@@ -69,23 +69,19 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
   };
 
   const downloadInvoice = async (invoiceToDownload: Invoice) => {
-    const { pdf } = await import('@react-pdf/renderer');
-    const { InvoicePDFDocument } = await import('@/components/invoices/invoice-pdf');
-    
-    // Use a small timeout to ensure the browser environment is ready
-    setTimeout(async () => {
-      try {
-        const blob = await pdf(<InvoicePDFDocument invoice={invoiceToDownload} />).toBlob();
-        handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
-      } catch (error) {
-        console.error("Failed to generate PDF:", error);
-        toast({
-          variant: "destructive",
-          title: "Download Failed",
-          description: "There was a problem generating the PDF.",
-        });
-      }
-    }, 100);
+    try {
+      const { pdf } = await import('@react-pdf/renderer');
+      const { InvoicePDFDocument } = await import('@/components/invoices/invoice-pdf');
+      const blob = await pdf(<InvoicePDFDocument invoice={invoiceToDownload} />).toBlob();
+      handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
+    } catch (error) {
+      console.error("Failed to generate PDF:", error);
+      toast({
+        variant: "destructive",
+        title: "Download Failed",
+        description: "There was a problem generating the PDF.",
+      });
+    }
   };
 
   return (
