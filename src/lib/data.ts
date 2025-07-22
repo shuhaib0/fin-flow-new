@@ -59,6 +59,17 @@ export const invoices: Invoice[] = [
     dueDate: '2023-11-20',
     currency: 'USD',
   },
+  {
+    id: 'INV-005',
+    invoiceNumber: 'INV-005',
+    client: { id: '5', name: 'Apex Solutions', email: 'david.w@apex.com', address: '210 Apex Peak, Summit City, USA' },
+    items: [{ description: 'UI/UX Design', quantity: 10, unitPrice: 100 }],
+    totalAmount: 1000,
+    status: 'overdue',
+    issueDate: '2023-09-01',
+    dueDate: '2023-10-01',
+    currency: 'USD',
+  },
 ];
 
 export const quotations: Quotation[] = [

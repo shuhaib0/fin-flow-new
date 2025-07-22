@@ -3,15 +3,15 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { MoreVertical, Filter, ArrowUpRight, FileText, BarChart, FileSignature, PlusCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { InvoiceList } from '@/components/invoices/invoice-list';
 import { QuotationList } from '@/components/quotations/quotation-list';
 import { QuotationActions } from '@/components/quotations/quotation-actions';
 import { ProposalList } from '@/components/proposals/proposal-list';
 import { ProposalActions } from '@/components/proposals/proposal-actions';
-import { invoices as mockInvoices, clients as mockClients, quotations as mockQuotations, proposals as mockProposals } from '@/lib/data';
+import { clients as mockClients, quotations as mockQuotations, proposals as mockProposals } from '@/lib/data';
+import * as invoiceService from '@/lib/services/invoiceService';
 import type { Invoice, Quotation, Proposal } from '@/lib/types';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
 import { SalesAnalyticsDashboard } from '@/components/analytics/sales-analytics-dashboard';
@@ -43,10 +43,16 @@ function QuickAccessCard({ title, badge, onClick, icon }: QuickAccessCardProps) 
 }
 
 export default function SellingPage() {
-  const [invoices, setInvoices] = useState<Invoice[]>(mockInvoices);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [quotations, setQuotations] = useState<Quotation[]>(mockQuotations);
   const [proposals, setProposals] = useState<Proposal[]>(mockProposals);
   const [view, setView] = useState('dashboard'); // 'dashboard', 'invoices', 'quotations', 'analytics', 'proposals'
+
+  useEffect(() => {
+    // Load invoices from the service when the component mounts or view changes
+    setInvoices(invoiceService.getAllInvoices());
+  }, [view]);
+
 
   const handleAddQuotation = (newQuotationData: any) => {
     const client = mockClients.find(c => c.id === newQuotationData.clientId);

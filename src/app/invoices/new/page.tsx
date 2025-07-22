@@ -1,22 +1,25 @@
 
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { InvoiceForm, type InvoiceFormData } from '@/components/invoices/invoice-form';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 import Link from 'next/link';
 import type { Invoice } from '@/lib/types';
 import { clients as mockClients } from '@/lib/data';
+import * as invoiceService from '@/lib/services/invoiceService';
+import { generateInvoicePdf } from '@/lib/pdf-generator';
+import { handleDownload } from '@/lib/utils';
 
 export default function NewInvoicePage() {
   const router = useRouter();
   const { toast } = useToast();
+  const [lastCreatedInvoice, setLastCreatedInvoice] = useState<Invoice | null>(null);
 
   const handleCreateInvoice = (data: InvoiceFormData) => {
-    // In a real app, you would save this to a database
-    // and then get the new invoice back.
     const client = mockClients.find(c => c.id === data.clientId);
     if (!client) {
         toast({ variant: 'destructive', title: 'Error', description: 'Client not found.' });
@@ -25,10 +28,8 @@ export default function NewInvoicePage() {
     
     const totalAmount = (data.items || []).reduce((acc: number, item: any) => acc + item.quantity * item.unitPrice, 0);
 
-    const newInvoice: Invoice = {
+    const newInvoiceData: Omit<Invoice, 'id' | 'invoiceNumber'> = {
       ...data,
-      id: `INV-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
-      invoiceNumber: `INV-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
       client: {
         id: client.id,
         name: client.name,
@@ -40,26 +41,56 @@ export default function NewInvoicePage() {
       dueDate: data.dueDate.toISOString(),
     };
     
-    console.log('Creating new invoice:', newInvoice);
+    const newInvoice = invoiceService.addInvoice(newInvoiceData);
+    
+    setLastCreatedInvoice(newInvoice);
 
     toast({
       title: 'Invoice Created',
       description: `Invoice ${newInvoice.invoiceNumber} has been successfully created.`,
     });
-    
-    // For now, just navigate back to the main selling page after "saving".
-    router.push('/invoices');
+  };
+
+  const downloadInvoice = async () => {
+    if (!lastCreatedInvoice) return;
+    try {
+      const blob = await generateInvoicePdf(lastCreatedInvoice);
+      handleDownload(blob, `${lastCreatedInvoice.invoiceNumber}.pdf`);
+    } catch (error) {
+      console.error("Failed to generate PDF:", error);
+      toast({
+        variant: "destructive",
+        title: "Download Failed",
+        description: "There was a problem generating the PDF.",
+      });
+    }
   };
 
   return (
     <div className="flex flex-col gap-8">
        <div className="flex items-center justify-between">
-            <h1 className="text-3xl font-bold tracking-tight">Create New Invoice</h1>
-            <Button variant="ghost" asChild>
-                <Link href="/invoices"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Selling</Link>
-            </Button>
+            <div>
+                <h1 className="text-3xl font-bold tracking-tight">Create New Invoice</h1>
+                {lastCreatedInvoice && (
+                    <div className="text-sm text-green-600 font-semibold mt-1">
+                        Saved! You can now download the PDF or create another invoice.
+                    </div>
+                )}
+            </div>
+            <div className="flex items-center gap-2">
+                {lastCreatedInvoice && (
+                    <Button variant="outline" onClick={downloadInvoice}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Download PDF
+                    </Button>
+                )}
+                <Button variant="ghost" asChild>
+                    <Link href="/invoices"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Selling</Link>
+                </Button>
+            </div>
         </div>
       <InvoiceForm
+        key={lastCreatedInvoice?.id} // This resets the form after a successful creation
         mode="add"
         onSubmit={handleCreateInvoice}
       />
