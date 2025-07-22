@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -16,7 +17,7 @@ import {
   type PerformDataActionOutput,
 } from './perform-data-actions.types';
 import * as transactionService from '@/lib/services/transactionService';
-import { accounts as mockAccounts } from '@/lib/data';
+import * as accountService from '@/lib/services/accountService';
 
 
 export async function performDataAction(input: PerformDataActionInput): Promise<PerformDataActionOutput> {
@@ -60,50 +61,57 @@ const addTransactionTool = ai.defineTool(
     inputSchema: AddTransactionInputSchema,
     outputSchema: z.string(),
   },
-  async input => {
+  async (input, context) => {
+    const tenantId = context.auth?.app.tenantId;
+    if (!tenantId) {
+        return 'Error: Could not determine tenant ID from authenticated user.';
+    }
+
     // Infer type if not provided
     if (!input.type) {
       const expenseCategories = ['software', 'travel', 'office', 'marketing', 'salaries', 'miscellaneous'];
       input.type = expenseCategories.includes(input.category.toLowerCase()) ? 'expense' : 'income';
     }
-
-    // Defaulting for optional fields
-    if (!input.date) {
-        input.date = new Date().toISOString().split('T')[0];
-    }
     
     // In a real app, we'd have better logic for account mapping.
-    // For now, find the first matching account by subtype or a generic one.
-    let account = mockAccounts.find(a => a.subtype.toLowerCase() === input.category.toLowerCase() && a.type === input.type);
+    const allAccounts = await accountService.getAllAccounts(tenantId);
+
+    // Find the specific category account (e.g., "Software" expense)
+    let account = allAccounts.find(a => 
+        a.type === input.type && 
+        a.subtype.toLowerCase() === input.category.toLowerCase()
+    );
     
     // If a specific category account isn't found, fall back to a generic income/expense account.
     if (!account) {
-        account = mockAccounts.find(a => a.type === input.type && a.subtype.toLowerCase().includes(input.type));
+        account = allAccounts.find(a => 
+            a.type === input.type && 
+            (a.subtype.toLowerCase().includes(input.type) || a.subtype.toLowerCase() === 'other')
+        );
     }
 
     if (!account) {
-        return `Error: Could not find an appropriate account for category '${input.category}'.`;
+        return `Error: Could not find an appropriate account for category '${input.category}'. Please ensure an account of type '${input.type}' and subtype '${input.category}' or 'Other ${input.type}' exists.`;
     }
     
-    // Find a cash account to be the source of funds for an expense, or destination for income.
-    let paymentAccount = mockAccounts.find(a => a.subtype.toLowerCase() === 'cash' || a.subtype.toLowerCase() === 'bank');
+    // Find a cash or bank account to be the source/destination of funds
+    let paymentAccount = allAccounts.find(a => a.type === 'asset' && (a.subtype.toLowerCase() === 'cash' || a.subtype.toLowerCase() === 'bank'));
     
     if (!paymentAccount) {
          // If no cash/bank account, just use the first available asset account as a fallback.
-         paymentAccount = mockAccounts.find(a => a.type === 'asset');
+         paymentAccount = allAccounts.find(a => a.type === 'asset');
     }
 
     if (!paymentAccount) {
-      return `Error: Could not find a payment account (e.g., Cash or Bank) to complete the transaction.`;
+      return `Error: Could not find a payment account (e.g., Cash or Bank) to complete the transaction. Please create an asset account.`;
     }
 
-    transactionService.addTransaction({
-        date: input.date,
+    await transactionService.addTransaction({
         amount: input.amount,
         description: input.description,
         accountId: account.id,
         paymentAccountId: paymentAccount.id,
-    });
+    }, tenantId);
     
     return `Successfully added ${input.type} transaction for $${input.amount} in category '${input.category}'.`;
   }
@@ -220,13 +228,14 @@ const getReportTool = ai.defineTool(
 
 const prompt = ai.definePrompt({
   name: 'financeAgent',
-  system: `You are a financial assistant for Ailutions.
-You can only respond based on internal company data.
+  system: `You are a financial assistant for a business using the Ailutions software.
+You can only respond based on the user's company data, which is accessed through the provided tools.
 Use the available tools when you need to perform an action or retrieve specific data. After using a tool, provide a friendly confirmation message to the user summarizing what you did.
 If you can answer a question without a tool, do so.
 If a query cannot be fulfilled using internal tools or data, politely decline.
 Never answer general knowledge questions or perform external lookups.
-When optional information like a date or currency is missing, assume reasonable defaults (today's date, USD).`,
+When optional information like a date or currency is missing, assume reasonable defaults (today's date, USD).
+Your context includes the user's authentication information, which contains their tenantId. All tool calls are automatically scoped to this tenant.`,
   prompt: `User: {{{query}}}`,
   input: {schema: PerformDataActionInputSchema},
   tools: [
@@ -246,7 +255,8 @@ const performDataActionFlow = ai.defineFlow(
     inputSchema: PerformDataActionInputSchema,
     outputSchema: z.any(),
   },
-  async input => {
-    return await prompt(input);
+  async (input, context) => {
+    // Pass the whole context to the prompt so it has access to auth info
+    return await prompt(input, context);
   }
 );

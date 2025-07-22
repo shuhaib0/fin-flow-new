@@ -1,24 +1,36 @@
 
-import { transactions as mockTransactions } from '@/lib/data';
+import { db } from '@/lib/firebase/config';
+import { collection, addDoc, getDocs, query, where, serverTimestamp, doc, getDoc } from 'firebase/firestore';
 import type { Transaction } from '@/lib/types';
 
-// This is a "in-memory" data store.
-// In a real app, this would be replaced with a database connection.
-let transactions: Transaction[] = [...mockTransactions];
-
-export function getAllTransactions(): Transaction[] {
-  // Return a copy to prevent direct mutation of the in-memory store
-  return [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+if (!db) {
+  throw new Error("Firebase is not initialized");
 }
 
-export function addTransaction(transactionData: Omit<Transaction, 'id'>): Transaction {
-  const newTransaction: Transaction = {
+const transactionsCollection = collection(db, 'transactions');
+
+export async function getAllTransactions(tenantId: string): Promise<Transaction[]> {
+  const q = query(transactionsCollection, where('tenantId', '==', tenantId));
+  const querySnapshot = await getDocs(q);
+  const transactions = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Transaction));
+  return transactions.sort((a, b) => {
+    const dateA = (a.date as any).toDate ? (a.date as any).toDate() : new Date(a.date);
+    const dateB = (b.date as any).toDate ? (b.date as any).toDate() : new Date(b.date);
+    return dateB.getTime() - dateA.getTime();
+  });
+}
+
+export async function addTransaction(transactionData: Omit<Transaction, 'id' | 'tenantId' | 'date'>, tenantId: string): Promise<Transaction> {
+  const newTransactionData = {
     ...transactionData,
-    id: `TXN-${transactions.length + 1}-${Date.now()}`,
+    tenantId,
+    date: serverTimestamp(),
   };
-  transactions.push(newTransaction);
   
-  // In a real app, you'd also update account balances here.
+  const docRef = await addDoc(transactionsCollection, newTransactionData);
+  const newDoc = await getDoc(docRef);
+
+  // In a real app, you'd also update account balances here within a transaction.
   
-  return newTransaction;
+  return { id: newDoc.id, ...newDoc.data() } as Transaction;
 }
