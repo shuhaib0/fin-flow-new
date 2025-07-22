@@ -14,6 +14,7 @@ function ClientsPage() {
   const { appUser } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     async function fetchClients() {
@@ -29,13 +30,13 @@ function ClientsPage() {
       }
     }
     fetchClients();
-  }, [appUser]);
+  }, [appUser, refreshKey]);
 
   const handleAddClient = async (newClientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity' | 'tenantId'>) => {
     if (!appUser?.tenantId) return;
     try {
-        const newClient = await clientService.addClient(newClientData, appUser.tenantId);
-        setClients(prevClients => [newClient, ...prevClients]);
+        await clientService.addClient(newClientData, appUser.tenantId);
+        setRefreshKey(prev => prev + 1); // Trigger a refetch
     } catch(error) {
         console.error("Failed to add client:", error);
     }

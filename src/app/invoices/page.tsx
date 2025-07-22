@@ -77,7 +77,7 @@ function SellingPage() {
       }
     }
     fetchData();
-  }, [appUser, view]);
+  }, [appUser]);
 
   const handleAddQuotation = (newQuotationData: any) => {
     // TODO: Implement Firestore add
