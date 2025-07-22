@@ -2,7 +2,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { InvoiceForm, type InvoiceFormData } from '@/components/invoices/invoice-form';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -15,7 +14,6 @@ import { generateInvoicePdf } from '@/lib/pdf-generator';
 import { handleDownload } from '@/lib/utils';
 
 export default function NewInvoicePage() {
-  const router = useRouter();
   const { toast } = useToast();
   const [lastCreatedInvoice, setLastCreatedInvoice] = useState<Invoice | null>(null);
 
