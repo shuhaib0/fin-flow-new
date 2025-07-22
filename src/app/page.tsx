@@ -10,23 +10,68 @@ import withAuth from "@/components/auth/withAuth";
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
+import * as clientService from '@/lib/services/clientService';
+import * as transactionService from '@/lib/services/transactionService';
+import * as accountService from '@/lib/services/accountService';
+import type { Client, Account, Transaction } from '@/lib/types';
+
+interface DashboardStats {
+    totalRevenue: number;
+    totalExpenses: number;
+    netProfit: number;
+    activeClients: number;
+}
 
 function DashboardPage() {
   const { appUser } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [topClients, setTopClients] = useState<Client[]>([]);
 
-  // In a real dashboard, you'd fetch this data.
-  // We'll simulate a load time to show skeletons.
   useEffect(() => {
-    if (appUser) {
-      const timer = setTimeout(() => {
+    async function loadDashboardData() {
+      if (!appUser?.tenantId) return;
+
+      try {
+        setLoading(true);
+        const [clients, accounts, transactions] = await Promise.all([
+          clientService.getAllClients(appUser.tenantId),
+          accountService.getAllAccounts(appUser.tenantId),
+          transactionService.getAllTransactions(appUser.tenantId)
+        ]);
+
+        const totalRevenue = transactions
+          .filter(t => accounts.find(a => a.id === t.accountId)?.type === 'income')
+          .reduce((sum, t) => sum + t.amount, 0);
+
+        const totalExpenses = transactions
+          .filter(t => accounts.find(a => a.id === t.accountId)?.type === 'expense')
+          .reduce((sum, t) => sum + t.amount, 0);
+          
+        const netProfit = totalRevenue - totalExpenses;
+        
+        const activeClients = clients.filter(c => c.status === 'won').length;
+
+        const sortedClients = clients
+          .sort((a, b) => (b.totalRevenue || 0) - (a.totalRevenue || 0))
+          .slice(0, 5);
+
+        setStats({ totalRevenue, totalExpenses, netProfit, activeClients });
+        setTopClients(sortedClients);
+
+      } catch (error) {
+        console.error("Failed to load dashboard data:", error);
+        // Set stats to 0 to avoid crashing the UI on error
+        setStats({ totalRevenue: 0, totalExpenses: 0, netProfit: 0, activeClients: 0 });
+      } finally {
         setLoading(false);
-      }, 500); // Simulate network delay
-      return () => clearTimeout(timer);
+      }
     }
+
+    loadDashboardData();
   }, [appUser]);
 
-  if (loading) {
+  if (loading || !stats) {
     return (
       <div className="flex flex-col gap-8">
         <Skeleton className="h-10 w-1/3" />
@@ -50,26 +95,26 @@ function DashboardPage() {
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
         <SummaryCard
           title="Total Revenue"
-          value="$45,231.89"
-          change="+20.1% from last month"
+          value={`$${stats.totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          change="All time"
           icon={<DollarSign className="size-5 text-muted-foreground" />}
         />
         <SummaryCard
           title="Total Expenses"
-          value="$12,873.45"
-          change="-10.5% from last month"
+          value={`$${stats.totalExpenses.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          change="All time"
           icon={<CreditCard className="size-5 text-muted-foreground" />}
         />
         <SummaryCard
           title="Net Profit"
-          value="$32,358.44"
-          change="+15.2% from last month"
+          value={`$${stats.netProfit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          change="All time"
           icon={<Activity className="size-5 text-muted-foreground" />}
         />
         <SummaryCard
           title="Active Clients"
-          value="23"
-          change="+5 from last month"
+          value={String(stats.activeClients)}
+          change="Currently active"
           icon={<User className="size-5 text-muted-foreground" />}
         />
       </div>
@@ -82,7 +127,7 @@ function DashboardPage() {
             <RevenueChart />
           </CardContent>
         </Card>
-        <TopClientsCard />
+        <TopClientsCard clients={topClients} />
       </div>
     </div>
   );
