@@ -60,7 +60,12 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
 
   const downloadInvoice = async (invoiceToDownload: Invoice) => {
     try {
-      const blob = generateInvoicePdf(invoiceToDownload, companyProfile);
+      const invoiceToPdf = {
+          ...invoiceToDownload,
+          issueDate: (invoiceToDownload.issueDate as any).toDate().toISOString(),
+          dueDate: (invoiceToDownload.dueDate as any).toDate().toISOString(),
+      }
+      const blob = generateInvoicePdf(invoiceToPdf, companyProfile);
       handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);
@@ -74,6 +79,7 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
   
   const handleDelete = (invoiceId: string) => {
     // In a real app, you'd delete this from your database
+    // For now, we'll just remove it from the local state
     setInvoices(prevInvoices => prevInvoices.filter(inv => inv.id !== invoiceId));
     toast({
       title: 'Invoice Deleted',
@@ -126,8 +132,8 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
                      </Button>
                   </TableCell>
                   <TableCell>{invoice.client.name}</TableCell>
-                  <TableCell>{format(new Date(invoice.issueDate), 'PPP')}</TableCell>
-                  <TableCell>{format(new Date(invoice.dueDate), 'PPP')}</TableCell>
+                  <TableCell>{format((invoice.issueDate as any).toDate(), 'PPP')}</TableCell>
+                  <TableCell>{format((invoice.dueDate as any).toDate(), 'PPP')}</TableCell>
                   <TableCell className="text-right font-mono">${invoice.totalAmount.toFixed(2)}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className={cn(statusStyles[invoice.status])}>

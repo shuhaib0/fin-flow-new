@@ -1,26 +1,54 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ClientList } from "@/components/clients/client-list";
 import { ClientActions } from "@/components/clients/client-actions";
-import { clients as mockClients } from '@/lib/data';
-import type { Client, ClientStatus } from '@/lib/types';
+import type { Client } from '@/lib/types';
+import * as clientService from '@/lib/services/clientService';
 import withAuth from '@/components/auth/withAuth';
+import { useAuth } from '@/context/AuthContext';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function ClientsPage() {
-  const [clients, setClients] = useState<Client[]>(mockClients);
+  const { appUser } = useAuth();
+  const [clients, setClients] = useState<Client[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleAddClient = (newClientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'totalRevenue' | 'invoiceCount' | 'attachments'>) => {
-    const newClient: Client = {
-      ...newClientData,
-      id: (clients.length + 1).toString(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      totalRevenue: 0,
-      lastActivity: new Date().toISOString(),
-    };
-    setClients(prevClients => [newClient, ...prevClients]);
+  useEffect(() => {
+    async function fetchClients() {
+      if (!appUser?.tenantId) return;
+      try {
+        setLoading(true);
+        const fetchedClients = await clientService.getAllClients(appUser.tenantId);
+        setClients(fetchedClients);
+      } catch (error) {
+        console.error("Failed to fetch clients:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchClients();
+  }, [appUser]);
+
+  const handleAddClient = async (newClientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity' | 'tenantId'>) => {
+    if (!appUser?.tenantId) return;
+    try {
+        const newClient = await clientService.addClient(newClientData, appUser.tenantId);
+        setClients(prevClients => [newClient, ...prevClients]);
+    } catch(error) {
+        console.error("Failed to add client:", error);
+    }
   };
+
+  if (loading) {
+    return (
+        <div className="space-y-4">
+            <Skeleton className="h-10 w-1/4" />
+            <Skeleton className="h-96 w-full" />
+        </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-8">

@@ -1,11 +1,11 @@
+
 'use client';
 
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { clients as mockClients } from '@/lib/data';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -17,6 +17,10 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import type { Client, ClientStatus } from '@/lib/types';
 import withAuth from '@/components/auth/withAuth';
+import { useEffect, useState } from 'react';
+import * as clientService from '@/lib/services/clientService';
+import { useAuth } from '@/context/AuthContext';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const clientSchema = z.object({
   name: z.string().min(1, 'Company name is required'),
@@ -47,37 +51,79 @@ function ClientProfilePage() {
   const params = useParams();
   const router = useRouter();
   const { toast } = useToast();
+  const { appUser } = useAuth();
   const id = params.id as string;
   
-  const client = mockClients.find((c) => c.id === id);
+  const [client, setClient] = useState<Client | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const form = useForm<ClientFormData>({
     resolver: zodResolver(clientSchema),
-    defaultValues: client ? {
-      ...client,
-      address: client.address || '',
-      website: client.website || '',
-      source: client.source || '',
-      notes: client.notes || '',
-      tags: client.tags?.join(', ') || '',
-    } : {},
+    defaultValues: {},
   });
+  
+  useEffect(() => {
+    async function fetchClient() {
+        if (!id || !appUser?.tenantId) return;
+        try {
+            setLoading(true);
+            const fetchedClient = await clientService.getClientById(id, appUser.tenantId);
+            if (fetchedClient) {
+                setClient(fetchedClient);
+                form.reset({
+                    ...fetchedClient,
+                    address: fetchedClient.address || '',
+                    website: fetchedClient.website || '',
+                    source: fetchedClient.source || '',
+                    notes: fetchedClient.notes || '',
+                    tags: fetchedClient.tags?.join(', ') || '',
+                });
+            } else {
+                notFound();
+            }
+        } catch (error) {
+            console.error("Failed to fetch client:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to load client details.' });
+        } finally {
+            setLoading(false);
+        }
+    }
+    fetchClient();
+  }, [id, appUser, form, toast]);
 
+  if (loading) {
+    return <div className="space-y-4">
+        <Skeleton className="h-10 w-1/4" />
+        <Skeleton className="h-screen w-full" />
+    </div>;
+  }
+  
   if (!client) {
     return notFound();
   }
   
-  const onSubmit = (values: ClientFormData) => {
-    // In a real app, you'd update this in your database
-    console.log('Updated client data:', values);
-    toast({
-      title: 'Client Updated',
-      description: `${values.name} has been successfully updated.`,
-    });
+  const onSubmit = async (values: ClientFormData) => {
+    if (!appUser?.tenantId) return;
+
+    const clientDataToUpdate: Partial<Client> = {
+        ...values,
+        tags: values.tags ? values.tags.split(',').map(tag => tag.trim()) : [],
+    };
+    
+    try {
+        await clientService.updateClient(client.id, clientDataToUpdate, appUser.tenantId);
+        toast({
+          title: 'Client Updated',
+          description: `${values.name} has been successfully updated.`,
+        });
+    } catch(error) {
+        console.error("Failed to update client:", error);
+        toast({ variant: 'destructive', title: 'Error', description: 'Failed to update client.' });
+    }
   };
 
   const getInitials = (name: string) => {
-    return name.split(' ').map(n => n[0]).join('').toUpperCase();
+    return name?.split(' ').map(n => n[0]).join('').toUpperCase() || '';
   }
 
   return (
@@ -97,7 +143,7 @@ function ClientProfilePage() {
             <Card>
               <CardHeader className="items-center text-center">
                 <Avatar className="h-24 w-24 mb-4">
-                  <AvatarImage src={`https://placehold.co/96x96.png?text=${form.watch('name').charAt(0)}`} alt={form.watch('name')} data-ai-hint="logo company" />
+                  <AvatarImage src={`https://placehold.co/96x96.png?text=${form.watch('name')?.charAt(0)}`} alt={form.watch('name')} data-ai-hint="logo company" />
                   <AvatarFallback>{getInitials(form.watch('name'))}</AvatarFallback>
                 </Avatar>
                 <FormField

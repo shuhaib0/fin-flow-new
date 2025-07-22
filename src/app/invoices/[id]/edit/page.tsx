@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -7,78 +8,102 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download, FileText } from 'lucide-react';
 import Link from 'next/link';
-import type { Invoice } from '@/lib/types';
+import type { Invoice, Client } from '@/lib/types';
 import * as invoiceService from '@/lib/services/invoiceService';
+import * as clientService from '@/lib/services/clientService';
 import { generateInvoicePdf } from '@/lib/pdf-generator';
 import { handleDownload } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import withAuth from '@/components/auth/withAuth';
 import { useCompany } from '@/context/CompanyContext';
+import { useAuth } from '@/context/AuthContext';
 
 function EditInvoicePage() {
   const params = useParams();
   const router = useRouter();
   const { toast } = useToast();
   const { companyProfile } = useCompany();
+  const { appUser } = useAuth();
   const id = params.id as string;
 
   const [invoice, setInvoice] = useState<Invoice | null>(null);
+  const [clients, setClients] = useState<Client[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (id) {
-      const fetchedInvoice = invoiceService.getInvoiceById(id);
-      if (fetchedInvoice) {
-        setInvoice(fetchedInvoice);
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Not Found',
-          description: `Invoice with ID ${id} could not be found.`,
-        });
-        router.push('/invoices');
+    async function fetchData() {
+      if (!id || !appUser?.tenantId) return;
+
+      try {
+        setIsLoading(true);
+        const [fetchedInvoice, fetchedClients] = await Promise.all([
+          invoiceService.getInvoiceById(id, appUser.tenantId),
+          clientService.getAllClients(appUser.tenantId),
+        ]);
+        
+        if (fetchedInvoice) {
+          setInvoice(fetchedInvoice);
+          setClients(fetchedClients);
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Not Found',
+            description: `Invoice could not be found or you don't have permission to view it.`,
+          });
+          router.push('/invoices');
+        }
+      } catch (error) {
+        console.error("Failed to fetch invoice data:", error);
+        toast({ variant: 'destructive', title: 'Error', description: 'Failed to load invoice.' });
+      } finally {
+        setIsLoading(false);
       }
     }
-  }, [id, router, toast]);
+    fetchData();
+  }, [id, appUser, router, toast]);
 
-  const handleEditInvoice = (data: InvoiceFormData): Promise<void> => {
-    return new Promise((resolve) => {
-        setIsSaving(true);
-        if (!invoice) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Invoice data not available.' });
-            setIsSaving(false);
-            return resolve();
-        }
+  const handleEditInvoice = async (data: InvoiceFormData): Promise<void> => {
+    if (!invoice || !appUser?.tenantId) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Invoice data not available.' });
+        return;
+    }
+    setIsSaving(true);
+    
+    const totalAmount = (data.items || []).reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
 
-        const totalAmount = (data.items || []).reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
+    const updatedData: Partial<InvoiceFormData> = {
+        ...data,
+        totalAmount,
+    };
 
-        const updatedData: Partial<Invoice> = {
-            ...data,
-            totalAmount,
-            issueDate: data.issueDate.toISOString(),
-            dueDate: data.dueDate.toISOString(),
-        };
+    try {
+        await invoiceService.updateInvoice(invoice.id, updatedData, appUser.tenantId);
+        toast({
+            title: 'Invoice Updated',
+            description: `Invoice ${invoice.invoiceNumber} has been successfully updated.`,
+        });
+        // Refetch data to show latest version
+        const updatedInvoice = await invoiceService.getInvoiceById(invoice.id, appUser.tenantId);
+        if (updatedInvoice) setInvoice(updatedInvoice);
 
-        const updatedInvoice = invoiceService.updateInvoice(invoice.id, updatedData);
-        
-        if (updatedInvoice) {
-            setInvoice(updatedInvoice); // Update local state to reflect changes
-            toast({
-                title: 'Invoice Updated',
-                description: `Invoice ${updatedInvoice.invoiceNumber} has been successfully updated.`,
-            });
-        } else {
-             toast({ variant: 'destructive', title: 'Error', description: 'Failed to update invoice.' });
-        }
+    } catch(error) {
+        console.error("Failed to update invoice:", error);
+        toast({ variant: 'destructive', title: 'Error', description: 'Failed to update invoice.' });
+    } finally {
         setIsSaving(false);
-        resolve();
-    });
+    }
   };
 
   const downloadInvoice = async () => {
     if (!invoice) return;
     try {
-      const blob = generateInvoicePdf(invoice, companyProfile);
+       const invoiceToPdf = {
+          ...invoice,
+          issueDate: (invoice.issueDate as any).toDate().toISOString(),
+          dueDate: (invoice.dueDate as any).toDate().toISOString(),
+      }
+      const blob = generateInvoicePdf(invoiceToPdf, companyProfile);
       handleDownload(blob, `${invoice.invoiceNumber}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);
@@ -90,7 +115,7 @@ function EditInvoicePage() {
     }
   };
 
-  if (!invoice) {
+  if (isLoading || !invoice) {
     return (
         <div className="space-y-4">
             <Skeleton className="h-10 w-1/4" />
@@ -121,6 +146,7 @@ function EditInvoicePage() {
       <InvoiceForm
         mode="edit"
         invoice={invoice}
+        clients={clients}
         onSubmit={handleEditInvoice}
         onCancel={() => router.push('/invoices')}
         isSaving={isSaving}

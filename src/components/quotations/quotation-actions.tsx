@@ -23,10 +23,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, PlusCircle, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { clients } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import type { Quotation } from '@/lib/types';
+import type { Quotation, Client } from '@/lib/types';
 import { ScrollArea } from '../ui/scroll-area';
 
 const quotationItemSchema = z.object({
@@ -49,6 +48,7 @@ type QuotationFormData = z.infer<typeof quotationSchema>;
 
 interface QuotationActionsProps {
   quotation?: Quotation;
+  clients: Client[];
   mode?: 'add' | 'edit';
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
@@ -58,6 +58,7 @@ interface QuotationActionsProps {
 
 export function QuotationActions({ 
     quotation, 
+    clients,
     mode = 'add', 
     isOpen: controlledIsOpen,
     onOpenChange: setControlledIsOpen,
@@ -80,8 +81,8 @@ export function QuotationActions({
       const defaultValues = quotation ? {
         clientId: quotation.client.id,
         status: quotation.status,
-        issueDate: new Date(quotation.issueDate),
-        dueDate: new Date(quotation.dueDate),
+        issueDate: (quotation.issueDate as any).toDate(),
+        dueDate: (quotation.dueDate as any).toDate(),
         currency: quotation.currency,
         notes: quotation.notes,
         items: quotation.items,

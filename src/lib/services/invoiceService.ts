@@ -1,64 +1,63 @@
 
-import { invoices as mockInvoices } from '@/lib/data';
-import type { Invoice } from '@/lib/types';
+import { db } from '@/lib/firebase/config';
+import { collection, addDoc, getDocs, query, where, serverTimestamp, doc, getDoc, updateDoc } from 'firebase/firestore';
+import type { Invoice, InvoiceFormData } from '@/lib/types';
 
-// This is an "in-memory" data store.
-// In a real app, this would be replaced with a database connection.
-let invoices: Invoice[] = [...mockInvoices];
-let nextId = invoices.length + 1;
-
-export function getAllInvoices(): Invoice[] {
-  // Return a copy to prevent direct mutation of the in-memory store
-  return [...invoices].sort((a, b) => {
-    // Sort by invoice number descending
-    const numA = parseInt(a.invoiceNumber.split('-')[1]);
-    const numB = parseInt(b.invoiceNumber.split('-')[1]);
-    return numB - numA;
-  });
+if (!db) {
+  throw new Error("Firebase is not initialized");
 }
 
-export function addInvoice(invoiceData: Omit<Invoice, 'id' | 'invoiceNumber'>): Invoice {
-  const newInvoiceNumber = `INV-${String(nextId).padStart(3, '0')}`;
-  const newInvoice: Invoice = {
-    ...invoiceData,
-    id: newInvoiceNumber,
-    invoiceNumber: newInvoiceNumber,
-  };
-  invoices.push(newInvoice);
-  nextId++;
-  
-  return newInvoice;
+const invoicesCollection = collection(db, 'invoices');
+
+export async function getAllInvoices(tenantId: string): Promise<Invoice[]> {
+  const q = query(invoicesCollection, where('tenantId', '==', tenantId));
+  const querySnapshot = await getDocs(q);
+  return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Invoice));
 }
 
-export function getInvoiceById(id: string): Invoice | undefined {
-  return invoices.find(invoice => invoice.id === id);
-}
+export async function getInvoiceById(invoiceId: string, tenantId: string): Promise<Invoice | null> {
+    const docRef = doc(db, 'invoices', invoiceId);
+    const docSnap = await getDoc(docRef);
 
-export function updateInvoice(id: string, updatedData: Partial<Omit<Invoice, 'id' | 'invoiceNumber'>>): Invoice | undefined {
-    const invoiceIndex = invoices.findIndex(invoice => invoice.id === id);
-    if (invoiceIndex === -1) {
-        return undefined;
+    if (docSnap.exists() && docSnap.data().tenantId === tenantId) {
+        return { id: docSnap.id, ...docSnap.data() } as Invoice;
+    } else {
+        // Doc doesn't exist or doesn't belong to the tenant
+        return null;
     }
-
-    const currentInvoice = invoices[invoiceIndex];
-    
-    // We need to handle the client object carefully
-    const client = updatedData.clientId ? 
-      { ...currentInvoice.client, id: updatedData.clientId } : 
-      currentInvoice.client;
-
-    const updatedInvoice = {
-        ...currentInvoice,
-        ...updatedData,
-        client, // use the potentially updated client
-    };
-
-    invoices[invoiceIndex] = updatedInvoice;
-    return updatedInvoice;
 }
 
-export function deleteInvoice(id: string): boolean {
-    const initialLength = invoices.length;
-    invoices = invoices.filter(invoice => invoice.id !== id);
-    return invoices.length < initialLength;
+export async function addInvoice(invoiceData: Omit<Invoice, 'id' | 'invoiceNumber' | 'issueDate' | 'dueDate'> & { issueDate: Date, dueDate: Date }, tenantId: string): Promise<Invoice> {
+    const invoiceCount = (await getDocs(query(invoicesCollection, where('tenantId', '==', tenantId)))).size;
+    const newInvoiceNumber = `INV-${String(invoiceCount + 1).padStart(3, '0')}`;
+    
+    const docRef = await addDoc(invoicesCollection, {
+        ...invoiceData,
+        tenantId,
+        invoiceNumber: newInvoiceNumber,
+        issueDate: serverTimestamp(),
+        dueDate: invoiceData.dueDate,
+    });
+
+    const newInvoiceDoc = await getDoc(docRef);
+    return { id: newInvoiceDoc.id, ...newInvoiceDoc.data() } as Invoice;
+}
+
+export async function updateInvoice(invoiceId: string, updatedData: Partial<InvoiceFormData>, tenantId: string): Promise<Invoice | undefined> {
+    const docRef = doc(db, 'invoices', invoiceId);
+    
+    // Security check
+    const currentDoc = await getDoc(docRef);
+    if (!currentDoc.exists() || currentDoc.data().tenantId !== tenantId) {
+        throw new Error("Invoice not found or permission denied.");
+    }
+    
+    await updateDoc(docRef, {
+        ...updatedData,
+        issueDate: updatedData.issueDate ? updatedData.issueDate : serverTimestamp(), // Keep original if not changed
+        dueDate: updatedData.dueDate ? updatedData.dueDate : currentDoc.data().dueDate
+    });
+
+    const updatedDoc = await getDoc(docRef);
+    return { id: updatedDoc.id, ...updatedDoc.data() } as Invoice;
 }

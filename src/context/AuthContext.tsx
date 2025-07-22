@@ -2,35 +2,54 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { auth } from '@/lib/firebase/config';
+import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase/config';
+import type { AppUser } from '@/lib/types';
 
 interface AuthContextType {
-  user: User | null;
+  user: FirebaseUser | null;
+  appUser: AppUser | null; // Our custom user profile from Firestore
   loading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<FirebaseUser | null>(null);
+  const [appUser, setAppUser] = useState<AppUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (auth) {
-      const unsubscribe = onAuthStateChanged(auth, (user) => {
-        setUser(user);
+    if (!auth || !db) {
         setLoading(false);
-      });
-      return () => unsubscribe();
-    } else {
-      setUser(null);
-      setLoading(false);
+        return;
     }
+
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+        if (firebaseUser) {
+            setUser(firebaseUser);
+            // Fetch the corresponding user profile from Firestore
+            const userDocRef = doc(db, 'users', firebaseUser.uid);
+            const userDoc = await getDoc(userDocRef);
+            if (userDoc.exists()) {
+                setAppUser(userDoc.data() as AppUser);
+            } else {
+                // This case might happen if signup process was interrupted
+                setAppUser(null);
+            }
+        } else {
+            setUser(null);
+            setAppUser(null);
+        }
+        setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading }}>
+    <AuthContext.Provider value={{ user, appUser, loading }}>
       {children}
     </AuthContext.Provider>
   );

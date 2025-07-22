@@ -7,7 +7,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@/lib/firebase/config';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase/config';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import Link from 'next/link';
 
 const signupSchema = z.object({
+  companyName: z.string().min(1, 'Company name is required'),
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
@@ -30,11 +32,42 @@ export default function SignupPage() {
 
   const onSubmit = async (data: SignupFormData) => {
     setError(null);
+    if (!auth || !db) {
+      setError("Firebase is not configured correctly.");
+      return;
+    }
+
     try {
-      await createUserWithEmailAndPassword(auth, data.email, data.password);
+      // 1. Create Firebase Auth user
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+      const user = userCredential.user;
+
+      // 2. Create a new tenant document
+      const tenantRef = doc(db, 'tenants', user.uid); // Use user's UID as tenantId for simplicity
+      await setDoc(tenantRef, {
+        name: data.companyName,
+        plan: 'free',
+        createdAt: serverTimestamp(),
+      });
+
+      // 3. Create a corresponding user document in Firestore
+      const userRef = doc(db, 'users', user.uid);
+      await setDoc(userRef, {
+        uid: user.uid,
+        email: user.email,
+        tenantId: user.uid, // The user is the owner of this tenant
+        role: 'admin',
+      });
+
+      // 4. Redirect to dashboard
       router.push('/');
     } catch (err: any) {
-      setError(err.message);
+      if (err.code === 'auth/email-already-in-use') {
+        setError('This email address is already in use.');
+      } else {
+        setError('An unexpected error occurred. Please try again.');
+        console.error(err);
+      }
     }
   };
 
@@ -43,10 +76,15 @@ export default function SignupPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-2xl">Sign Up</CardTitle>
-          <CardDescription>Enter your information to create an account</CardDescription>
+          <CardDescription>Enter your information to create an account for your company.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="companyName">Company Name</Label>
+              <Input id="companyName" type="text" placeholder="Your Company" {...register('companyName')} />
+              {errors.companyName && <p className="text-xs text-destructive">{errors.companyName.message}</p>}
+            </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input id="email" type="email" placeholder="m@example.com" {...register('email')} />

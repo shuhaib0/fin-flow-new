@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -100,7 +101,7 @@ export function ClientList({ clients }: ClientListProps) {
                     </Link>
                   </TableCell>
                   <TableCell>{client.contactPerson}</TableCell>
-                  <TableCell>{client.lastActivity ? format(new Date(client.lastActivity), 'PPP') : 'N/A'}</TableCell>
+                  <TableCell>{client.lastActivity ? format((client.lastActivity as any).toDate(), 'PPP') : 'N/A'}</TableCell>
                   <TableCell>${(client.totalRevenue || 0).toLocaleString()}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className={cn(statusStyles[client.status])}>

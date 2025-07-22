@@ -1,4 +1,6 @@
 
+import type { Timestamp } from 'firebase/firestore';
+
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -9,7 +11,8 @@ export type ClientStatus =
   | 'lost';
 
 export interface Client {
-  id: string;
+  id: string; // Firestore document ID
+  tenantId: string;
   name: string;
   contactPerson: string;
   email: string;
@@ -20,11 +23,10 @@ export interface Client {
   source?: string;
   tags?: string[];
   notes?: string;
-  createdAt: string;
-  updatedAt: string;
-  lastActivity?: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+  lastActivity?: Timestamp;
   totalRevenue?: number;
-  invoiceCount?: number;
 }
 
 export interface InvoiceItem {
@@ -36,14 +38,16 @@ export interface InvoiceItem {
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue';
 
 export interface Invoice {
-  id: string;
+  id: string; // Firestore document ID
+  tenantId: string;
   invoiceNumber: string;
-  client: Pick<Client, 'id' | 'name' | 'email' | 'address'>;
+  client: { id: string; name: string; email: string; address?: string; }; // Embedded client info
+  clientId: string; // Reference to client document
   items: InvoiceItem[];
   totalAmount: number;
   status: InvoiceStatus;
-  issueDate: string;
-  dueDate: string;
+  issueDate: Timestamp;
+  dueDate: Timestamp;
   currency: 'USD' | 'EUR' | 'GBP' | 'INR';
   notes?: string;
   quotationRef?: string;
@@ -52,14 +56,16 @@ export interface Invoice {
 export type QuotationStatus = 'draft' | 'sent' | 'accepted' | 'rejected';
 
 export interface Quotation {
-  id: string;
+  id: string; // Firestore document ID
+  tenantId: string;
   quotationNumber: string;
-  client: Pick<Client, 'id' | 'name' | 'email' | 'address'>;
+  clientId: string;
+  client: { id: string; name: string; email: string; address?: string; };
   items: InvoiceItem[];
   totalAmount: number;
   status: QuotationStatus;
-  issueDate: string;
-  dueDate: string;
+  issueDate: Timestamp;
+  dueDate: Timestamp;
   currency: 'USD' | 'EUR' | 'GBP' | 'INR';
   notes?: string;
 }
@@ -68,15 +74,17 @@ export type ProposalStatus = 'draft' | 'sent' | 'accepted' | 'rejected';
 
 export interface Proposal {
   id: string;
+  tenantId: string;
   proposalNumber: string;
-  client: Pick<Client, 'id' | 'name' | 'email' | 'address'>;
+  client: { id: string; name: string; email: string; address?: string; };
+  clientId: string;
   title: string;
   summary: string;
   items: InvoiceItem[];
   totalAmount: number;
   status: ProposalStatus;
-  issueDate: string;
-  validUntilDate: string;
+  issueDate: Timestamp;
+  validUntilDate: Timestamp;
   currency: 'USD' | 'EUR' | 'GBP' | 'INR';
 }
 
@@ -84,23 +92,22 @@ export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense
 
 export interface Account {
   id: string;
+  tenantId: string;
   name: string;
   type: AccountType;
   subtype: string;
   balance: number;
   currency: string;
-  createdAt: string;
+  createdAt: Timestamp;
 };
 
 export interface Transaction {
   id: string;
-  date: string;
+  tenantId: string;
+  date: Timestamp;
   amount: number;
   description: string;
-  // For single-entry, we just need one account.
-  // For income, this is the income account. For expenses, the expense account.
   accountId: string; 
-  // We can track the other side for context, e.g., which bank account was used.
   paymentAccountId: string; 
   linkedClientId?: string;
   referenceType?: 'invoice' | 'expense' | 'payroll';
@@ -111,4 +118,18 @@ export interface CompanyProfile {
   name: string;
   details?: string;
   logo: string | null;
+}
+
+export interface Tenant {
+    id: string;
+    name: string;
+    plan: 'free' | 'pro';
+    createdAt: Timestamp;
+}
+
+export interface AppUser {
+    uid: string; // Matches Auth UID
+    email: string;
+    tenantId: string;
+    role: 'admin' | 'member';
 }

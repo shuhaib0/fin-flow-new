@@ -23,10 +23,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, PlusCircle, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { clients } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import type { Proposal } from '@/lib/types';
+import type { Proposal, Client } from '@/lib/types';
 import { ScrollArea } from '../ui/scroll-area';
 
 const proposalItemSchema = z.object({
@@ -50,6 +49,7 @@ type ProposalFormData = z.infer<typeof proposalSchema>;
 
 interface ProposalActionsProps {
   proposal?: Proposal;
+  clients: Client[];
   mode?: 'add' | 'edit';
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
@@ -59,6 +59,7 @@ interface ProposalActionsProps {
 
 export function ProposalActions({ 
     proposal, 
+    clients,
     mode = 'add', 
     isOpen: controlledIsOpen,
     onOpenChange: setControlledIsOpen,
@@ -80,8 +81,8 @@ export function ProposalActions({
     if (isOpen && (proposal || mode === 'add')) {
       const defaultValues = proposal ? {
         ...proposal,
-        issueDate: new Date(proposal.issueDate),
-        validUntilDate: new Date(proposal.validUntilDate),
+        issueDate: (proposal.issueDate as any).toDate(),
+        validUntilDate: (proposal.validUntilDate as any).toDate(),
       } : {
         clientId: '',
         title: '',

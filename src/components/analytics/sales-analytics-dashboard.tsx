@@ -5,49 +5,57 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { SummaryCard } from '@/components/dashboard/summary-card';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { FileCheck, FileText, Scale, Target } from 'lucide-react';
-import { invoices, quotations } from '@/lib/data';
+import { Invoice, Quotation } from '@/lib/types';
 import { Badge } from '../ui/badge';
 import { ScrollArea } from '../ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 
-// Mock data - in a real app, this would be calculated from your data source
-const analyticsData = {
-  totalSales: invoices.reduce((acc, inv) => acc + inv.totalAmount, 0),
-  totalInvoices: invoices.length,
-  get averageInvoiceValue() {
-    return this.totalSales / this.totalInvoices;
-  },
-  acceptedQuotations: quotations.filter(q => q.status === 'accepted').length,
-  totalQuotations: quotations.length,
-  get conversionRate() {
-    return (this.acceptedQuotations / this.totalQuotations) * 100;
-  },
-};
+interface SalesAnalyticsDashboardProps {
+    invoices: Invoice[];
+    quotations: Quotation[];
+}
 
-const salesByStatus = invoices.reduce((acc, invoice) => {
-    acc[invoice.status] = (acc[invoice.status] || 0) + invoice.totalAmount;
-    return acc;
-}, {} as Record<string, number>);
+export function SalesAnalyticsDashboard({ invoices, quotations }: SalesAnalyticsDashboardProps) {
 
-const salesByStatusData = Object.entries(salesByStatus).map(([name, value]) => ({
-    name: name.charAt(0).toUpperCase() + name.slice(1),
-    value
-}));
+  const analyticsData = {
+    totalSales: invoices.reduce((acc, inv) => acc + inv.totalAmount, 0),
+    totalInvoices: invoices.length,
+    get averageInvoiceValue() {
+      if (this.totalInvoices === 0) return 0;
+      return this.totalSales / this.totalInvoices;
+    },
+    acceptedQuotations: quotations.filter(q => q.status === 'accepted').length,
+    totalQuotations: quotations.length,
+    get conversionRate() {
+      if (this.totalQuotations === 0) return 0;
+      return (this.acceptedQuotations / this.totalQuotations) * 100;
+    },
+  };
 
-const COLORS: Record<string, string> = {
-  Paid: 'hsl(var(--chart-2))',
-  Sent: 'hsl(var(--chart-1))',
-  Draft: 'hsl(var(--chart-4))',
-  Overdue: 'hsl(var(--destructive))',
-};
+  const salesByStatus = invoices.reduce((acc, invoice) => {
+      const status = (invoice.status as string).charAt(0).toUpperCase() + (invoice.status as string).slice(1);
+      acc[status] = (acc[status] || 0) + invoice.totalAmount;
+      return acc;
+  }, {} as Record<string, number>);
 
-const recentActivities = [
-    ...invoices.slice(0, 3).map(i => ({ type: 'invoice-created', description: `Invoice ${i.invoiceNumber} for ${i.client.name} created.`, date: i.issueDate, amount: i.totalAmount })),
-    ...quotations.filter(q => q.status === 'accepted').slice(0, 2).map(q => ({ type: 'quotation-accepted', description: `Quotation ${q.quotationNumber} for ${q.client.name} accepted.`, date: q.issueDate, amount: q.totalAmount })),
-].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  const salesByStatusData = Object.entries(salesByStatus).map(([name, value]) => ({
+      name,
+      value
+  }));
+
+  const COLORS: Record<string, string> = {
+    Paid: 'hsl(var(--chart-2))',
+    Sent: 'hsl(var(--chart-1))',
+    Draft: 'hsl(var(--chart-4))',
+    Overdue: 'hsl(var(--destructive))',
+  };
+
+  const recentActivities = [
+      ...invoices.slice(0, 3).map(i => ({ type: 'invoice-created', description: `Invoice ${i.invoiceNumber} for ${i.client.name} created.`, date: (i.issueDate as any).toDate(), amount: i.totalAmount })),
+      ...quotations.filter(q => q.status === 'accepted').slice(0, 2).map(q => ({ type: 'quotation-accepted', description: `Quotation ${q.quotationNumber} for ${q.client.name} accepted.`, date: (q.issueDate as any).toDate(), amount: q.totalAmount })),
+  ].sort((a,b) => b.date.getTime() - a.date.getTime());
 
 
-export function SalesAnalyticsDashboard() {
   return (
     <div className="flex flex-col gap-8">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -71,7 +79,7 @@ export function SalesAnalyticsDashboard() {
         />
         <SummaryCard
           title="Paid Invoices"
-          value={`$${(salesByStatus['paid'] || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          value={`$${(salesByStatus['Paid'] || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           change="vs. sent/overdue"
           icon={<FileCheck className="size-5 text-muted-foreground" />}
         />
@@ -97,7 +105,7 @@ export function SalesAnalyticsDashboard() {
                         label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                     >
                         {salesByStatusData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[entry.name]} />
+                        <Cell key={`cell-${index}`} fill={COLORS[entry.name] || 'hsl(var(--muted-foreground))'} />
                         ))}
                     </Pie>
                     <Tooltip formatter={(value: number) => `$${value.toLocaleString()}`} />
@@ -125,7 +133,7 @@ export function SalesAnalyticsDashboard() {
                                 <div className="grid gap-1">
                                     <p className="text-sm font-medium leading-none">{activity.description}</p>
                                     <p className="text-sm text-muted-foreground flex justify-between">
-                                        <span>{formatDistanceToNow(new Date(activity.date), { addSuffix: true })}</span>
+                                        <span>{formatDistanceToNow(activity.date, { addSuffix: true })}</span>
                                         <Badge variant="outline" className="font-mono">+${activity.amount.toFixed(2)}</Badge>
                                     </p>
                                 </div>

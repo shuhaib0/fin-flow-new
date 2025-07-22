@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, PlusCircle, Trash2, Save, Loader2 } from 'lucide-react';
-import { clients } from '@/lib/data';
+import type { Client } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import type { Invoice } from '@/lib/types';
@@ -37,23 +37,25 @@ const invoiceSchema = z.object({
 export type InvoiceFormData = z.infer<typeof invoiceSchema>;
 
 interface InvoiceFormProps {
-  invoice?: Invoice;
+  invoice?: Invoice | null;
+  clients: Client[];
   mode: 'add' | 'edit';
   onSubmit: (data: InvoiceFormData) => Promise<void>;
   onCancel: () => void;
   isSaving?: boolean;
 }
 
-export function InvoiceForm({ invoice, mode, onSubmit, onCancel, isSaving = false }: InvoiceFormProps) {
+export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSaving = false }: InvoiceFormProps) {
   const isEdit = mode === 'edit';
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
     defaultValues: isEdit && invoice ? {
         ...invoice,
-        clientId: invoice.client.id,
-        issueDate: new Date(invoice.issueDate),
-        dueDate: new Date(invoice.dueDate),
+        clientId: invoice.clientId,
+        issueDate: (invoice.issueDate as any).toDate(), // Convert Firestore Timestamp to Date
+        dueDate: (invoice.dueDate as any).toDate(),
+        notes: invoice.notes || '',
     } : {
         clientId: '',
         status: 'draft' as const,
@@ -82,6 +84,7 @@ export function InvoiceForm({ invoice, mode, onSubmit, onCancel, isSaving = fals
       if (mode === 'add') {
           form.reset({
             ...data,
+            clientId: '', // Reset client for new invoice
             items: [{ description: '', quantity: 1, unitPrice: 0 }],
             notes: '',
           });
