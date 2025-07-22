@@ -2,6 +2,7 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Table,
   TableBody,
@@ -19,7 +20,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from '@/components/ui/button';
 import { Download, Edit, MoreHorizontal, Trash2 } from 'lucide-react';
 import { cn, handleDownload } from '@/lib/utils';
-import { InvoiceActions } from './invoice-actions';
 import { useToast } from '@/hooks/use-toast';
 import { generateInvoicePdf } from '@/lib/pdf-generator';
 
@@ -39,9 +39,8 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
   const [invoices, setInvoices] = React.useState<Invoice[]>(initialInvoices);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<InvoiceStatus | 'all'>('all');
-  const [isEditOpen, setIsEditOpen] = React.useState(false);
-  const [selectedInvoice, setSelectedInvoice] = React.useState<Invoice | undefined>(undefined);
   const { toast } = useToast();
+  const router = useRouter();
 
   React.useEffect(() => {
     setInvoices(initialInvoices);
@@ -54,24 +53,15 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
   });
 
   const handleEditClick = (invoice: Invoice) => {
-    setSelectedInvoice(invoice);
-    setIsEditOpen(true);
-  };
-  
-  const handleEditInvoice = (updatedInvoiceData: any) => {
-    // In a real app, you'd update this in your database
-    setInvoices(prevInvoices => 
-        prevInvoices.map(inv => 
-            inv.id === selectedInvoice?.id ? { ...inv, ...updatedInvoiceData, client: inv.client } : inv
-        )
-    );
-    setIsEditOpen(false);
-    setSelectedInvoice(undefined);
+    // In a real app, you would navigate to an edit page
+    // For now, we'll just log it and eventually navigate to /invoices/[id]/edit
+    console.log("Editing invoice:", invoice.id);
+    router.push('/invoices'); // Placeholder navigation
   };
 
-  const downloadInvoice = (invoiceToDownload: Invoice) => {
+  const downloadInvoice = async (invoiceToDownload: Invoice) => {
     try {
-      const blob = generateInvoicePdf(invoiceToDownload);
+      const blob = await generateInvoicePdf(invoiceToDownload);
       handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);
@@ -181,16 +171,6 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
           </TableBody>
         </Table>
       </div>
-
-       {selectedInvoice && (
-        <InvoiceActions
-            mode="edit"
-            invoice={selectedInvoice}
-            isOpen={isEditOpen}
-            onOpenChange={setIsEditOpen}
-            onEditInvoice={handleEditInvoice}
-        />
-       )}
     </div>
   );
 }

@@ -4,10 +4,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { MoreVertical, Filter, ArrowUpRight, FileText, BarChart, FileSignature } from 'lucide-react';
+import { MoreVertical, Filter, ArrowUpRight, FileText, BarChart, FileSignature, PlusCircle } from 'lucide-react';
 import { useState } from 'react';
 import { InvoiceList } from '@/components/invoices/invoice-list';
-import { InvoiceActions, type InvoiceFormData } from '@/components/invoices/invoice-actions';
 import { QuotationList } from '@/components/quotations/quotation-list';
 import { QuotationActions } from '@/components/quotations/quotation-actions';
 import { ProposalList } from '@/components/proposals/proposal-list';
@@ -16,6 +15,7 @@ import { invoices as mockInvoices, clients as mockClients, quotations as mockQuo
 import type { Invoice, Quotation, Proposal } from '@/lib/types';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
 import { SalesAnalyticsDashboard } from '@/components/analytics/sales-analytics-dashboard';
+import Link from 'next/link';
 
 interface QuickAccessCardProps {
   title: string;
@@ -47,32 +47,6 @@ export default function SellingPage() {
   const [quotations, setQuotations] = useState<Quotation[]>(mockQuotations);
   const [proposals, setProposals] = useState<Proposal[]>(mockProposals);
   const [view, setView] = useState('dashboard'); // 'dashboard', 'invoices', 'quotations', 'analytics', 'proposals'
-
-  const handleAddInvoice = (newInvoiceData: InvoiceFormData): Invoice => {
-    const client = mockClients.find(c => c.id === newInvoiceData.clientId);
-    if (!client) {
-      throw new Error("Client not found");
-    }
-
-    const totalAmount = (newInvoiceData.items || []).reduce((acc: number, item: any) => acc + item.quantity * item.unitPrice, 0);
-
-    const newInvoice: Invoice = {
-      ...newInvoiceData,
-      id: `INV-${String(invoices.length + 1).padStart(3, '0')}`,
-      invoiceNumber: `INV-${String(invoices.length + 1).padStart(3, '0')}`,
-      client: {
-        id: client.id,
-        name: client.name,
-        email: client.email,
-        address: client.address,
-      },
-      totalAmount,
-      issueDate: newInvoiceData.issueDate.toISOString(),
-      dueDate: newInvoiceData.dueDate.toISOString(),
-    };
-    setInvoices(prevInvoices => [newInvoice, ...prevInvoices]);
-    return newInvoice;
-  };
 
   const handleAddQuotation = (newQuotationData: any) => {
     const client = mockClients.find(c => c.id === newQuotationData.clientId);
@@ -134,7 +108,12 @@ export default function SellingPage() {
             </Button>
             <h1 className="text-3xl font-bold tracking-tight mt-2">Invoices</h1>
           </div>
-          <InvoiceActions onAddInvoice={handleAddInvoice} />
+          <Button asChild>
+            <Link href="/invoices/new">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Create Invoice
+            </Link>
+          </Button>
         </div>
         <InvoiceList invoices={invoices} />
       </div>
