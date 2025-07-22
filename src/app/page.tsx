@@ -7,8 +7,43 @@ import { SummaryCard } from "@/components/dashboard/summary-card";
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import { TopClientsCard } from "@/components/dashboard/top-clients-card";
 import withAuth from "@/components/auth/withAuth";
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function DashboardPage() {
+  const { appUser } = useAuth();
+  const [loading, setLoading] = useState(true);
+
+  // In a real dashboard, you'd fetch this data.
+  // We'll simulate a load time to show skeletons.
+  useEffect(() => {
+    if (appUser) {
+      const timer = setTimeout(() => {
+        setLoading(false);
+      }, 500); // Simulate network delay
+      return () => clearTimeout(timer);
+    }
+  }, [appUser]);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-8">
+        <Skeleton className="h-10 w-1/3" />
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+        </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <Skeleton className="lg:col-span-2 h-80" />
+          <Skeleton className="h-80" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>

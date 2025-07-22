@@ -51,7 +51,7 @@ export function TopClientsCard() {
                     <Skeleton className="h-5 w-1/4" />
                 </div>
             ))
-        ) : (
+        ) : topClients.length > 0 ? (
             topClients.map((client) => (
             <div key={client.id} className="flex items-center gap-4">
                 <Avatar className="hidden h-9 w-9 sm:flex">
@@ -65,6 +65,8 @@ export function TopClientsCard() {
                 <div className="ml-auto font-medium">+${(client.totalRevenue || 0).toLocaleString()}</div>
             </div>
             ))
+        ) : (
+          <p className="text-sm text-muted-foreground text-center">No client data yet.</p>
         )}
       </CardContent>
     </Card>

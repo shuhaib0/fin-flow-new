@@ -1,32 +1,70 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { TransactionList } from "@/components/transactions/transaction-list";
 import { TransactionActions } from "@/components/transactions/transaction-actions";
 import { ChartOfAccounts } from '@/components/accounts/chart-of-accounts';
 import * as transactionService from '@/lib/services/transactionService';
-import { accounts as mockAccounts } from '@/lib/data';
 import type { Transaction, Account } from '@/lib/types';
 import { ProfitLossChart } from '@/components/transactions/profit-loss-chart';
 import { SummaryCard } from '@/components/dashboard/summary-card';
 import { Activity, CreditCard, DollarSign, Receipt } from 'lucide-react';
 import withAuth from '@/components/auth/withAuth';
-
+import { useAuth } from '@/context/AuthContext';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function AccountsPage() {
+  const { appUser } = useAuth();
   const [view, setView] = useState<'dashboard' | 'accounts' | 'transactions'>('dashboard');
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [loading, setLoading] = useState(true);
+  
   // Force a re-render when a transaction is added by the service
   const [refreshKey, setRefreshKey] = useState(0); 
 
-  const transactions = transactionService.getAllTransactions();
-  const accounts = mockAccounts;
+  useEffect(() => {
+    async function fetchData() {
+        if (!appUser?.tenantId) return;
+        setLoading(true);
+        // This is still using mock data. Needs to be migrated to Firestore.
+        // For now, just simulating a load.
+        // const fetchedTransactions = await transactionService.getAllTransactions(appUser.tenantId);
+        // const fetchedAccounts = await accountService.getAllAccounts(appUser.tenantId);
+        setTransactions(transactionService.getAllTransactions());
+        // setAccounts(mockAccounts);
+        setLoading(false);
+    }
+    fetchData();
+  }, [appUser, refreshKey]);
+
 
   const handleAddTransaction = (newTransactionData: Omit<Transaction, 'id'>) => {
     transactionService.addTransaction(newTransactionData);
     setRefreshKey(prev => prev + 1); // Trigger re-render
   };
+  
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-1/4" />
+        <Skeleton className="h-80 w-full" />
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+        </div>
+        <div className="flex gap-2">
+            <Skeleton className="h-10 w-32" />
+            <Skeleton className="h-10 w-32" />
+        </div>
+      </div>
+    )
+  }
 
   const renderContent = () => {
     switch(view) {
