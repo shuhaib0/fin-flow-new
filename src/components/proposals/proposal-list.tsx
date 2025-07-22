@@ -13,7 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { Proposal, ProposalStatus } from '@/lib/types';
+import type { Proposal, ProposalStatus, Client } from '@/lib/types';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
@@ -31,9 +31,10 @@ const statusStyles: Record<ProposalStatus, string> = {
 
 interface ProposalListProps {
     proposals: Proposal[];
+    clients: Client[];
 }
 
-export function ProposalList({ proposals: initialProposals }: ProposalListProps) {
+export function ProposalList({ proposals: initialProposals, clients }: ProposalListProps) {
   const { toast } = useToast();
   const [proposals, setProposals] = React.useState<Proposal[]>(initialProposals);
   const [searchTerm, setSearchTerm] = React.useState('');
@@ -187,6 +188,7 @@ export function ProposalList({ proposals: initialProposals }: ProposalListProps)
 
        {selectedProposal && (
         <ProposalActions
+            clients={clients}
             mode="edit"
             proposal={selectedProposal}
             isOpen={isEditOpen}

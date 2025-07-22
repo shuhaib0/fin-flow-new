@@ -1,6 +1,4 @@
 
-import type { Timestamp } from 'firebase/firestore';
-
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -23,9 +21,9 @@ export interface Client {
   source?: string;
   tags?: string[];
   notes?: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-  lastActivity?: Timestamp;
+  createdAt: string; // ISO String
+  updatedAt: string; // ISO String
+  lastActivity?: string; // ISO String
   totalRevenue?: number;
 }
 
@@ -46,8 +44,8 @@ export interface Invoice {
   items: InvoiceItem[];
   totalAmount: number;
   status: InvoiceStatus;
-  issueDate: Timestamp;
-  dueDate: Timestamp;
+  issueDate: string; // ISO String
+  dueDate: string; // ISO String
   currency: 'USD' | 'EUR' | 'GBP' | 'INR';
   notes?: string;
   quotationRef?: string;
@@ -64,8 +62,8 @@ export interface Quotation {
   items: InvoiceItem[];
   totalAmount: number;
   status: QuotationStatus;
-  issueDate: Timestamp;
-  dueDate: Timestamp;
+  issueDate: string; // ISO String
+  dueDate: string; // ISO String
   currency: 'USD' | 'EUR' | 'GBP' | 'INR';
   notes?: string;
 }
@@ -83,8 +81,8 @@ export interface Proposal {
   items: InvoiceItem[];
   totalAmount: number;
   status: ProposalStatus;
-  issueDate: Timestamp;
-  validUntilDate: Timestamp;
+  issueDate: string; // ISO String
+  validUntilDate: string; // ISO String
   currency: 'USD' | 'EUR' | 'GBP' | 'INR';
 }
 
@@ -98,13 +96,13 @@ export interface Account {
   subtype: string;
   balance: number;
   currency: string;
-  createdAt: Timestamp;
+  createdAt: string; // ISO String
 };
 
 export interface Transaction {
   id: string;
   tenantId: string;
-  date: Timestamp;
+  date: string; // ISO String
   amount: number;
   description: string;
   accountId: string; 
@@ -124,7 +122,7 @@ export interface Tenant {
     id: string;
     name: string;
     plan: 'free' | 'pro';
-    createdAt: Timestamp;
+    createdAt: string; // ISO String
 }
 
 export interface AppUser {

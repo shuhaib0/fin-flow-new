@@ -81,8 +81,8 @@ export function QuotationActions({
       const defaultValues = quotation ? {
         clientId: quotation.client.id,
         status: quotation.status,
-        issueDate: (quotation.issueDate as any).toDate(),
-        dueDate: (quotation.dueDate as any).toDate(),
+        issueDate: new Date(quotation.issueDate),
+        dueDate: new Date(quotation.dueDate),
         currency: quotation.currency,
         notes: quotation.notes,
         items: quotation.items,

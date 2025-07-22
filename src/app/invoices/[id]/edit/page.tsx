@@ -60,7 +60,9 @@ function EditInvoicePage() {
         setIsLoading(false);
       }
     }
-    fetchData();
+    if (appUser?.tenantId) {
+        fetchData();
+    }
   }, [id, appUser, router, toast]);
 
   const handleEditInvoice = async (data: InvoiceFormData): Promise<void> => {
@@ -100,8 +102,8 @@ function EditInvoicePage() {
     try {
        const invoiceToPdf = {
           ...invoice,
-          issueDate: (invoice.issueDate as any).toDate().toISOString(),
-          dueDate: (invoice.dueDate as any).toDate().toISOString(),
+          issueDate: invoice.issueDate,
+          dueDate: invoice.dueDate,
       }
       const blob = generateInvoicePdf(invoiceToPdf, companyProfile);
       handleDownload(blob, `${invoice.invoiceNumber}.pdf`);

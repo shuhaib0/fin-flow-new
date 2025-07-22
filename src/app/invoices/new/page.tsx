@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { InvoiceForm, type InvoiceFormData } from '@/components/invoices/invoice-form';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,8 @@ import { useCompany } from '@/context/CompanyContext';
 import { useAuth } from '@/context/AuthContext';
 import * as clientService from '@/lib/services/clientService';
 import { Client } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
+
 
 function NewInvoicePage() {
   const { toast } = useToast();
@@ -24,13 +26,27 @@ function NewInvoicePage() {
   const { companyProfile } = useCompany();
   const { appUser } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
+  const [loading, setLoading] = useState(true);
   const [lastCreatedInvoice, setLastCreatedInvoice] = useState<Invoice | null>(null);
 
-  useState(() => {
-    if (appUser?.tenantId) {
-      clientService.getAllClients(appUser.tenantId).then(setClients);
+  useEffect(() => {
+    async function fetchClients() {
+        if (!appUser?.tenantId) return;
+        try {
+            setLoading(true);
+            const fetchedClients = await clientService.getAllClients(appUser.tenantId);
+            setClients(fetchedClients);
+        } catch(e) {
+            console.error(e);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to load clients.' });
+        } finally {
+            setLoading(false);
+        }
     }
-  });
+    if(appUser?.tenantId) {
+        fetchClients();
+    }
+  }, [appUser, toast]);
 
   const handleCreateInvoice = async (data: InvoiceFormData): Promise<void> => {
     if (!appUser?.tenantId) {
@@ -72,11 +88,10 @@ function NewInvoicePage() {
   const downloadInvoice = async () => {
     if (!lastCreatedInvoice) return;
     try {
-      // The invoice from state might have a server timestamp, we need to convert it.
       const invoiceToPdf = {
           ...lastCreatedInvoice,
-          issueDate: (lastCreatedInvoice.issueDate as any).toDate().toISOString(),
-          dueDate: (lastCreatedInvoice.dueDate as any).toDate().toISOString(),
+          issueDate: lastCreatedInvoice.issueDate,
+          dueDate: lastCreatedInvoice.dueDate,
       }
       const blob = generateInvoicePdf(invoiceToPdf, companyProfile);
       handleDownload(blob, `${lastCreatedInvoice.invoiceNumber}.pdf`);
@@ -89,6 +104,10 @@ function NewInvoicePage() {
       });
     }
   };
+  
+  if (loading) {
+    return <Skeleton className="h-[500px] w-full" />;
+  }
 
   return (
     <div className="flex flex-col gap-8">

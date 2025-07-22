@@ -13,7 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { Quotation, QuotationStatus } from '@/lib/types';
+import type { Quotation, QuotationStatus, Client } from '@/lib/types';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
@@ -32,9 +32,10 @@ const statusStyles: Record<QuotationStatus, string> = {
 
 interface QuotationListProps {
     quotations: Quotation[];
+    clients: Client[];
 }
 
-export function QuotationList({ quotations: initialQuotations }: QuotationListProps) {
+export function QuotationList({ quotations: initialQuotations, clients }: QuotationListProps) {
   const { toast } = useToast();
   const [quotations, setQuotations] = React.useState<Quotation[]>(initialQuotations);
   const [searchTerm, setSearchTerm] = React.useState('');
@@ -189,6 +190,7 @@ export function QuotationList({ quotations: initialQuotations }: QuotationListPr
 
        {selectedQuotation && (
         <QuotationActions
+            clients={clients}
             mode="edit"
             quotation={selectedQuotation}
             isOpen={isEditOpen}

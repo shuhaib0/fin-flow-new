@@ -81,8 +81,8 @@ export function ProposalActions({
     if (isOpen && (proposal || mode === 'add')) {
       const defaultValues = proposal ? {
         ...proposal,
-        issueDate: (proposal.issueDate as any).toDate(),
-        validUntilDate: (proposal.validUntilDate as any).toDate(),
+        issueDate: new Date(proposal.issueDate),
+        validUntilDate: new Date(proposal.validUntilDate),
       } : {
         clientId: '',
         title: '',

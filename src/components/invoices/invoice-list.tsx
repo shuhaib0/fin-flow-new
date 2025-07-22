@@ -62,8 +62,8 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
     try {
       const invoiceToPdf = {
           ...invoiceToDownload,
-          issueDate: (invoiceToDownload.issueDate as any).toDate().toISOString(),
-          dueDate: (invoiceToDownload.dueDate as any).toDate().toISOString(),
+          issueDate: invoiceToDownload.issueDate,
+          dueDate: invoiceToDownload.dueDate,
       }
       const blob = generateInvoicePdf(invoiceToPdf, companyProfile);
       handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
@@ -132,8 +132,8 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
                      </Button>
                   </TableCell>
                   <TableCell>{invoice.client.name}</TableCell>
-                  <TableCell>{format((invoice.issueDate as any).toDate(), 'PPP')}</TableCell>
-                  <TableCell>{format((invoice.dueDate as any).toDate(), 'PPP')}</TableCell>
+                  <TableCell>{format(new Date(invoice.issueDate), 'PPP')}</TableCell>
+                  <TableCell>{format(new Date(invoice.dueDate), 'PPP')}</TableCell>
                   <TableCell className="text-right font-mono">${invoice.totalAmount.toFixed(2)}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className={cn(statusStyles[invoice.status])}>

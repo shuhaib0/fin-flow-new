@@ -53,8 +53,8 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
     defaultValues: isEdit && invoice ? {
         ...invoice,
         clientId: invoice.clientId,
-        issueDate: (invoice.issueDate as any).toDate(), // Convert Firestore Timestamp to Date
-        dueDate: (invoice.dueDate as any).toDate(),
+        issueDate: new Date(invoice.issueDate), // Convert string to Date
+        dueDate: new Date(invoice.dueDate),
         notes: invoice.notes || '',
     } : {
         clientId: '',

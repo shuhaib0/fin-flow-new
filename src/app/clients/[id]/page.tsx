@@ -88,7 +88,9 @@ function ClientProfilePage() {
             setLoading(false);
         }
     }
-    fetchClient();
+    if (appUser?.tenantId) {
+        fetchClient();
+    }
   }, [id, appUser, form, toast]);
 
   if (loading) {
@@ -103,7 +105,7 @@ function ClientProfilePage() {
   }
   
   const onSubmit = async (values: ClientFormData) => {
-    if (!appUser?.tenantId) return;
+    if (!appUser?.tenantId || !client) return;
 
     const clientDataToUpdate: Partial<Client> = {
         ...values,

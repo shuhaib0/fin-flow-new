@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
+import { createDefaultChartOfAccounts } from '@/lib/services/accountService';
 
 const signupSchema = z.object({
   companyName: z.string().min(1, 'Company name is required'),
@@ -61,6 +62,9 @@ export default function SignupPage() {
         role: 'admin',
       });
       
+      // 4. Create default accounts for the new tenant
+      await createDefaultChartOfAccounts(tenantId);
+      
       // IMPORTANT: In a real production app, you would now trigger a backend function
       // (e.g., a Cloud Function) to set a custom claim on the user's auth token.
       // admin.auth().setCustomUserClaims(user.uid, { tenantId: tenantId });
@@ -73,7 +77,7 @@ export default function SignupPage() {
         description: "You will now be redirected. If you are not, please log in manually.",
       });
 
-      // 4. Redirect to dashboard
+      // 5. Redirect to dashboard
       router.push('/');
 
     } catch (err: any) {

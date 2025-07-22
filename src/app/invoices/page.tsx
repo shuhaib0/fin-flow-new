@@ -76,7 +76,9 @@ function SellingPage() {
         setLoading(false);
       }
     }
-    fetchData();
+    if (appUser?.tenantId) {
+      fetchData();
+    }
   }, [appUser]);
 
   const handleAddQuotation = (newQuotationData: any) => {
@@ -134,7 +136,7 @@ function SellingPage() {
           </div>
           <QuotationActions clients={clients} onAddQuotation={handleAddQuotation} />
         </div>
-        <QuotationList quotations={quotations} />
+        <QuotationList quotations={quotations} clients={clients} />
       </div>
     );
   }
@@ -151,7 +153,7 @@ function SellingPage() {
           </div>
           <ProposalActions clients={clients} onAddProposal={handleAddProposal} />
         </div>
-        <ProposalList proposals={proposals} />
+        <ProposalList proposals={proposals} clients={clients} />
       </div>
     );
   }

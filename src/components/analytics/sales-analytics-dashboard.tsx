@@ -51,8 +51,8 @@ export function SalesAnalyticsDashboard({ invoices, quotations }: SalesAnalytics
   };
 
   const recentActivities = [
-      ...invoices.slice(0, 3).map(i => ({ type: 'invoice-created', description: `Invoice ${i.invoiceNumber} for ${i.client.name} created.`, date: (i.issueDate as any).toDate(), amount: i.totalAmount })),
-      ...quotations.filter(q => q.status === 'accepted').slice(0, 2).map(q => ({ type: 'quotation-accepted', description: `Quotation ${q.quotationNumber} for ${q.client.name} accepted.`, date: (q.issueDate as any).toDate(), amount: q.totalAmount })),
+      ...invoices.slice(0, 3).map(i => ({ type: 'invoice-created', description: `Invoice ${i.invoiceNumber} for ${i.client.name} created.`, date: new Date(i.issueDate), amount: i.totalAmount })),
+      ...quotations.filter(q => q.status === 'accepted').slice(0, 2).map(q => ({ type: 'quotation-accepted', description: `Quotation ${q.quotationNumber} for ${q.client.name} accepted.`, date: new Date(q.issueDate), amount: q.totalAmount })),
   ].sort((a,b) => b.date.getTime() - a.date.getTime());
 
 
