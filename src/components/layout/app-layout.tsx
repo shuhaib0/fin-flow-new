@@ -6,22 +6,34 @@ import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger } from '@/compon
 import { SidebarNav } from './sidebar-nav';
 import { useAuth } from '@/context/AuthContext';
 import { usePathname } from 'next/navigation';
+import { Skeleton } from '../ui/skeleton';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const pathname = usePathname();
   const authRoutes = ['/login', '/signup'];
   const isAuthRoute = authRoutes.includes(pathname);
 
-  if (!user && !isAuthRoute) {
-    // Auth provider is still loading, show a loading state or nothing
-    return null;
-  }
-  
-  if (isAuthRoute) {
-     return <main className="flex-1">{children}</main>;
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="w-full max-w-md p-4 space-y-4">
+            <Skeleton className="h-[125px] w-full rounded-xl" />
+            <div className="space-y-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
+            </div>
+        </div>
+      </div>
+    );
   }
 
+  // If it's a login/signup page OR the user is not logged in
+  if (isAuthRoute || !user) {
+    return <main className="flex-1">{children}</main>;
+  }
+
+  // If the user is authenticated and not on an auth route, show the full layout
   return (
     <SidebarProvider>
       <div className="flex min-h-screen">

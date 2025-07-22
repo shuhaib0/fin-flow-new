@@ -2,33 +2,30 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { Skeleton } from '../ui/skeleton';
 
 const withAuth = <P extends object>(WrappedComponent: React.ComponentType<P>) => {
   const ComponentWithAuth = (props: P) => {
     const { user, loading } = useAuth();
     const router = useRouter();
+    const pathname = usePathname();
 
     useEffect(() => {
-      if (!loading && !user) {
+      // If loading is finished and there's no user, redirect to login.
+      // We also prevent redirecting if we are already on the login page.
+      if (!loading && !user && pathname !== '/login') {
         router.push('/login');
       }
-    }, [user, loading, router]);
+    }, [user, loading, router, pathname]);
 
+    // While loading, or if no user (and waiting for redirect), don't render the component.
+    // The AppLayout will show the appropriate loading UI.
     if (loading || !user) {
-      return (
-         <div className="flex flex-col space-y-3">
-          <Skeleton className="h-[125px] w-full rounded-xl" />
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-3/4" />
-          </div>
-        </div>
-      );
+      return null;
     }
 
+    // If user is authenticated, render the component.
     return <WrappedComponent {...props} />;
   };
   ComponentWithAuth.displayName = `WithAuth(${WrappedComponent.displayName || WrappedComponent.name || 'Component'})`;
