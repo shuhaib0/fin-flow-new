@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import * as clientService from '@/lib/services/clientService';
 import * as transactionService from '@/lib/services/transactionService';
 import * as accountService from '@/lib/services/accountService';
-import type { Client, Account, Transaction } from '@/lib/types';
+import type { Client } from '@/lib/types';
 
 interface DashboardStats {
     totalRevenue: number;
@@ -52,7 +52,8 @@ function DashboardPage() {
         
         const activeClients = clients.filter(c => c.status === 'won').length;
 
-        const sortedClients = clients
+        // Note: totalRevenue is not a field on the client doc. This will be 0 unless calculated.
+        const sortedClients = [...clients]
           .sort((a, b) => (b.totalRevenue || 0) - (a.totalRevenue || 0))
           .slice(0, 5);
 
@@ -68,7 +69,9 @@ function DashboardPage() {
       }
     }
 
-    loadDashboardData();
+    if (appUser?.tenantId) {
+        loadDashboardData();
+    }
   }, [appUser]);
 
   if (loading || !stats) {

@@ -131,3 +131,13 @@ export interface AppUser {
     tenantId: string;
     role: 'admin' | 'member';
 }
+
+export interface InvoiceFormData {
+  clientId: string;
+  status: InvoiceStatus;
+  issueDate: Date;
+  dueDate: Date;
+  currency: 'USD' | 'EUR' | 'GBP' | 'INR';
+  notes?: string;
+  items: InvoiceItem[];
+}

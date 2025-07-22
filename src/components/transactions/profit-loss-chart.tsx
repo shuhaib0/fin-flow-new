@@ -31,62 +31,69 @@ export function ProfitLossChart({ transactions, accounts }: ProfitLossChartProps
   const chartData = useMemo(() => {
     const accountMap = new Map(accounts.map(acc => [acc.id, acc]));
 
-    const totals = transactions.reduce((acc, transaction) => {
+    const monthlyTotals = transactions.reduce((acc, transaction) => {
         const account = accountMap.get(transaction.accountId);
         if (!account) return acc;
+
+        const date = new Date(transaction.date);
+        const month = date.toLocaleString('default', { month: 'short', year: '2-digit' });
+
+        if (!acc[month]) {
+            acc[month] = { month, income: 0, expense: 0 };
+        }
         
         if (account.type === 'income') {
-            acc.income += transaction.amount;
+            acc[month].income += transaction.amount;
         } else if (account.type === 'expense') {
-            acc.expense += transaction.amount;
+            acc[month].expense += transaction.amount;
         }
         return acc;
-    }, { income: 0, expense: 0 });
+    }, {} as Record<string, { month: string, income: number, expense: number }>);
+    
+    return Object.values(monthlyTotals).map(data => ({
+        ...data,
+        net: data.income - data.expense
+    })).sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
 
-    const net = totals.income - totals.expense;
-
-    // This chart is simplified to show one bar for the current period.
-    // A more advanced version could group by month.
-    return [{
-        period: 'Current Period',
-        income: totals.income,
-        expense: totals.expense,
-        net: net,
-    }];
   }, [transactions, accounts]);
 
   return (
     <ChartContainer config={chartConfig} className="h-[350px] w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart 
-          data={chartData} 
-          margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-          barCategoryGap="20%"
-        >
-          <CartesianGrid vertical={false} />
-          <XAxis
-            dataKey="period"
-            tickLine={false}
-            tickMargin={10}
-            axisLine={false}
-          />
-          <YAxis
-            tickFormatter={(value) => {
-              if (Math.abs(value) >= 1000000) return `${value / 1000000}M`;
-              if (Math.abs(value) >= 1000) return `${value / 1000}K`;
-              return value;
-            }}
-          />
-          <Tooltip 
-            content={<ChartTooltipContent />} 
-            formatter={(value: number) => `$${value.toLocaleString()}`}
-          />
-          <Legend />
-          <Bar dataKey="income" fill="var(--color-income)" radius={4} name="Income" />
-          <Bar dataKey="expense" fill="var(--color-expense)" radius={4} name="Expense" />
-          <Bar dataKey="net" fill="var(--color-net)" radius={4} name="Net Profit/Loss" />
-        </BarChart>
-      </ResponsiveContainer>
+        {chartData.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+                <BarChart 
+                data={chartData} 
+                margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                barCategoryGap="20%"
+                >
+                <CartesianGrid vertical={false} />
+                <XAxis
+                    dataKey="month"
+                    tickLine={false}
+                    tickMargin={10}
+                    axisLine={false}
+                />
+                <YAxis
+                    tickFormatter={(value) => {
+                    if (Math.abs(value) >= 1000000) return `${value / 1000000}M`;
+                    if (Math.abs(value) >= 1000) return `${value / 1000}K`;
+                    return value;
+                    }}
+                />
+                <Tooltip 
+                    content={<ChartTooltipContent />} 
+                    formatter={(value: number) => `$${value.toLocaleString()}`}
+                />
+                <Legend />
+                <Bar dataKey="income" fill="var(--color-income)" radius={4} name="Income" />
+                <Bar dataKey="expense" fill="var(--color-expense)" radius={4} name="Expense" />
+                </BarChart>
+            </ResponsiveContainer>
+        ) : (
+            <div className="flex items-center justify-center h-full text-muted-foreground">
+                No transaction data available to display chart.
+            </div>
+        )}
     </ChartContainer>
   );
 }

@@ -83,9 +83,12 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
       await onSubmit(data);
       if (mode === 'add') {
           form.reset({
-            ...data,
             clientId: '', // Reset client for new invoice
+            status: 'draft' as const,
+            issueDate: new Date(),
+            dueDate: new Date(new Date().setDate(new Date().getDate() + 30)),
             items: [{ description: '', quantity: 1, unitPrice: 0 }],
+            currency: 'USD' as const,
             notes: '',
           });
       }

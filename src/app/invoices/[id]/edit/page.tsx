@@ -74,7 +74,7 @@ function EditInvoicePage() {
     
     const totalAmount = (data.items || []).reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
 
-    const updatedData: Partial<InvoiceFormData> = {
+    const updatedData: Partial<InvoiceFormData> & { totalAmount: number } = {
         ...data,
         totalAmount,
     };
@@ -100,12 +100,7 @@ function EditInvoicePage() {
   const downloadInvoice = async () => {
     if (!invoice) return;
     try {
-       const invoiceToPdf = {
-          ...invoice,
-          issueDate: invoice.issueDate,
-          dueDate: invoice.dueDate,
-      }
-      const blob = generateInvoicePdf(invoiceToPdf, companyProfile);
+      const blob = generateInvoicePdf(invoice, companyProfile);
       handleDownload(blob, `${invoice.invoiceNumber}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);
@@ -121,7 +116,7 @@ function EditInvoicePage() {
     return (
         <div className="space-y-4">
             <Skeleton className="h-10 w-1/4" />
-            <Skeleton className="h-96 w-full" />
+            <Skeleton className="h-screen w-full" />
         </div>
     );
   }

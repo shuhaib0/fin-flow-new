@@ -1,4 +1,6 @@
 
+'use client';
+
 import { db } from '@/lib/firebase/config';
 import { collection, addDoc, getDocs, query, where, serverTimestamp, doc, getDoc, updateDoc, Timestamp } from 'firebase/firestore';
 import type { Client } from '@/lib/types';
@@ -9,13 +11,13 @@ if (!db) {
 
 const clientsCollection = collection(db, 'clients');
 
-const toClient = (doc: any): Client => {
-    const data = doc.data();
+const toClient = (docSnapshot: any): Client => {
+    const data = docSnapshot.data();
     return {
-        id: doc.id,
+        id: docSnapshot.id,
         ...data,
-        createdAt: (data.createdAt as Timestamp).toDate().toISOString(),
-        updatedAt: (data.updatedAt as Timestamp).toDate().toISOString(),
+        createdAt: data.createdAt ? (data.createdAt as Timestamp).toDate().toISOString() : new Date().toISOString(),
+        updatedAt: data.updatedAt ? (data.updatedAt as Timestamp).toDate().toISOString() : new Date().toISOString(),
         lastActivity: data.lastActivity ? (data.lastActivity as Timestamp).toDate().toISOString() : undefined,
     } as Client;
 };

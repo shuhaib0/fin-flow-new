@@ -98,6 +98,12 @@ function SellingPage() {
         <div className="space-y-4">
             <Skeleton className="h-10 w-1/4" />
             <Skeleton className="h-96 w-full" />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <Skeleton className="h-20" />
+                <Skeleton className="h-20" />
+                <Skeleton className="h-20" />
+                <Skeleton className="h-20" />
+            </div>
         </div>
     )
   }

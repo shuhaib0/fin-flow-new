@@ -29,7 +29,9 @@ function ClientsPage() {
         setLoading(false);
       }
     }
-    fetchClients();
+    if (appUser?.tenantId) {
+        fetchClients();
+    }
   }, [appUser, refreshKey]);
 
   const handleAddClient = async (newClientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity' | 'tenantId'>) => {

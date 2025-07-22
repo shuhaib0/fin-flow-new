@@ -60,12 +60,7 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
 
   const downloadInvoice = async (invoiceToDownload: Invoice) => {
     try {
-      const invoiceToPdf = {
-          ...invoiceToDownload,
-          issueDate: invoiceToDownload.issueDate,
-          dueDate: invoiceToDownload.dueDate,
-      }
-      const blob = generateInvoicePdf(invoiceToPdf, companyProfile);
+      const blob = generateInvoicePdf(invoiceToDownload, companyProfile);
       handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);

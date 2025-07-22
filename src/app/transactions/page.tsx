@@ -129,26 +129,26 @@ function AccountsPage() {
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
         <SummaryCard
           title="Total Outgoing Bills"
-          value="$2.33M"
-          change="+21% since last month"
+          value="$0.00"
+          change="Auto-calculated"
           icon={<CreditCard className="size-5 text-muted-foreground" />}
         />
         <SummaryCard
           title="Total Incoming Bills"
-          value="$2.08M"
-          change="+15% since last month"
+          value="$0.00"
+          change="Auto-calculated"
           icon={<CreditCard className="size-5 text-muted-foreground" />}
         />
         <SummaryCard
           title="Total Incoming Payment"
-          value="$2.40M"
-          change="+35% since last month"
+          value="$0.00"
+          change="Auto-calculated"
           icon={<DollarSign className="size-5 text-muted-foreground" />}
         />
         <SummaryCard
           title="Total Outgoing Payment"
-          value="$2.06M"
-          change="-12% since last month"
+          value="$0.00"
+          change="Auto-calculated"
           icon={<DollarSign className="size-5 text-muted-foreground" />}
         />
       </div>

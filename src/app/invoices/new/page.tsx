@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { Invoice } from '@/lib/types';
+import type { Invoice, Client } from '@/lib/types';
 import * as invoiceService from '@/lib/services/invoiceService';
 import { generateInvoicePdf } from '@/lib/pdf-generator';
 import { handleDownload } from '@/lib/utils';
@@ -16,7 +16,6 @@ import withAuth from '@/components/auth/withAuth';
 import { useCompany } from '@/context/CompanyContext';
 import { useAuth } from '@/context/AuthContext';
 import * as clientService from '@/lib/services/clientService';
-import { Client } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 
 
@@ -28,6 +27,7 @@ function NewInvoicePage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastCreatedInvoice, setLastCreatedInvoice] = useState<Invoice | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     async function fetchClients() {
@@ -59,6 +59,7 @@ function NewInvoicePage() {
         return;
     }
     
+    setIsSubmitting(true);
     const totalAmount = (data.items || []).reduce((acc: number, item: any) => acc + item.quantity * item.unitPrice, 0);
 
     const newInvoiceData = {
@@ -67,7 +68,7 @@ function NewInvoicePage() {
         id: client.id,
         name: client.name,
         email: client.email,
-        address: client.address,
+        address: client.address || '',
       },
       totalAmount,
     };
@@ -82,18 +83,15 @@ function NewInvoicePage() {
     } catch(error) {
         console.error("Failed to create invoice:", error);
         toast({ variant: 'destructive', title: 'Error', description: 'Failed to create invoice.' });
+    } finally {
+        setIsSubmitting(false);
     }
   };
 
   const downloadInvoice = async () => {
     if (!lastCreatedInvoice) return;
     try {
-      const invoiceToPdf = {
-          ...lastCreatedInvoice,
-          issueDate: lastCreatedInvoice.issueDate,
-          dueDate: lastCreatedInvoice.dueDate,
-      }
-      const blob = generateInvoicePdf(invoiceToPdf, companyProfile);
+      const blob = generateInvoicePdf(lastCreatedInvoice, companyProfile);
       handleDownload(blob, `${lastCreatedInvoice.invoiceNumber}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);
@@ -138,6 +136,7 @@ function NewInvoicePage() {
         clients={clients}
         onSubmit={handleCreateInvoice}
         onCancel={() => router.push('/invoices')}
+        isSaving={isSubmitting}
       />
     </div>
   );

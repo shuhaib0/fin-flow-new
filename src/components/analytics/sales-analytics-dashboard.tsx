@@ -92,26 +92,32 @@ export function SalesAnalyticsDashboard({ invoices, quotations }: SalesAnalytics
             <CardDescription>Breakdown of total invoiced amount by current status.</CardDescription>
           </CardHeader>
           <CardContent className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                    <Pie
-                        data={salesByStatusData}
-                        cx="50%"
-                        cy="50%"
-                        labelLine={false}
-                        outerRadius={100}
-                        fill="#8884d8"
-                        dataKey="value"
-                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                    >
-                        {salesByStatusData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[entry.name] || 'hsl(var(--muted-foreground))'} />
-                        ))}
-                    </Pie>
-                    <Tooltip formatter={(value: number) => `$${value.toLocaleString()}`} />
-                    <Legend />
-                </PieChart>
-            </ResponsiveContainer>
+             {salesByStatusData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                        <Pie
+                            data={salesByStatusData}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={false}
+                            outerRadius={100}
+                            fill="#8884d8"
+                            dataKey="value"
+                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                        >
+                            {salesByStatusData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={COLORS[entry.name] || 'hsl(var(--muted-foreground))'} />
+                            ))}
+                        </Pie>
+                        <Tooltip formatter={(value: number) => `$${value.toLocaleString()}`} />
+                        <Legend />
+                    </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                    No invoice data available.
+                </div>
+              )}
           </CardContent>
         </Card>
         <Card>
@@ -122,7 +128,7 @@ export function SalesAnalyticsDashboard({ invoices, quotations }: SalesAnalytics
             <CardContent>
                 <ScrollArea className="h-[300px]">
                     <div className="space-y-4">
-                        {recentActivities.map((activity, index) => (
+                        {recentActivities.length > 0 ? recentActivities.map((activity, index) => (
                             <div key={index} className="flex items-start gap-4">
                                 <div className="mt-1">
                                     {activity.type === 'invoice-created' ? 
@@ -138,7 +144,11 @@ export function SalesAnalyticsDashboard({ invoices, quotations }: SalesAnalytics
                                     </p>
                                 </div>
                             </div>
-                        ))}
+                        )) : (
+                           <div className="flex items-center justify-center h-full text-muted-foreground">
+                                No recent activities.
+                           </div>
+                        )}
                     </div>
                 </ScrollArea>
             </CardContent>
