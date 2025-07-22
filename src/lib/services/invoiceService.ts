@@ -1,80 +1,48 @@
 
 'use client';
 
-import { db } from '@/lib/firebase/config';
-import { collection, addDoc, getDocs, query, where, serverTimestamp, doc, getDoc, updateDoc, Timestamp } from 'firebase/firestore';
+// MOCK SERVICE
+import { invoices as mockInvoices } from '@/lib/data';
 import type { Invoice, InvoiceFormData } from '@/lib/types';
 
-if (!db) {
-  throw new Error("Firebase is not initialized");
-}
-
-const invoicesCollection = collection(db, 'invoices');
-
-const toInvoice = (docSnapshot: any): Invoice => {
-    const data = docSnapshot.data();
-    return {
-        id: docSnapshot.id,
-        ...data,
-        issueDate: (data.issueDate as Timestamp).toDate().toISOString(),
-        dueDate: (data.dueDate as Timestamp).toDate().toISOString(),
-    } as Invoice;
-}
+let invoices = [...mockInvoices];
 
 export async function getAllInvoices(tenantId: string): Promise<Invoice[]> {
-  const q = query(invoicesCollection, where('tenantId', '==', tenantId));
-  const querySnapshot = await getDocs(q);
-  return querySnapshot.docs.map(toInvoice);
+  return Promise.resolve(invoices);
 }
 
 export async function getInvoiceById(invoiceId: string, tenantId: string): Promise<Invoice | null> {
-    const docRef = doc(db, 'invoices', invoiceId);
-    const docSnap = await getDoc(docRef);
-
-    if (docSnap.exists() && docSnap.data().tenantId === tenantId) {
-        return toInvoice(docSnap);
-    } else {
-        return null;
-    }
+  const invoice = invoices.find(inv => inv.id === invoiceId);
+  return Promise.resolve(invoice || null);
 }
 
 export async function addInvoice(invoiceData: Omit<Invoice, 'id' | 'invoiceNumber'>, tenantId: string): Promise<Invoice> {
-    const q = query(invoicesCollection, where('tenantId', '==', tenantId));
-    const invoiceCountSnapshot = await getDocs(q);
-    const invoiceCount = invoiceCountSnapshot.size;
-    const newInvoiceNumber = `INV-${String(invoiceCount + 1).padStart(3, '0')}`;
-    
-    const docRef = await addDoc(invoicesCollection, {
-        ...invoiceData,
-        tenantId,
+    const newInvoiceNumber = `INV-${String(invoices.length + 1).padStart(3, '0')}`;
+    const newInvoice: Invoice = {
+        id: newInvoiceNumber.toLowerCase(),
         invoiceNumber: newInvoiceNumber,
-        issueDate: Timestamp.fromDate(new Date(invoiceData.issueDate)),
-        dueDate: Timestamp.fromDate(new Date(invoiceData.dueDate)),
-    });
-
-    const newInvoiceDoc = await getDoc(docRef);
-    return toInvoice(newInvoiceDoc);
+        tenantId,
+        ...invoiceData,
+        issueDate: invoiceData.issueDate,
+        dueDate: invoiceData.dueDate,
+    };
+    invoices.push(newInvoice);
+    return Promise.resolve(newInvoice);
 }
 
 export async function updateInvoice(invoiceId: string, updatedData: Partial<InvoiceFormData> & { totalAmount: number }, tenantId: string): Promise<Invoice | undefined> {
-    const docRef = doc(db, 'invoices', invoiceId);
-    
-    // Security check
-    const currentDoc = await getDoc(docRef);
-    if (!currentDoc.exists() || currentDoc.data().tenantId !== tenantId) {
-        throw new Error("Invoice not found or permission denied.");
-    }
-    
-    const dataToUpdate: any = { ...updatedData };
-    if (updatedData.issueDate) {
-        dataToUpdate.issueDate = Timestamp.fromDate(updatedData.issueDate);
-    }
-    if (updatedData.dueDate) {
-        dataToUpdate.dueDate = Timestamp.fromDate(updatedData.dueDate);
-    }
-    
-    await updateDoc(docRef, dataToUpdate);
-
-    const updatedDoc = await getDoc(docRef);
-    return toInvoice(updatedDoc);
+    let updatedInvoice: Invoice | undefined;
+    invoices = invoices.map(inv => {
+        if (inv.id === invoiceId) {
+            updatedInvoice = { 
+                ...inv, 
+                ...updatedData,
+                issueDate: updatedData.issueDate ? updatedData.issueDate.toISOString() : inv.issueDate,
+                dueDate: updatedData.dueDate ? updatedData.dueDate.toISOString() : inv.dueDate,
+            };
+            return updatedInvoice;
+        }
+        return inv;
+    });
+    return Promise.resolve(updatedInvoice);
 }

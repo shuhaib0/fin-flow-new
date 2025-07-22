@@ -9,7 +9,7 @@ export type ClientStatus =
   | 'lost';
 
 export interface Client {
-  id: string; // Firestore document ID
+  id: string;
   tenantId: string;
   name: string;
   contactPerson: string;
@@ -36,7 +36,7 @@ export interface InvoiceItem {
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue';
 
 export interface Invoice {
-  id: string; // Firestore document ID
+  id: string;
   tenantId: string;
   invoiceNumber: string;
   client: { id: string; name: string; email: string; address?: string; }; // Embedded client info
@@ -54,7 +54,7 @@ export interface Invoice {
 export type QuotationStatus = 'draft' | 'sent' | 'accepted' | 'rejected';
 
 export interface Quotation {
-  id: string; // Firestore document ID
+  id: string;
   tenantId: string;
   quotationNumber: string;
   clientId: string;

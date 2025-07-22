@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp, collection, addDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase/config';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +15,6 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import { createDefaultChartOfAccounts } from '@/lib/services/accountService';
 
 const signupSchema = z.object({
   companyName: z.string().min(1, 'Company name is required'),
@@ -41,17 +40,13 @@ export default function SignupPage() {
     }
 
     try {
-      // 1. Create a new tenant document
-      const tenantRef = await addDoc(collection(db, 'tenants'), {
-        name: data.companyName,
-        plan: 'free',
-        createdAt: serverTimestamp(),
-      });
-      const tenantId = tenantRef.id;
-
-      // 2. Create Firebase Auth user
+      // 1. Create Firebase Auth user
       const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
       const user = userCredential.user;
+
+      // 2. In a real app, you'd create a 'tenant' document and link the user.
+      // For this simplified version, we'll just create the user doc.
+      const tenantId = `tenant_${user.uid}`; // Simple tenant ID for now
 
       // 3. Create a corresponding user document in Firestore
       const userRef = doc(db, 'users', user.uid);
@@ -60,24 +55,19 @@ export default function SignupPage() {
         email: user.email,
         tenantId: tenantId,
         role: 'admin',
+        companyName: data.companyName,
       });
-      
-      // 4. Create default accounts for the new tenant
-      await createDefaultChartOfAccounts(tenantId);
       
       // IMPORTANT: In a real production app, you would now trigger a backend function
       // (e.g., a Cloud Function) to set a custom claim on the user's auth token.
-      // admin.auth().setCustomUserClaims(user.uid, { tenantId: tenantId });
-      // This allows Firestore rules to work securely.
-      // Since we can't run backend code here, we'll rely on the user refreshing/re-logging in
-      // after the claim is hypothetically set.
-
+      // This is crucial for security rules.
+      
       toast({
         title: 'Account Created!',
-        description: "You will now be redirected. If you are not, please log in manually.",
+        description: "You've been successfully signed up.",
       });
 
-      // 5. Redirect to dashboard
+      // 4. Redirect to dashboard
       router.push('/');
 
     } catch (err: any) {

@@ -1,78 +1,30 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { TransactionList } from "@/components/transactions/transaction-list";
 import { TransactionActions } from "@/components/transactions/transaction-actions";
 import { ChartOfAccounts } from '@/components/accounts/chart-of-accounts';
-import * as transactionService from '@/lib/services/transactionService';
-import * as accountService from '@/lib/services/accountService';
-import type { Transaction, Account } from '@/lib/types';
+import * as data from '@/lib/data';
+import type { Transaction } from '@/lib/types';
 import { ProfitLossChart } from '@/components/transactions/profit-loss-chart';
 import { SummaryCard } from '@/components/dashboard/summary-card';
 import { Receipt, CreditCard, DollarSign } from 'lucide-react';
-import withAuth from '@/components/auth/withAuth';
-import { useAuth } from '@/context/AuthContext';
-import { Skeleton } from '@/components/ui/skeleton';
+import withAuth from "@/components/auth/withAuth";
 
 function AccountsPage() {
-  const { appUser } = useAuth();
-  const [view, setView] = useState<'dashboard' | 'accounts' | 'transactions'>('dashboard');
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [view, setView] = useState('dashboard');
+  const [transactions, setTransactions] = useState(data.transactions);
   
-  const [refreshKey, setRefreshKey] = useState(0); 
-
-  useEffect(() => {
-    async function fetchData() {
-        if (!appUser?.tenantId) return;
-        setLoading(true);
-        try {
-            const [fetchedTransactions, fetchedAccounts] = await Promise.all([
-                transactionService.getAllTransactions(appUser.tenantId),
-                accountService.getAllAccounts(appUser.tenantId)
-            ]);
-            setTransactions(fetchedTransactions);
-            setAccounts(fetchedAccounts);
-        } catch (error) {
-            console.error("Failed to fetch accounting data:", error);
-        } finally {
-            setLoading(false);
-        }
-    }
-    if (appUser?.tenantId) {
-        fetchData();
-    }
-  }, [appUser, refreshKey]);
-
-
-  const handleAddTransaction = async (newTransactionData: Omit<Transaction, 'id' | 'date' | 'tenantId'>) => {
-    if (!appUser?.tenantId) return;
-    await transactionService.addTransaction(newTransactionData, appUser.tenantId);
-    setRefreshKey(prev => prev + 1); // Trigger re-render
+  const handleAddTransaction = (newTransactionData: Omit<Transaction, 'id'>) => {
+    const newTransaction = {
+      ...newTransactionData,
+      id: `txn_${transactions.length + 1}`
+    };
+    setTransactions(prev => [...prev, newTransaction]);
   };
-  
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-1/4" />
-        <Skeleton className="h-80 w-full" />
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-        </div>
-        <div className="flex gap-2">
-            <Skeleton className="h-10 w-32" />
-            <Skeleton className="h-10 w-32" />
-        </div>
-      </div>
-    )
-  }
 
   const renderContent = () => {
     switch(view) {
@@ -84,7 +36,7 @@ function AccountsPage() {
                         <CardDescription>A list of all financial accounts in your system.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <ChartOfAccounts accounts={accounts} />
+                        <ChartOfAccounts accounts={data.accounts} />
                     </CardContent>
                 </Card>
             );
@@ -92,7 +44,7 @@ function AccountsPage() {
             return (
                 <div>
                     <div className="flex justify-end mb-4">
-                        <TransactionActions accounts={accounts} onAddTransaction={handleAddTransaction}/>
+                        <TransactionActions accounts={data.accounts} onAddTransaction={handleAddTransaction}/>
                     </div>
                     <Card>
                         <CardHeader>
@@ -100,7 +52,7 @@ function AccountsPage() {
                             <CardDescription>A complete log of all financial movements.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <TransactionList transactions={transactions} accounts={accounts} />
+                            <TransactionList transactions={transactions} accounts={data.accounts} />
                         </CardContent>
                     </Card>
                 </div>
@@ -111,7 +63,7 @@ function AccountsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8" key={refreshKey}>
+    <div className="flex flex-col gap-8">
       <div className="flex items-center gap-3">
         <Receipt className="h-6 w-6" />
         <h1 className="text-3xl font-bold tracking-tight">Accounting</h1>
@@ -122,7 +74,7 @@ function AccountsPage() {
           <CardTitle>Profit and Loss</CardTitle>
         </CardHeader>
         <CardContent>
-          <ProfitLossChart transactions={transactions} accounts={accounts} />
+          <ProfitLossChart />
         </CardContent>
       </Card>
       

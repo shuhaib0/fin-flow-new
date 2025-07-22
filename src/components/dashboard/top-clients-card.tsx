@@ -10,7 +10,6 @@ interface TopClientsCardProps {
 }
 
 export function TopClientsCard({ clients }: TopClientsCardProps) {
-
   return (
     <Card>
       <CardHeader>

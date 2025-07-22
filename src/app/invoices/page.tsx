@@ -4,21 +4,17 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { MoreVertical, Filter, ArrowUpRight, FileText, BarChart, FileSignature, PlusCircle } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { InvoiceList } from '@/components/invoices/invoice-list';
 import { QuotationList } from '@/components/quotations/quotation-list';
 import { QuotationActions } from '@/components/quotations/quotation-actions';
 import { ProposalList } from '@/components/proposals/proposal-list';
 import { ProposalActions } from '@/components/proposals/proposal-actions';
-import * as invoiceService from '@/lib/services/invoiceService';
-import * as clientService from '@/lib/services/clientService';
-import type { Invoice, Quotation, Proposal, Client } from '@/lib/types';
+import { invoices, quotations, proposals, clients } from '@/lib/data';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
 import { SalesAnalyticsDashboard } from '@/components/analytics/sales-analytics-dashboard';
 import Link from 'next/link';
-import withAuth from '@/components/auth/withAuth';
-import { useAuth } from '@/context/AuthContext';
-import { Skeleton } from '@/components/ui/skeleton';
+import withAuth from "@/components/auth/withAuth";
 
 interface QuickAccessCardProps {
   title: string;
@@ -46,67 +42,19 @@ function QuickAccessCard({ title, badge, onClick, icon }: QuickAccessCardProps) 
 }
 
 function SellingPage() {
-  const { appUser } = useAuth();
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [quotations, setQuotations] = useState<Quotation[]>([]);
-  const [proposals, setProposals] = useState<Proposal[]>([]);
-  const [clients, setClients] = useState<Client[]>([]);
   const [view, setView] = useState('dashboard'); // 'dashboard', 'invoices', 'quotations', 'analytics', 'proposals'
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    async function fetchData() {
-      if (!appUser?.tenantId) return;
-
-      try {
-        setLoading(true);
-        const [fetchedInvoices, fetchedClients] = await Promise.all([
-            invoiceService.getAllInvoices(appUser.tenantId),
-            clientService.getAllClients(appUser.tenantId)
-        ]);
-        
-        setInvoices(fetchedInvoices);
-        setClients(fetchedClients);
-        // TODO: Fetch quotations and proposals from Firestore
-        // setQuotations(fetchedQuotations);
-        // setProposals(fetchedProposals);
-      } catch (error) {
-        console.error("Failed to fetch data:", error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    if (appUser?.tenantId) {
-      fetchData();
-    }
-  }, [appUser]);
 
   const handleAddQuotation = (newQuotationData: any) => {
-    // TODO: Implement Firestore add
+    // TODO: Implement mock data add
     setView('quotations');
   };
   
   const handleAddProposal = (newProposalData: any) => {
-    // TODO: Implement Firestore add
+    // TODO: Implement mock data add
     setView('proposals');
   };
 
   const handleBackToDashboard = () => setView('dashboard');
-  
-  if (loading) {
-    return (
-        <div className="space-y-4">
-            <Skeleton className="h-10 w-1/4" />
-            <Skeleton className="h-96 w-full" />
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <Skeleton className="h-20" />
-                <Skeleton className="h-20" />
-                <Skeleton className="h-20" />
-                <Skeleton className="h-20" />
-            </div>
-        </div>
-    )
-  }
 
   if (view === 'invoices') {
     return (

@@ -1,60 +1,26 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { ClientList } from "@/components/clients/client-list";
 import { ClientActions } from "@/components/clients/client-actions";
+import { clients as initialClients } from '@/lib/data';
 import type { Client } from '@/lib/types';
-import * as clientService from '@/lib/services/clientService';
-import withAuth from '@/components/auth/withAuth';
-import { useAuth } from '@/context/AuthContext';
-import { Skeleton } from '@/components/ui/skeleton';
+import withAuth from "@/components/auth/withAuth";
 
 function ClientsPage() {
-  const { appUser } = useAuth();
-  const [clients, setClients] = useState<Client[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [clients, setClients] = useState<Client[]>(initialClients);
 
-  useEffect(() => {
-    async function fetchClients() {
-      if (!appUser?.tenantId) return;
-      try {
-        setLoading(true);
-        const fetchedClients = await clientService.getAllClients(appUser.tenantId);
-        setClients(fetchedClients);
-      } catch (error) {
-        console.error("Failed to fetch clients:", error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    if (appUser?.tenantId) {
-        fetchClients();
-    }
-  }, [appUser, refreshKey]);
-
-  const handleAddClient = async (newClientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity' | 'tenantId'>) => {
-    if (!appUser?.tenantId) return;
-    try {
-        await clientService.addClient(newClientData, appUser.tenantId);
-        setRefreshKey(prev => prev + 1); // Trigger a refetch
-    } catch(error) {
-        console.error("Failed to add client:", error);
-    }
+  const handleAddClient = (newClientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity'>) => {
+    const newClient: Client = {
+      ...newClientData,
+      id: (clients.length + 1).toString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      lastActivity: new Date().toISOString(),
+    };
+    setClients(prevClients => [...prevClients, newClient]);
   };
-
-  if (loading) {
-    return (
-        <div className="space-y-4">
-            <div className="flex items-center justify-between">
-                <Skeleton className="h-10 w-1/4" />
-                <Skeleton className="h-10 w-32" />
-            </div>
-            <Skeleton className="h-96 w-full" />
-        </div>
-    )
-  }
 
   return (
     <div className="flex flex-col gap-8">
