@@ -13,10 +13,12 @@ import * as invoiceService from '@/lib/services/invoiceService';
 import { generateInvoicePdf } from '@/lib/pdf-generator';
 import { handleDownload } from '@/lib/utils';
 import withAuth from '@/components/auth/withAuth';
+import { useCompany } from '@/context/CompanyContext';
 
 function NewInvoicePage() {
   const { toast } = useToast();
   const router = useRouter();
+  const { companyProfile } = useCompany();
   const [lastCreatedInvoice, setLastCreatedInvoice] = useState<Invoice | null>(null);
 
   const handleCreateInvoice = (data: InvoiceFormData): Promise<void> => {
@@ -57,7 +59,7 @@ function NewInvoicePage() {
   const downloadInvoice = async () => {
     if (!lastCreatedInvoice) return;
     try {
-      const blob = await generateInvoicePdf(lastCreatedInvoice);
+      const blob = generateInvoicePdf(lastCreatedInvoice, companyProfile);
       handleDownload(blob, `${lastCreatedInvoice.invoiceNumber}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);

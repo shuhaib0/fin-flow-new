@@ -106,3 +106,9 @@ export interface Transaction {
   referenceType?: 'invoice' | 'expense' | 'payroll';
   referenceId?: string;
 };
+
+export interface CompanyProfile {
+  name: string;
+  details?: string;
+  logo: string | null;
+}

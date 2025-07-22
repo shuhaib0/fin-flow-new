@@ -13,11 +13,13 @@ import { generateInvoicePdf } from '@/lib/pdf-generator';
 import { handleDownload } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import withAuth from '@/components/auth/withAuth';
+import { useCompany } from '@/context/CompanyContext';
 
 function EditInvoicePage() {
   const params = useParams();
   const router = useRouter();
   const { toast } = useToast();
+  const { companyProfile } = useCompany();
   const id = params.id as string;
 
   const [invoice, setInvoice] = useState<Invoice | null>(null);
@@ -76,7 +78,7 @@ function EditInvoicePage() {
   const downloadInvoice = async () => {
     if (!invoice) return;
     try {
-      const blob = await generateInvoicePdf(invoice);
+      const blob = generateInvoicePdf(invoice, companyProfile);
       handleDownload(blob, `${invoice.invoiceNumber}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);

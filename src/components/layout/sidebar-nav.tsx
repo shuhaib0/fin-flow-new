@@ -4,18 +4,29 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter } from '@/components/ui/sidebar';
-import { Bot, Home, Users, FileText, Receipt, LogOut } from 'lucide-react';
+import { Bot, Home, Users, FileText, Receipt, LogOut, Settings } from 'lucide-react';
 import { auth } from '@/lib/firebase/config';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
+import { useCompany } from '@/context/CompanyContext';
+import { Avatar, AvatarImage, AvatarFallback } from '../ui/avatar';
 
-const AilutionsLogo = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
-    <path d="M2 7L12 12L22 7" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
-    <path d="M12 12V22" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
-  </svg>
-)
+function CompanyLogo() {
+  const { companyProfile } = useCompany();
+
+  return (
+    <div className="flex items-center gap-2">
+      <Avatar className="h-7 w-7">
+        {companyProfile.logo && <AvatarImage src={companyProfile.logo} alt={companyProfile.name} />}
+        <AvatarFallback className="text-xs">
+          {companyProfile.name?.charAt(0).toUpperCase()}
+        </AvatarFallback>
+      </Avatar>
+      <span className="text-lg font-semibold">{companyProfile.name}</span>
+    </div>
+  );
+}
+
 
 export function SidebarNav() {
   const pathname = usePathname();
@@ -36,15 +47,13 @@ export function SidebarNav() {
     { href: '/invoices', label: 'Sales', icon: <FileText /> },
     { href: '/transactions', label: 'Accounts', icon: <Receipt /> },
     { href: '/ai-assistant', label: 'AI Assistant', icon: <Bot /> },
+    { href: '/settings', label: 'Settings', icon: <Settings /> },
   ];
 
   return (
     <>
       <SidebarHeader>
-        <div className="flex items-center gap-2">
-          <AilutionsLogo />
-          <span className="text-lg font-semibold">Ailutions</span>
-        </div>
+        <CompanyLogo />
       </SidebarHeader>
       <SidebarMenu className="flex-1">
         {menuItems.map((item) => (

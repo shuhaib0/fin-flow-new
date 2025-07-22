@@ -3,65 +3,85 @@
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import type { Invoice } from './types';
+import type { Invoice, CompanyProfile } from './types';
 import { format } from 'date-fns';
 
-export const generateInvoicePdf = (invoice: Invoice): Blob => {
+export const generateInvoicePdf = (invoice: Invoice, companyProfile: CompanyProfile): Blob => {
   const doc = new jsPDF();
   
   // Colors
   const primaryColor = '#3F51B5'; // Indigo
-  const secondaryColor = '#4DB6AC'; // Teal
-  const headingColor = '#2d3748'; // Gray-800
   const textColor = '#4a5568'; // Gray-600
-  const backgroundColor = '#f7fafc'; // Gray-100
 
-  // Header
-  doc.setFillColor(primaryColor);
-  doc.rect(0, 0, doc.internal.pageSize.getWidth(), 40, 'F');
-  
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(22);
-  doc.setTextColor('#FFFFFF');
-  doc.text('Ailutions', 20, 25);
+  // Header with Company Logo
+  if (companyProfile.logo) {
+    try {
+      doc.addImage(companyProfile.logo, 'PNG', 15, 12, 24, 24);
+    } catch (e) {
+      console.error("Error adding logo to PDF:", e);
+      // Fallback to text if image fails
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(22);
+      doc.setTextColor(primaryColor);
+      doc.text(companyProfile.name, 20, 25);
+    }
+  } else {
+    // Fallback to text if no logo
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(22);
+    doc.setTextColor(primaryColor);
+    doc.text(companyProfile.name, 20, 25);
+  }
 
   // Invoice Title
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(28);
+  doc.setTextColor(textColor);
   doc.text('INVOICE', doc.internal.pageSize.getWidth() - 20, 25, { align: 'right' });
 
-  // Bill To & Invoice Details
-  doc.setFontSize(10);
+
+  // From/To addresses
+  const fromX = 20;
+  const toX = doc.internal.pageSize.getWidth() / 2 + 10;
+  const addressY = 55;
+
+  doc.setFont('helvetica', 'bold');
   doc.setTextColor(textColor);
-
-  // Bill To
-  doc.setFont('helvetica', 'bold');
-  doc.text('BILL TO', 20, 55);
+  doc.text('FROM:', fromX, addressY);
   doc.setFont('helvetica', 'normal');
-  doc.text(invoice.client.name, 20, 62);
-  if (invoice.client.address) {
-    const addressLines = doc.splitTextToSize(invoice.client.address, 60);
-    doc.text(addressLines, 20, 68);
+  doc.text(companyProfile.name, fromX, addressY + 7);
+  if (companyProfile.details) {
+    const fromAddressLines = doc.splitTextToSize(companyProfile.details, 80);
+    doc.text(fromAddressLines, fromX, addressY + 14);
   }
-  doc.text(invoice.client.email, 20, 80);
-
-  // Invoice Details
-  const detailsX = doc.internal.pageSize.getWidth() - 20;
-  doc.setFont('helvetica', 'bold');
-  doc.text('INVOICE #', detailsX, 55, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  doc.text(invoice.invoiceNumber, detailsX, 62, { align: 'right' });
-
-  doc.setFont('helvetica', 'bold');
-  doc.text('ISSUE DATE', detailsX, 69, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  doc.text(format(new Date(invoice.issueDate), 'MMM dd, yyyy'), detailsX, 76, { align: 'right' });
   
   doc.setFont('helvetica', 'bold');
-  doc.text('DUE DATE', detailsX, 83, { align: 'right' });
+  doc.text('BILL TO:', toX, addressY);
   doc.setFont('helvetica', 'normal');
-  doc.text(format(new Date(invoice.dueDate), 'MMM dd, yyyy'), detailsX, 90, { align: 'right' });
+  doc.text(invoice.client.name, toX, addressY + 7);
+  if (invoice.client.address) {
+    const toAddressLines = doc.splitTextToSize(invoice.client.address, 80);
+    doc.text(toAddressLines, toX, addressY + 14);
+  }
+
+
+  // Invoice Details Table
+  const detailsStartY = addressY + 40;
+  autoTable(doc, {
+    body: [
+      ['Invoice #', invoice.invoiceNumber],
+      ['Issue Date', format(new Date(invoice.issueDate), 'MMM dd, yyyy')],
+      ['Due Date', format(new Date(invoice.dueDate), 'MMM dd, yyyy')],
+    ],
+    startY: detailsStartY,
+    theme: 'plain',
+    styles: { fontSize: 10, cellPadding: 1.5 },
+    columnStyles: { 0: { fontStyle: 'bold' } },
+  });
+
 
   // Items Table
+  const itemsStartY = (doc as any).lastAutoTable.finalY + 10;
   const tableColumn = ["DESCRIPTION", "QTY", "UNIT PRICE", "TOTAL"];
   const tableRows: any[][] = [];
 
@@ -78,7 +98,7 @@ export const generateInvoicePdf = (invoice: Invoice): Blob => {
   autoTable(doc, {
     head: [tableColumn],
     body: tableRows,
-    startY: 100,
+    startY: itemsStartY,
     theme: 'grid',
     headStyles: { 
         fillColor: primaryColor, 

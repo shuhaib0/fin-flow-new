@@ -22,6 +22,7 @@ import { Download, Edit, MoreHorizontal, Trash2 } from 'lucide-react';
 import { cn, handleDownload } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { generateInvoicePdf } from '@/lib/pdf-generator';
+import { useCompany } from '@/context/CompanyContext';
 
 
 const statusStyles: Record<InvoiceStatus, string> = {
@@ -41,6 +42,7 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
   const [statusFilter, setStatusFilter] = React.useState<InvoiceStatus | 'all'>('all');
   const { toast } = useToast();
   const router = useRouter();
+  const { companyProfile } = useCompany();
 
   React.useEffect(() => {
     setInvoices(initialInvoices);
@@ -58,7 +60,7 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
 
   const downloadInvoice = async (invoiceToDownload: Invoice) => {
     try {
-      const blob = await generateInvoicePdf(invoiceToDownload);
+      const blob = generateInvoicePdf(invoiceToDownload, companyProfile);
       handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);

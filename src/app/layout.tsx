@@ -3,6 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from '@/context/AuthContext';
 import { AppLayout } from '@/components/layout/app-layout';
+import { CompanyProvider } from '@/context/CompanyContext';
 
 export const metadata: Metadata = {
   title: 'Ailutions Finance Hub',
@@ -26,10 +27,12 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased" suppressHydrationWarning>
         <AuthProvider>
+          <CompanyProvider>
             <AppLayout>
               {children}
             </AppLayout>
             <Toaster />
+          </CompanyProvider>
         </AuthProvider>
       </body>
     </html>
