@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, PlusCircle, Trash2, Save } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, Save, Loader2 } from 'lucide-react';
 import { clients } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -39,16 +39,19 @@ export type InvoiceFormData = z.infer<typeof invoiceSchema>;
 interface InvoiceFormProps {
   invoice?: Invoice;
   mode: 'add' | 'edit';
-  onSubmit: (data: InvoiceFormData) => void;
+  onSubmit: (data: InvoiceFormData) => Promise<void>;
+  onCancel: () => void;
+  isSaving?: boolean;
 }
 
-export function InvoiceForm({ invoice, mode, onSubmit }: InvoiceFormProps) {
+export function InvoiceForm({ invoice, mode, onSubmit, onCancel, isSaving = false }: InvoiceFormProps) {
   const isEdit = mode === 'edit';
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
-    defaultValues: invoice ? {
+    defaultValues: isEdit && invoice ? {
         ...invoice,
+        clientId: invoice.client.id,
         issueDate: new Date(invoice.issueDate),
         dueDate: new Date(invoice.dueDate),
     } : {
@@ -73,10 +76,21 @@ export function InvoiceForm({ invoice, mode, onSubmit }: InvoiceFormProps) {
       const unitPrice = typeof item.unitPrice === 'number' ? item.unitPrice : 0;
       return acc + (quantity * unitPrice);
   }, 0);
+  
+  const handleFormSubmit = async (data: InvoiceFormData) => {
+      await onSubmit(data);
+      if (mode === 'add') {
+          form.reset({
+            ...data,
+            items: [{ description: '', quantity: 1, unitPrice: 0 }],
+            notes: '',
+          });
+      }
+  };
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
         <Card>
             <CardContent className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -229,8 +243,12 @@ export function InvoiceForm({ invoice, mode, onSubmit }: InvoiceFormProps) {
                 </div>
             </CardContent>
         </Card>
-        <div className="flex justify-end">
-             <Button type="submit"><Save className="mr-2 h-4 w-4" /> {isEdit ? 'Save Changes' : 'Save Invoice'}</Button>
+        <div className="flex justify-end gap-2">
+             <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>Cancel</Button>
+             <Button type="submit" disabled={isSaving}>
+                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                {isEdit ? 'Save Changes' : 'Save Invoice'}
+             </Button>
         </div>
       </form>
     </Form>

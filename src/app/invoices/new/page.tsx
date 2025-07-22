@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type { Invoice } from '@/lib/types';
 import { clients as mockClients } from '@/lib/data';
 import * as invoiceService from '@/lib/services/invoiceService';
@@ -15,37 +16,41 @@ import { handleDownload } from '@/lib/utils';
 
 export default function NewInvoicePage() {
   const { toast } = useToast();
+  const router = useRouter();
   const [lastCreatedInvoice, setLastCreatedInvoice] = useState<Invoice | null>(null);
 
-  const handleCreateInvoice = (data: InvoiceFormData) => {
-    const client = mockClients.find(c => c.id === data.clientId);
-    if (!client) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Client not found.' });
-        return;
-    }
-    
-    const totalAmount = (data.items || []).reduce((acc: number, item: any) => acc + item.quantity * item.unitPrice, 0);
+  const handleCreateInvoice = (data: InvoiceFormData): Promise<void> => {
+    return new Promise((resolve) => {
+      const client = mockClients.find(c => c.id === data.clientId);
+      if (!client) {
+          toast({ variant: 'destructive', title: 'Error', description: 'Client not found.' });
+          return resolve();
+      }
+      
+      const totalAmount = (data.items || []).reduce((acc: number, item: any) => acc + item.quantity * item.unitPrice, 0);
 
-    const newInvoiceData: Omit<Invoice, 'id' | 'invoiceNumber'> = {
-      ...data,
-      client: {
-        id: client.id,
-        name: client.name,
-        email: client.email,
-        address: client.address,
-      },
-      totalAmount,
-      issueDate: data.issueDate.toISOString(),
-      dueDate: data.dueDate.toISOString(),
-    };
-    
-    const newInvoice = invoiceService.addInvoice(newInvoiceData);
-    
-    setLastCreatedInvoice(newInvoice);
+      const newInvoiceData: Omit<Invoice, 'id' | 'invoiceNumber'> = {
+        ...data,
+        client: {
+          id: client.id,
+          name: client.name,
+          email: client.email,
+          address: client.address,
+        },
+        totalAmount,
+        issueDate: data.issueDate.toISOString(),
+        dueDate: data.dueDate.toISOString(),
+      };
+      
+      const newInvoice = invoiceService.addInvoice(newInvoiceData);
+      
+      setLastCreatedInvoice(newInvoice);
 
-    toast({
-      title: 'Invoice Created',
-      description: `Invoice ${newInvoice.invoiceNumber} has been successfully created.`,
+      toast({
+        title: 'Invoice Created',
+        description: `Invoice ${newInvoice.invoiceNumber} has been successfully created.`,
+      });
+      resolve();
     });
   };
 
@@ -82,7 +87,7 @@ export default function NewInvoicePage() {
                         Download PDF
                     </Button>
                 )}
-                <Button variant="ghost" asChild>
+                 <Button variant="ghost" asChild>
                     <Link href="/invoices"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Selling</Link>
                 </Button>
             </div>
@@ -91,6 +96,7 @@ export default function NewInvoicePage() {
         key={lastCreatedInvoice?.id} // This resets the form after a successful creation
         mode="add"
         onSubmit={handleCreateInvoice}
+        onCancel={() => router.push('/invoices')}
       />
     </div>
   );

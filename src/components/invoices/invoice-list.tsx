@@ -53,10 +53,7 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
   });
 
   const handleEditClick = (invoice: Invoice) => {
-    // In a real app, you would navigate to an edit page
-    // For now, we'll just log it and eventually navigate to /invoices/[id]/edit
-    console.log("Editing invoice:", invoice.id);
-    router.push('/invoices'); // Placeholder navigation
+    router.push(`/invoices/${invoice.id}/edit`);
   };
 
   const downloadInvoice = async (invoiceToDownload: Invoice) => {
@@ -122,7 +119,7 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
               filteredInvoices.map((invoice) => (
                 <TableRow key={invoice.id}>
                   <TableCell className="font-medium">
-                     <Button variant="link" onClick={() => handleEditClick(invoice)} className="p-0 h-auto">
+                     <Button variant="link" onClick={() => handleEditClick(invoice)} className="p-0 h-auto font-medium">
                         {invoice.invoiceNumber}
                      </Button>
                   </TableCell>

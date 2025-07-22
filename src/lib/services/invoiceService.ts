@@ -18,10 +18,11 @@ export function getAllInvoices(): Invoice[] {
 }
 
 export function addInvoice(invoiceData: Omit<Invoice, 'id' | 'invoiceNumber'>): Invoice {
+  const newInvoiceNumber = `INV-${String(nextId).padStart(3, '0')}`;
   const newInvoice: Invoice = {
     ...invoiceData,
-    id: `INV-${String(nextId).padStart(3, '0')}`,
-    invoiceNumber: `INV-${String(nextId).padStart(3, '0')}`,
+    id: newInvoiceNumber,
+    invoiceNumber: newInvoiceNumber,
   };
   invoices.push(newInvoice);
   nextId++;
@@ -39,9 +40,17 @@ export function updateInvoice(id: string, updatedData: Partial<Omit<Invoice, 'id
         return undefined;
     }
 
+    const currentInvoice = invoices[invoiceIndex];
+    
+    // We need to handle the client object carefully
+    const client = updatedData.clientId ? 
+      { ...currentInvoice.client, id: updatedData.clientId } : 
+      currentInvoice.client;
+
     const updatedInvoice = {
-        ...invoices[invoiceIndex],
-        ...updatedData
+        ...currentInvoice,
+        ...updatedData,
+        client, // use the potentially updated client
     };
 
     invoices[invoiceIndex] = updatedInvoice;
