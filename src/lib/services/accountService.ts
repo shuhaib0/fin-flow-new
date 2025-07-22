@@ -2,7 +2,7 @@
 'use client';
 
 import { db } from '@/lib/firebase/config';
-import { collection, addDoc, getDocs, query, where, serverTimestamp, writeBatch, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, getDocs, query, where, serverTimestamp, writeBatch, Timestamp, doc } from 'firebase/firestore';
 import type { Account, AccountType } from '@/lib/types';
 
 if (!db) {
@@ -56,6 +56,7 @@ export async function createDefaultChartOfAccounts(tenantId: string): Promise<vo
       // Income
       { name: 'Consulting Income', type: 'income', subtype: 'Consulting', balance: 0, currency: 'USD' },
       { name: 'Software Sales', type: 'income', subtype: 'Software', balance: 0, currency: 'USD' },
+      { name: 'Other Income', type: 'income', subtype: 'Other', balance: 0, currency: 'USD' },
 
       // Expenses
       { name: 'Software', type: 'expense', subtype: 'Software', balance: 0, currency: 'USD' },
@@ -67,7 +68,7 @@ export async function createDefaultChartOfAccounts(tenantId: string): Promise<vo
     ];
 
     defaultAccounts.forEach(account => {
-        const newDocRef = doc(collection(db, 'accounts'));
+        const newDocRef = doc(accountsCollection);
         batch.set(newDocRef, {
             ...account,
             tenantId,
