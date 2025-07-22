@@ -3,8 +3,24 @@
 import * as React from 'react';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import { SidebarNav } from './sidebar-nav';
+import { useAuth } from '@/context/AuthContext';
+import { usePathname } from 'next/navigation';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const pathname = usePathname();
+  const authRoutes = ['/login', '/signup'];
+  const isAuthRoute = authRoutes.includes(pathname);
+
+  if (!user && !isAuthRoute) {
+    // Auth provider is still loading, show a loading state or nothing
+    return null;
+  }
+  
+  if (isAuthRoute) {
+     return <main className="flex-1">{children}</main>;
+  }
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen">

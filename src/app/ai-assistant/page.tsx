@@ -1,6 +1,7 @@
 import { AiChat } from "@/components/ai/ai-chat";
+import withAuth from "@/components/auth/withAuth";
 
-export default function AiAssistantPage() {
+function AiAssistantPage() {
   return (
     <div className="flex flex-col h-full">
       <div className="mb-4">
@@ -13,3 +14,5 @@ export default function AiAssistantPage() {
     </div>
   );
 }
+
+export default withAuth(AiAssistantPage);

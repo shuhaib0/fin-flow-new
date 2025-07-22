@@ -3,8 +3,11 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
-import { Bot, Home, Users, FileText, Receipt } from 'lucide-react';
+import { SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter } from '@/components/ui/sidebar';
+import { Bot, Home, Users, FileText, Receipt, LogOut } from 'lucide-react';
+import { auth } from '@/lib/firebase/config';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 
 const AilutionsLogo = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -16,6 +19,16 @@ const AilutionsLogo = () => (
 
 export function SidebarNav() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      router.push('/login');
+    } catch (error) {
+      console.error('Error signing out:', error);
+    }
+  };
 
   const menuItems = [
     { href: '/', label: 'Dashboard', icon: <Home /> },
@@ -49,6 +62,16 @@ export function SidebarNav() {
           </SidebarMenuItem>
         ))}
       </SidebarMenu>
+      <SidebarFooter>
+        <SidebarMenu>
+            <SidebarMenuItem>
+                 <SidebarMenuButton onClick={handleSignOut} tooltip="Sign Out">
+                    <LogOut />
+                    <span>Sign Out</span>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
     </>
   );
 }

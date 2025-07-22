@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -13,9 +12,10 @@ import type { Transaction, Account } from '@/lib/types';
 import { ProfitLossChart } from '@/components/transactions/profit-loss-chart';
 import { SummaryCard } from '@/components/dashboard/summary-card';
 import { Activity, CreditCard, DollarSign, Receipt } from 'lucide-react';
+import withAuth from '@/components/auth/withAuth';
 
 
-export default function AccountsPage() {
+function AccountsPage() {
   const [view, setView] = useState<'dashboard' | 'accounts' | 'transactions'>('dashboard');
   // Force a re-render when a transaction is added by the service
   const [refreshKey, setRefreshKey] = useState(0); 
@@ -121,3 +121,5 @@ export default function AccountsPage() {
     </div>
   );
 }
+
+export default withAuth(AccountsPage);

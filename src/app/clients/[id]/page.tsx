@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useParams, useRouter, notFound } from 'next/navigation';
@@ -17,6 +16,7 @@ import { ArrowLeft, Save } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import type { Client, ClientStatus } from '@/lib/types';
+import withAuth from '@/components/auth/withAuth';
 
 const clientSchema = z.object({
   name: z.string().min(1, 'Company name is required'),
@@ -43,7 +43,7 @@ const statusDisplay: Record<ClientStatus, string> = {
   lost: 'Lost',
 };
 
-export default function ClientProfilePage() {
+function ClientProfilePage() {
   const params = useParams();
   const router = useRouter();
   const { toast } = useToast();
@@ -189,3 +189,5 @@ export default function ClientProfilePage() {
     </Form>
   );
 }
+
+export default withAuth(ClientProfilePage);

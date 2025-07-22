@@ -5,8 +5,9 @@ import { ClientList } from "@/components/clients/client-list";
 import { ClientActions } from "@/components/clients/client-actions";
 import { clients as mockClients } from '@/lib/data';
 import type { Client, ClientStatus } from '@/lib/types';
+import withAuth from '@/components/auth/withAuth';
 
-export default function ClientsPage() {
+function ClientsPage() {
   const [clients, setClients] = useState<Client[]>(mockClients);
 
   const handleAddClient = (newClientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'totalRevenue' | 'invoiceCount' | 'attachments'>) => {
@@ -34,3 +35,5 @@ export default function ClientsPage() {
     </div>
   );
 }
+
+export default withAuth(ClientsPage);

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -13,8 +12,9 @@ import { clients as mockClients } from '@/lib/data';
 import * as invoiceService from '@/lib/services/invoiceService';
 import { generateInvoicePdf } from '@/lib/pdf-generator';
 import { handleDownload } from '@/lib/utils';
+import withAuth from '@/components/auth/withAuth';
 
-export default function NewInvoicePage() {
+function NewInvoicePage() {
   const { toast } = useToast();
   const router = useRouter();
   const [lastCreatedInvoice, setLastCreatedInvoice] = useState<Invoice | null>(null);
@@ -101,3 +101,5 @@ export default function NewInvoicePage() {
     </div>
   );
 }
+
+export default withAuth(NewInvoicePage);

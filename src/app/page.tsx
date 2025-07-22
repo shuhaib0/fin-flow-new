@@ -1,10 +1,14 @@
+
+'use client';
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DollarSign, User, CreditCard, Activity } from "lucide-react";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import { TopClientsCard } from "@/components/dashboard/top-clients-card";
+import withAuth from "@/components/auth/withAuth";
 
-export default function DashboardPage() {
+function DashboardPage() {
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
@@ -48,3 +52,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+export default withAuth(DashboardPage);

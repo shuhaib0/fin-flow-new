@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +15,7 @@ import type { Invoice, Quotation, Proposal } from '@/lib/types';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
 import { SalesAnalyticsDashboard } from '@/components/analytics/sales-analytics-dashboard';
 import Link from 'next/link';
+import withAuth from '@/components/auth/withAuth';
 
 interface QuickAccessCardProps {
   title: string;
@@ -42,7 +42,7 @@ function QuickAccessCard({ title, badge, onClick, icon }: QuickAccessCardProps) 
   );
 }
 
-export default function SellingPage() {
+function SellingPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [quotations, setQuotations] = useState<Quotation[]>(mockQuotations);
   const [proposals, setProposals] = useState<Proposal[]>(mockProposals);
@@ -213,3 +213,5 @@ export default function SellingPage() {
     </div>
   );
 }
+
+export default withAuth(SellingPage);

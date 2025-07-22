@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -13,8 +12,9 @@ import * as invoiceService from '@/lib/services/invoiceService';
 import { generateInvoicePdf } from '@/lib/pdf-generator';
 import { handleDownload } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
+import withAuth from '@/components/auth/withAuth';
 
-export default function EditInvoicePage() {
+function EditInvoicePage() {
   const params = useParams();
   const router = useRouter();
   const { toast } = useToast();
@@ -126,3 +126,5 @@ export default function EditInvoicePage() {
     </div>
   );
 }
+
+export default withAuth(EditInvoicePage);
