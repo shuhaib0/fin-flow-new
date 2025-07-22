@@ -39,7 +39,7 @@ type TransactionFormData = z.infer<typeof transactionSchema>;
 
 interface TransactionActionsProps {
     accounts: Account[];
-    onAddTransaction: (data: Omit<Transaction, 'id'>) => void;
+    onAddTransaction: (data: Omit<Transaction, 'id' | 'tenantId'>) => void;
 }
 
 export function TransactionActions({ accounts, onAddTransaction }: TransactionActionsProps) {
@@ -53,6 +53,7 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
       amount: 0,
       accountId: '',
       paymentAccountId: '',
+      date: new Date(),
     },
   });
 
@@ -66,7 +67,13 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
       description: `The transaction has been successfully added.`,
     });
     setIsOpen(false);
-    form.reset();
+    form.reset({
+      description: '',
+      amount: 0,
+      accountId: '',
+      paymentAccountId: '',
+      date: new Date(),
+    });
   };
 
   const incomeAndExpenseAccounts = accounts.filter(a => a.type === 'income' || a.type === 'expense');
