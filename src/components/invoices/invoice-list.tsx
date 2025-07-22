@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Download, Edit, MoreHorizontal } from 'lucide-react';
 import { cn, handleDownload } from '@/lib/utils';
 import { InvoiceActions } from './invoice-actions';
+import { useToast } from '@/hooks/use-toast';
 
 
 const statusStyles: Record<InvoiceStatus, string> = {
@@ -39,6 +40,7 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
   const [statusFilter, setStatusFilter] = React.useState<InvoiceStatus | 'all'>('all');
   const [isEditOpen, setIsEditOpen] = React.useState(false);
   const [selectedInvoice, setSelectedInvoice] = React.useState<Invoice | undefined>(undefined);
+  const { toast } = useToast();
 
   React.useEffect(() => {
     setInvoices(initialInvoices);
@@ -69,8 +71,21 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
   const downloadInvoice = async (invoiceToDownload: Invoice) => {
     const { pdf } = await import('@react-pdf/renderer');
     const { InvoicePDFDocument } = await import('@/components/invoices/invoice-pdf');
-    const blob = await pdf(<InvoicePDFDocument invoice={invoiceToDownload} />).toBlob();
-    handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
+    
+    // Use a small timeout to ensure the browser environment is ready
+    setTimeout(async () => {
+      try {
+        const blob = await pdf(<InvoicePDFDocument invoice={invoiceToDownload} />).toBlob();
+        handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
+      } catch (error) {
+        console.error("Failed to generate PDF:", error);
+        toast({
+          variant: "destructive",
+          title: "Download Failed",
+          description: "There was a problem generating the PDF.",
+        });
+      }
+    }, 100);
   };
 
   return (
