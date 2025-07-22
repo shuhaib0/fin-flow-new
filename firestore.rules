@@ -1,0 +1,61 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper function to get the user's tenantId from their user document
+    function getUserTenantId(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.tenantId;
+    }
+
+    // Tenants can be created by any authenticated user during signup.
+    // Reading/updating a tenant should be restricted to users of that tenant.
+    match /tenants/{tenantId} {
+      allow read: if request.auth != null && getUserTenantId(request.auth.uid) == tenantId;
+      allow create: if request.auth != null;
+      // Update/delete rules can be more granular later (e.g., only for 'admin' roles)
+      allow update, delete: if request.auth != null && getUserTenantId(request.auth.uid) == tenantId;
+    }
+
+    // Users can read their own user document.
+    // New users can be created by authenticated users (during signup).
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null;
+      // Allow users to update their own profile, but not change their tenant or role.
+      allow update: if request.auth != null && request.auth.uid == userId
+                    && request.resource.data.tenantId == resource.data.tenantId
+                    && request.resource.data.role == resource.data.role;
+    }
+
+    // Generic rule for tenant-scoped collections (clients, invoices, etc.)
+    // This function checks if a resource belongs to the currently logged-in user's tenant.
+    function isRequestingOwnTenantData() {
+      let userTenantId = getUserTenantId(request.auth.uid);
+      return request.auth != null && resource.data.tenantId == userTenantId;
+    }
+
+    function isCreatingOwnTenantData() {
+       let userTenantId = getUserTenantId(request.auth.uid);
+       return request.auth != null && request.resource.data.tenantId == userTenantId;
+    }
+    
+    match /clients/{docId} {
+      allow read, delete: if isRequestingOwnTenantData();
+      allow create: if isCreatingOwnTenantData();
+      allow update: if isCreatingOwnTenantData() && isRequestingOwnTenantData();
+    }
+
+    match /invoices/{docId} {
+      allow read, delete: if isRequestingOwnTenantData();
+      allow create: if isCreatingOwnTenantData();
+      allow update: if isCreatingOwnTenantData() && isRequestingOwnTenantData();
+    }
+     match /transactions/{docId} {
+      allow read, delete: if isRequestingOwnTenantData();
+      allow create: if isCreatingOwnTenantData();
+      allow update: if isCreatingOwnTenantData() && isRequestingOwnTenantData();
+    }
+  }
+}
