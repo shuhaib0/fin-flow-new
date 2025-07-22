@@ -43,11 +43,13 @@ function AccountsPage() {
             setLoading(false);
         }
     }
-    fetchData();
+    if (appUser?.tenantId) {
+        fetchData();
+    }
   }, [appUser, refreshKey]);
 
 
-  const handleAddTransaction = async (newTransactionData: Omit<Transaction, 'id' | 'tenantId' | 'date'>) => {
+  const handleAddTransaction = async (newTransactionData: Omit<Transaction, 'id' | 'date' | 'tenantId'>) => {
     if (!appUser?.tenantId) return;
     await transactionService.addTransaction(newTransactionData, appUser.tenantId);
     setRefreshKey(prev => prev + 1); // Trigger re-render
@@ -120,7 +122,7 @@ function AccountsPage() {
           <CardTitle>Profit and Loss</CardTitle>
         </CardHeader>
         <CardContent>
-          <ProfitLossChart />
+          <ProfitLossChart transactions={transactions} accounts={accounts} />
         </CardContent>
       </Card>
       
