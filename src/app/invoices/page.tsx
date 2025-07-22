@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { MoreVertical, Filter, ArrowUpRight, FileText, BarChart, FileSignature } from 'lucide-react';
 import { useState } from 'react';
 import { InvoiceList } from '@/components/invoices/invoice-list';
-import { InvoiceActions } from '@/components/invoices/invoice-actions';
+import { InvoiceActions, type InvoiceFormData } from '@/components/invoices/invoice-actions';
 import { QuotationList } from '@/components/quotations/quotation-list';
 import { QuotationActions } from '@/components/quotations/quotation-actions';
 import { ProposalList } from '@/components/proposals/proposal-list';
@@ -48,9 +48,11 @@ export default function SellingPage() {
   const [proposals, setProposals] = useState<Proposal[]>(mockProposals);
   const [view, setView] = useState('dashboard'); // 'dashboard', 'invoices', 'quotations', 'analytics', 'proposals'
 
-  const handleAddInvoice = (newInvoiceData: any) => {
+  const handleAddInvoice = (newInvoiceData: InvoiceFormData): Invoice => {
     const client = mockClients.find(c => c.id === newInvoiceData.clientId);
-    if (!client) return;
+    if (!client) {
+      throw new Error("Client not found");
+    }
 
     const totalAmount = (newInvoiceData.items || []).reduce((acc: number, item: any) => acc + item.quantity * item.unitPrice, 0);
 
@@ -69,7 +71,7 @@ export default function SellingPage() {
       dueDate: newInvoiceData.dueDate.toISOString(),
     };
     setInvoices(prevInvoices => [newInvoice, ...prevInvoices]);
-    setView('invoices');
+    return newInvoice;
   };
 
   const handleAddQuotation = (newQuotationData: any) => {

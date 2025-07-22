@@ -18,8 +18,9 @@ import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Download, Edit, MoreHorizontal } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, handleDownload } from '@/lib/utils';
 import { InvoiceActions } from './invoice-actions';
+
 
 const statusStyles: Record<InvoiceStatus, string> = {
   paid: 'bg-green-100 text-green-800 border-green-200',
@@ -49,20 +50,6 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
     return searchMatch && statusMatch;
   });
 
-  const handleDownload = async (invoice: Invoice) => {
-    const { pdf } = await import('@react-pdf/renderer');
-    const { InvoicePDFDocument } = await import('./invoice-pdf');
-    const blob = await pdf(<InvoicePDFDocument invoice={invoice} />).toBlob();
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${invoice.invoiceNumber}.pdf`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-  
   const handleEditClick = (invoice: Invoice) => {
     setSelectedInvoice(invoice);
     setIsEditOpen(true);
@@ -79,6 +66,12 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
     setSelectedInvoice(undefined);
   };
 
+  const downloadInvoice = async (invoiceToDownload: Invoice) => {
+    const { pdf } = await import('@react-pdf/renderer');
+    const { InvoicePDFDocument } = await import('@/components/invoices/invoice-pdf');
+    const blob = await pdf(<InvoicePDFDocument invoice={invoiceToDownload} />).toBlob();
+    handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
+  };
 
   return (
     <div className="space-y-4">
@@ -142,7 +135,7 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
                            <Edit className="mr-2 h-4 w-4" />
                            <span>Edit</span>
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDownload(invoice)}>
+                        <DropdownMenuItem onClick={() => downloadInvoice(invoice)}>
                            <Download className="mr-2 h-4 w-4" />
                           <span>Download</span>
                         </DropdownMenuItem>

@@ -21,12 +21,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, PlusCircle, Trash2 } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, CheckCircle, Download } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { clients } from '@/lib/data';
-import { cn } from '@/lib/utils';
+import { cn, handleDownload } from '@/lib/utils';
 import { format } from 'date-fns';
 import type { Invoice } from '@/lib/types';
+
 
 const invoiceItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
@@ -44,16 +45,36 @@ const invoiceSchema = z.object({
   items: z.array(invoiceItemSchema).min(1, "At least one item is required"),
 });
 
-type InvoiceFormData = z.infer<typeof invoiceSchema>;
+export type InvoiceFormData = z.infer<typeof invoiceSchema>;
 
 interface InvoiceActionsProps {
   invoice?: Invoice;
   mode?: 'add' | 'edit';
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
-  onAddInvoice?: (data: InvoiceFormData) => void;
+  onAddInvoice?: (data: InvoiceFormData) => Invoice;
   onEditInvoice?: (data: InvoiceFormData) => void;
 }
+
+const getInitialFormValues = (invoice?: Invoice): InvoiceFormData => {
+  return invoice ? {
+    clientId: invoice.client.id,
+    status: invoice.status,
+    issueDate: new Date(invoice.issueDate),
+    dueDate: new Date(invoice.dueDate),
+    currency: invoice.currency,
+    notes: invoice.notes,
+    items: invoice.items,
+  } : {
+    clientId: '',
+    status: 'draft' as const,
+    issueDate: new Date(),
+    dueDate: new Date(new Date().setDate(new Date().getDate() + 30)), // Default due date 30 days from now
+    items: [{ description: '', quantity: 1, unitPrice: 0 }],
+    currency: 'USD' as const,
+    notes: '',
+  };
+};
 
 export function InvoiceActions({ 
     invoice, 
@@ -64,37 +85,30 @@ export function InvoiceActions({
     onEditInvoice 
 }: InvoiceActionsProps) {
   const [internalIsOpen, setInternalIsOpen] = useState(false);
+  const [justSavedInvoice, setJustSavedInvoice] = useState<Invoice | null>(null);
   const { toast } = useToast();
   const isEdit = mode === 'edit';
 
   const isOpen = controlledIsOpen ?? internalIsOpen;
-  const setIsOpen = setControlledIsOpen ?? setInternalIsOpen;
+  const setIsOpen = (value: boolean) => {
+    (setControlledIsOpen ?? setInternalIsOpen)(value);
+    if (!value) {
+      setJustSavedInvoice(null);
+    }
+  };
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
   });
   
   useEffect(() => {
-    if (isOpen && (invoice || mode === 'add')) {
-      const defaultValues = invoice ? {
-        clientId: invoice.client.id,
-        status: invoice.status,
-        issueDate: new Date(invoice.issueDate),
-        dueDate: new Date(invoice.dueDate),
-        currency: invoice.currency,
-        notes: invoice.notes,
-        items: invoice.items,
-      } : {
-        clientId: '',
-        status: 'draft' as const,
-        issueDate: new Date(),
-        items: [{ description: '', quantity: 1, unitPrice: 0 }],
-        currency: 'USD' as const,
-        notes: '',
-      };
-      form.reset(defaultValues);
+    if (isOpen) {
+      form.reset(getInitialFormValues(isEdit ? invoice : undefined));
+      if (!isEdit) {
+        setJustSavedInvoice(null);
+      }
     }
-  }, [isOpen, invoice, form, mode]);
+  }, [isOpen, invoice, form, isEdit]);
 
 
   const { fields, append, remove } = useFieldArray({
@@ -105,15 +119,22 @@ export function InvoiceActions({
   const onSubmit = (values: InvoiceFormData) => {
     if (isEdit) {
       onEditInvoice?.(values);
+      toast({
+        title: 'Invoice Updated',
+        description: `The invoice has been successfully updated.`,
+      });
+      setIsOpen(false);
     } else {
-      onAddInvoice?.(values);
+      const newInvoice = onAddInvoice?.(values);
+      if (newInvoice) {
+        setJustSavedInvoice(newInvoice);
+        form.reset(getInitialFormValues());
+         toast({
+          title: 'Invoice Created',
+          description: `The invoice has been successfully created.`,
+        });
+      }
     }
-    
-    toast({
-      title: isEdit ? 'Invoice Updated' : 'Invoice Created',
-      description: `The invoice has been successfully ${isEdit ? 'updated' : 'created'}.`,
-    });
-    setIsOpen(false);
   };
   
   const watchedItems = form.watch('items') || [];
@@ -123,11 +144,27 @@ export function InvoiceActions({
       return acc + (quantity * unitPrice);
   }, 0);
 
+  const downloadInvoice = async (invoiceToDownload: Invoice) => {
+    const { pdf } = await import('@react-pdf/renderer');
+    const { InvoicePDFDocument } = await import('@/components/invoices/invoice-pdf');
+    const blob = await pdf(<InvoicePDFDocument invoice={invoiceToDownload} />).toBlob();
+    handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
+  };
 
   const dialogContent = (
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? `Edit Invoice ${invoice?.invoiceNumber}` : 'Create New Invoice'}</DialogTitle>
+          {justSavedInvoice && !isEdit && (
+            <div className="flex items-center gap-4 rounded-lg bg-green-50 p-3 text-green-700">
+                <CheckCircle className="h-5 w-5" />
+                <span className="text-sm font-medium">Saved: {justSavedInvoice.invoiceNumber}</span>
+                <Button variant="outline" size="sm" className="ml-auto" onClick={() => downloadInvoice(justSavedInvoice)}>
+                    <Download className="mr-2 h-4 w-4" />
+                    Download PDF
+                </Button>
+            </div>
+          )}
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -275,7 +312,7 @@ export function InvoiceActions({
             </div>
 
             <DialogFooter>
-              <DialogClose asChild><Button type="button" variant="secondary" onClick={() => setIsOpen(false)}>Cancel</Button></DialogClose>
+              <DialogClose asChild><Button type="button" variant="secondary" onClick={() => setIsOpen(false)}>Close</Button></DialogClose>
               <Button type="submit">{isEdit ? 'Save Changes' : 'Create Invoice'}</Button>
             </DialogFooter>
           </form>
