@@ -97,22 +97,20 @@ function SettingsPage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <>
-                            <Input
+                           <Input
                               id="logo-upload"
                               type="file"
                               accept="image/*"
                               className="hidden"
                               onChange={handleLogoChange}
                             />
-                            <Button asChild variant="outline">
-                              <label htmlFor="logo-upload" className="cursor-pointer">
-                                <Edit className="mr-2 h-4 w-4" />
-                                Change Logo
-                              </label>
-                            </Button>
-                          </>
                         </FormControl>
+                        <Button asChild variant="outline">
+                          <label htmlFor="logo-upload" className="cursor-pointer">
+                            <Edit className="mr-2 h-4 w-4" />
+                            Change Logo
+                          </label>
+                        </Button>
                         <FormMessage />
                       </FormItem>
                     )}
