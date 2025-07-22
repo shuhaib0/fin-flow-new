@@ -21,6 +21,7 @@ import { Download, Edit, MoreHorizontal } from 'lucide-react';
 import { cn, handleDownload } from '@/lib/utils';
 import { InvoiceActions } from './invoice-actions';
 import { useToast } from '@/hooks/use-toast';
+import { generateInvoicePdf } from '@/lib/pdf-generator';
 
 
 const statusStyles: Record<InvoiceStatus, string> = {
@@ -70,8 +71,9 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
 
   const downloadInvoice = async (invoiceToDownload: Invoice) => {
     try {
-      const { generateInvoicePdf } = await import('@/lib/pdf-generator');
-      const blob = await generateInvoicePdf(invoiceToDownload);
+      const { pdf } = await import('@react-pdf/renderer');
+      const { InvoicePDFDocument } = await import('@/components/invoices/invoice-pdf');
+      const blob = await generateInvoicePdf(invoiceToDownload, pdf, InvoicePDFDocument);
       handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);

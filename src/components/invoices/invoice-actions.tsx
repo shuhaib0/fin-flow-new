@@ -27,6 +27,7 @@ import { clients } from '@/lib/data';
 import { cn, handleDownload } from '@/lib/utils';
 import { format } from 'date-fns';
 import type { Invoice } from '@/lib/types';
+import { generateInvoicePdf } from '@/lib/pdf-generator';
 
 
 const invoiceItemSchema = z.object({
@@ -146,8 +147,9 @@ export function InvoiceActions({
 
   const downloadInvoice = async (invoiceToDownload: Invoice) => {
     try {
-      const { generateInvoicePdf } = await import('@/lib/pdf-generator');
-      const blob = await generateInvoicePdf(invoiceToDownload);
+      const { pdf } = await import('@react-pdf/renderer');
+      const { InvoicePDFDocument } = await import('@/components/invoices/invoice-pdf');
+      const blob = await generateInvoicePdf(invoiceToDownload, pdf, InvoicePDFDocument);
       handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);

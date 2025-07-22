@@ -3,13 +3,15 @@
 import React from 'react';
 import type { Invoice } from './types';
 
-export const generateInvoicePdf = async (invoice: Invoice): Promise<Blob> => {
-  // Dynamically import dependencies only on the client-side
-  const { pdf } = await import('@react-pdf/renderer');
-  const { InvoicePDFDocument } = await import('@/components/invoices/invoice-pdf');
-
+// This function now accepts the PDF rendering library and the React component as arguments.
+// It no longer contains any JSX.
+export const generateInvoicePdf = async (
+  invoice: Invoice,
+  pdf: any,
+  InvoicePDFDocument: React.ComponentType<{ invoice: Invoice }>
+): Promise<Blob> => {
   const blob = await pdf(
-    <InvoicePDFDocument invoice={invoice} />
+    React.createElement(InvoicePDFDocument, { invoice })
   ).toBlob();
   
   if (!blob) {
