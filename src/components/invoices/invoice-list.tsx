@@ -69,11 +69,9 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
     setSelectedInvoice(undefined);
   };
 
-  const downloadInvoice = async (invoiceToDownload: Invoice) => {
+  const downloadInvoice = (invoiceToDownload: Invoice) => {
     try {
-      const { pdf } = await import('@react-pdf/renderer');
-      const { InvoicePDFDocument } = await import('@/components/invoices/invoice-pdf');
-      const blob = await generateInvoicePdf(invoiceToDownload, pdf, InvoicePDFDocument);
+      const blob = generateInvoicePdf(invoiceToDownload);
       handleDownload(blob, `${invoiceToDownload.invoiceNumber}.pdf`);
     } catch (error) {
       console.error("Failed to generate PDF:", error);
