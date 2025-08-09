@@ -113,7 +113,7 @@ export function ProposalForm({ proposal, clients, mode, onSubmit, onCancel, isSa
                                         </SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
-                                        {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                                        {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.companyName}</SelectItem>)}
                                     </SelectContent>
                                     </Select>
                                     <FormMessage />
