@@ -9,6 +9,7 @@
 
 
 
+
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -286,4 +287,13 @@ export interface CatalogItem {
     description: string;
     unitPrice: number;
     taxClass?: string; // e.g., 'standard', 'zero-rated', 'exempt'
+}
+
+export interface ProposalReportData {
+    totalSent: number;
+    totalValueSent: number;
+    acceptanceRate: number;
+    totalValueWon: number;
+    totalValueLost: number;
+    pipelineByStatus: { name: string; value: number }[];
 }
