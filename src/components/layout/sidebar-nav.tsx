@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -68,7 +69,7 @@ export function SidebarNav() {
       label: 'Sales', 
       icon: <FileText />,
       children: [
-        { href: '/invoices', label: 'Invoices', icon: <FileText /> },
+        { href: '/invoices?view=invoices', label: 'Invoices', icon: <FileText /> },
         { href: '/quotations', label: 'Quotations', icon: <Target /> },
       ]
     },
@@ -80,14 +81,14 @@ export function SidebarNav() {
   
   const isSubItemActive = (item: MenuItem) => {
     if (item.children) {
-        return item.children.some(child => pathname === child.href || pathname.startsWith(`${child.href}/`));
+        return item.children.some(child => pathname.startsWith(child.href));
     }
     return false;
   }
   
   const getTopLevelHref = (item: MenuItem) => {
-    // For parent items, link to the first child's href or its own if no children
-    return item.children ? item.children[0].href : item.href;
+    // For parent items, link to its own href
+    return item.href;
   }
 
 
@@ -102,19 +103,24 @@ export function SidebarNav() {
              <Collapsible key={item.label} asChild defaultOpen={isSubItemActive(item) || pathname.startsWith(item.href)}>
                 <SidebarMenuItem>
                     <div className="relative">
-                        <CollapsibleTrigger asChild>
-                            <SidebarMenuButton
-                                isActive={isSubItemActive(item)}
-                                tooltip={item.label}
-                                className="w-full justify-between pr-2"
-                            >
+                       <SidebarMenuButton
+                            asChild
+                            isActive={pathname === item.href && !isSubItemActive(item)}
+                            tooltip={item.label}
+                            className="w-full justify-between pr-2"
+                        >
+                             <Link href={getTopLevelHref(item)}>
                                 <div className="flex items-center gap-2">
                                     {item.icon}
                                     <span>{item.label}</span>
                                 </div>
-                                <ChevronDown className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:-rotate-180" />
-                            </SidebarMenuButton>
-                        </CollapsibleTrigger>
+                                <CollapsibleTrigger asChild>
+                                   <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0">
+                                     <ChevronDown className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:-rotate-180" />
+                                   </Button>
+                                </CollapsibleTrigger>
+                             </Link>
+                        </SidebarMenuButton>
                     </div>
                     <CollapsibleContent>
                         <SidebarMenuSub>

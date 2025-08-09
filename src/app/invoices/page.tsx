@@ -4,10 +4,10 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, Suspense } from 'react';
 import { InvoiceList } from '@/components/invoices/invoice-list';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import withAuth from "@/components/auth/withAuth";
 import * as invoiceService from '@/lib/services/invoiceService';
 import type { Invoice, Quotation } from '@/lib/types';
@@ -53,15 +53,17 @@ function QuickAccessCard({ title, badge, onClick, icon, href }: QuickAccessCardP
     return <button onClick={onClick} className="w-full text-left">{content}</button>;
 }
 
-
-function SellingPage() {
-  const [view, setView] = useState('dashboard');
+function SellingPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialView = searchParams.get('view') || 'dashboard';
+  
+  const [view, setView] = useState(initialView);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [loading, setLoading] = useState(true);
   const { appUser } = useAuth();
   const { toast } = useToast();
-  const router = useRouter();
   
   useEffect(() => {
     async function fetchData() {
@@ -86,6 +88,10 @@ function SellingPage() {
     }
   }, [appUser, toast]);
 
+  useEffect(() => {
+    setView(initialView);
+  }, [initialView]);
+
   const salesData = useMemo(() => {
     const invoicedThisMonth = invoices
         .filter(inv => isThisMonth(parseISO(inv.issueDate)))
@@ -106,7 +112,7 @@ function SellingPage() {
     return { invoicedThisMonth, collectedThisMonth, arOutstanding, overdueAmount };
   }, [invoices]);
 
-  const handleBackToDashboard = () => setView('dashboard');
+  const handleBackToDashboard = () => router.push('/invoices');
   
   const handleDeleteInvoice = async (invoiceId: string) => {
     if (!appUser?.tenantId) return;
@@ -233,6 +239,14 @@ function SellingPage() {
       </div>
     </div>
   );
+}
+
+function SellingPage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <SellingPageContent />
+        </Suspense>
+    )
 }
 
 export default withAuth(SellingPage);
