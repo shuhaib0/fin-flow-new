@@ -84,7 +84,7 @@ export function ChartOfAccounts({ accounts }: ChartOfAccountsProps) {
                                         <TableCell className="font-mono text-muted-foreground">{account.accountNumber}</TableCell>
                                         <TableCell className="font-medium">{account.name}</TableCell>
                                         <TableCell>
-                                            <Badge variant="outline" className={cn('capitalize border-0', typeColors[type])}>
+                                            <Badge variant="outline" className={cn('capitalize border-0 font-medium', typeColors[type])}>
                                                 {account.subtype}
                                             </Badge>
                                         </TableCell>
