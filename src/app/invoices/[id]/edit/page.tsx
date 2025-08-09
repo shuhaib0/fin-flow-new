@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -8,7 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download, FileText, Save } from 'lucide-react';
 import Link from 'next/link';
-import type { Invoice, Client } from '@/lib/types';
+import type { Invoice, Client, InvoicePayment } from '@/lib/types';
 import * as invoiceService from '@/lib/services/invoiceService';
 import * as clientService from '@/lib/services/clientService';
 import { generateInvoicePdf } from '@/lib/pdf-generator';
@@ -17,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import withAuth from '@/components/auth/withAuth';
 import { useCompany } from '@/context/CompanyContext';
 import { useAuth } from '@/context/AuthContext';
+import { InvoicePayments } from '@/components/invoices/invoice-payments';
 
 function EditInvoicePage() {
   const params = useParams();
@@ -31,20 +33,12 @@ function EditInvoicePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchData() {
+  const fetchInvoiceData = async () => {
       if (!id || !appUser?.tenantId) return;
-
       try {
-        setIsLoading(true);
-        const [fetchedInvoice, fetchedClients] = await Promise.all([
-          invoiceService.getInvoiceById(id, appUser.tenantId),
-          clientService.getAllClients(appUser.tenantId),
-        ]);
-        
-        if (fetchedInvoice) {
+        const fetchedInvoice = await invoiceService.getInvoiceById(id, appUser.tenantId);
+         if (fetchedInvoice) {
           setInvoice(fetchedInvoice);
-          setClients(fetchedClients);
         } else {
           toast({
             variant: 'destructive',
@@ -54,11 +48,20 @@ function EditInvoicePage() {
           router.push('/invoices');
         }
       } catch (error) {
-        console.error("Failed to fetch invoice data:", error);
-        toast({ variant: 'destructive', title: 'Error', description: 'Failed to load invoice.' });
-      } finally {
-        setIsLoading(false);
+         console.error("Failed to fetch invoice data:", error);
+         toast({ variant: 'destructive', title: 'Error', description: 'Failed to load invoice.' });
       }
+  };
+
+  useEffect(() => {
+    async function fetchData() {
+      if (!id || !appUser?.tenantId) return;
+      setIsLoading(true);
+      await Promise.all([
+        fetchInvoiceData(),
+        clientService.getAllClients(appUser.tenantId).then(setClients)
+      ]);
+      setIsLoading(false);
     }
     if (appUser?.tenantId) {
         fetchData();
@@ -86,8 +89,7 @@ function EditInvoicePage() {
             description: `Invoice ${invoice.invoiceNumber} has been successfully updated.`,
         });
         // Refetch data to show latest version
-        const updatedInvoice = await invoiceService.getInvoiceById(invoice.id, appUser.tenantId);
-        if (updatedInvoice) setInvoice(updatedInvoice);
+        await fetchInvoiceData();
 
     } catch(error) {
         console.error("Failed to update invoice:", error);
@@ -109,6 +111,18 @@ function EditInvoicePage() {
         title: "Download Failed",
         description: "There was a problem generating the PDF.",
       });
+    }
+  };
+  
+  const handleAddPayment = async (paymentData: Omit<InvoicePayment, 'id' | 'invoiceId' | 'tenantId'>) => {
+    if (!invoice || !appUser?.tenantId) return;
+    try {
+      await invoiceService.addPaymentToInvoice(invoice.id, paymentData, appUser.tenantId);
+      toast({ title: 'Payment Added', description: 'The payment has been successfully recorded.' });
+      await fetchInvoiceData(); // Refresh invoice data
+    } catch (error) {
+      console.error("Failed to add payment:", error);
+      toast({ variant: 'destructive', title: 'Error', description: 'Failed to record payment.' });
     }
   };
 
@@ -143,14 +157,24 @@ function EditInvoicePage() {
              </Button>
         </div>
       </div>
-      <InvoiceForm
-        mode="edit"
-        invoice={invoice}
-        clients={clients}
-        onSubmit={handleEditInvoice}
-        onCancel={() => router.push('/invoices')}
-        isSaving={isSaving}
-      />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+            <InvoiceForm
+                mode="edit"
+                invoice={invoice}
+                clients={clients}
+                onSubmit={handleEditInvoice}
+                onCancel={() => router.push('/invoices')}
+                isSaving={isSaving}
+            />
+        </div>
+        <div className="lg:col-span-1">
+            <InvoicePayments 
+                invoice={invoice}
+                onAddPayment={handleAddPayment}
+            />
+        </div>
+      </div>
     </div>
   );
 }

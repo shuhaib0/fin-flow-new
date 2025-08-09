@@ -1,7 +1,8 @@
 
+
 'use client';
 
-import type { Invoice, InvoiceFormData } from '@/lib/types';
+import type { Invoice, InvoiceFormData, InvoicePayment } from '@/lib/types';
 import { invoices as mockInvoices, clients as mockClients } from '@/lib/data';
 import * as journalService from './journalService';
 import * as accountService from './accountService';
@@ -40,6 +41,7 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
       totalAmount,
       paidAmount: 0,
       balance: totalAmount,
+      payments: [],
     };
     
     invoices.push(newInvoice);
@@ -70,4 +72,43 @@ export async function updateInvoice(invoiceId: string, updatedData: Partial<Invo
 export async function deleteInvoice(invoiceId: string, tenantId: string): Promise<void> {
     invoices = invoices.filter(inv => inv.id !== invoiceId);
     return Promise.resolve();
+}
+
+export async function addPaymentToInvoice(
+  invoiceId: string, 
+  paymentData: Omit<InvoicePayment, 'id' | 'invoiceId' | 'tenantId'>, 
+  tenantId: string
+): Promise<Invoice> {
+    const invoiceIndex = invoices.findIndex(inv => inv.id === invoiceId);
+    if (invoiceIndex === -1) {
+        throw new Error("Invoice not found");
+    }
+
+    const invoice = invoices[invoiceIndex];
+
+    const newPayment: InvoicePayment = {
+        id: `pay-${Date.now()}`,
+        invoiceId,
+        tenantId,
+        ...paymentData,
+    };
+
+    if (!invoice.payments) {
+        invoice.payments = [];
+    }
+    invoice.payments.push(newPayment);
+
+    invoice.paidAmount += paymentData.amount;
+    invoice.balance = invoice.totalAmount - invoice.paidAmount;
+
+    if (invoice.balance <= 0) {
+        invoice.status = 'paid';
+        invoice.balance = 0; // Ensure it doesn't go negative
+    } else if (invoice.paidAmount > 0) {
+        invoice.status = 'partial';
+    }
+
+    invoices[invoiceIndex] = invoice;
+
+    return Promise.resolve(invoice);
 }

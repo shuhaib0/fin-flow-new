@@ -1,5 +1,6 @@
 
 
+
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -69,6 +70,7 @@ export interface Invoice {
   currency: string; // e.g., 'USD'
   notes?: string;
   journalEntryId?: string;
+  payments?: InvoicePayment[];
 }
 
 export interface InvoicePayment {
@@ -78,7 +80,7 @@ export interface InvoicePayment {
     date: string; // ISO String
     amount: number;
     paymentMethod?: string;
-    journalEntryId: string;
+    journalEntryId?: string;
 }
 
 export interface BillItem {
