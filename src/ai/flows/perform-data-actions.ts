@@ -146,12 +146,16 @@ const addTransactionTool = ai.defineTool(
         }
     ];
 
-    await journalService.addJournalEntry({
-        description: input.description,
-        lines: journalLines,
-    }, tenantId);
-    
-    return `Successfully added ${input.type} transaction for $${input.amount} in category '${input.category}'.`;
+    try {
+        await journalService.addJournalEntry({
+            description: input.description,
+            lines: journalLines,
+        }, tenantId);
+        
+        return `Successfully added ${input.type} transaction for $${input.amount} in category '${input.category}'.`;
+    } catch(error: any) {
+        return `Error: ${error.message}`;
+    }
   }
 );
 
@@ -298,3 +302,5 @@ const performDataActionFlow = ai.defineFlow(
     return await prompt(input, context);
   }
 );
+
+    

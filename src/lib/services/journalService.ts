@@ -9,13 +9,15 @@ let journalEntries = [...mockJournalEntries];
 let accounts = [...mockAccounts];
 
 export async function getAllJournalEntries(tenantId: string): Promise<JournalEntry[]> {
+  // In a real app, this would query Firestore
   return Promise.resolve(journalEntries);
 }
 
 export async function addJournalEntry(entryData: Omit<JournalEntry, 'id' | 'date' | 'tenantId'>, tenantId: string): Promise<JournalEntry> {
-  const totalDebits = entryData.lines.reduce((sum, line) => sum + line.debit, 0);
-  const totalCredits = entryData.lines.reduce((sum, line) => sum + line.credit, 0);
+  const totalDebits = entryData.lines.reduce((sum, line) => sum + (line.debit || 0), 0);
+  const totalCredits = entryData.lines.reduce((sum, line) => sum + (line.credit || 0), 0);
 
+  // Use a small tolerance for floating point comparisons
   if (Math.abs(totalDebits - totalCredits) > 0.001) {
     throw new Error('Transaction does not balance: Debits and Credits must be equal.');
   }
@@ -32,15 +34,23 @@ export async function addJournalEntry(entryData: Omit<JournalEntry, 'id' | 'date
   };
   
   // Update account balances
+  // This is a simplified mock update. A real system would use transactions.
   for (const line of entryData.lines) {
-      const account = accounts.find(a => a.id === line.accountId);
-      if (account) {
+      const accountIndex = accounts.findIndex(a => a.id === line.accountId);
+      if (accountIndex !== -1) {
+          const account = accounts[accountIndex];
           const debitEffect = (account.type === 'asset' || account.type === 'expense') ? line.debit : -line.debit;
           const creditEffect = (account.type === 'asset' || account.type === 'expense') ? -line.credit : line.credit;
-          account.balance += debitEffect + creditEffect;
+          
+          accounts[accountIndex] = {
+              ...account,
+              balance: account.balance + debitEffect + creditEffect,
+          };
       }
   }
 
   journalEntries.push(newEntry);
   return Promise.resolve(newEntry);
 }
+
+    

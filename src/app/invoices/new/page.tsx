@@ -43,7 +43,9 @@ function NewInvoicePage() {
         setIsLoading(false);
       }
     }
-    fetchClients();
+    if (appUser?.tenantId) {
+      fetchClients();
+    }
   }, [appUser, toast]);
 
   const handleCreateInvoice = async (data: InvoiceFormData): Promise<void> => {
@@ -128,3 +130,5 @@ function NewInvoicePage() {
 }
 
 export default withAuth(NewInvoicePage);
+
+    

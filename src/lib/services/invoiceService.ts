@@ -14,6 +14,7 @@ import { invoices as mockInvoices } from '@/lib/data'; // Using mock data
 let invoices = [...mockInvoices];
 
 export async function getAllInvoices(tenantId: string): Promise<Invoice[]> {
+  // In a real app, this would query Firestore. For mock, we return the array.
   return Promise.resolve(invoices);
 }
 
@@ -26,6 +27,14 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
   const client = await clientService.getClientById(invoiceData.clientId, tenantId);
   if (!client) {
     throw new Error('Client not found.');
+  }
+
+  const allAccounts = await accountService.getAllAccounts(tenantId);
+  const accountsReceivableAccount = allAccounts.find(a => a.subtype === 'Accounts Receivable');
+  const revenueAccount = allAccounts.find(a => a.type === 'income' && a.subtype === 'Consulting'); // Defaulting to consulting
+
+  if (!accountsReceivableAccount || !revenueAccount) {
+    throw new Error('Required accounts (Accounts Receivable or a revenue account) are not set up.');
   }
   
   const totalAmount = invoiceData.items.reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
@@ -43,23 +52,21 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
     totalAmount,
     paidAmount: 0,
     balance: totalAmount,
-    // In a real app, we'd create a real journal entry. For mock, this is just a placeholder.
-    journalEntryId: `je-${id}`,
   };
-
-  invoices.push(newInvoice);
   
-  // Also create a mock journal entry
-  // This part would be more robust, finding correct accounts
-  await journalService.addJournalEntry({
+  // Create Journal Entry
+  const journalEntry = await journalService.addJournalEntry({
       description: `Invoice ${newInvoice.invoiceNumber} for ${client.name}`,
       referenceType: 'invoice',
       referenceId: newInvoice.id,
       lines: [
-          { accountId: 'acc_ar', debit: totalAmount, credit: 0 },
-          { accountId: 'acc_income_consulting', debit: 0, credit: totalAmount }
+          { accountId: accountsReceivableAccount.id, debit: totalAmount, credit: 0 },
+          { accountId: revenueAccount.id, debit: 0, credit: totalAmount }
       ]
   }, tenantId);
+
+  newInvoice.journalEntryId = journalEntry.id;
+  invoices.push(newInvoice);
   
   return Promise.resolve(newInvoice);
 }
@@ -73,5 +80,9 @@ export async function updateInvoice(invoiceId: string, updatedData: Partial<Invo
         }
         return inv;
     });
+    // In a real app, we would also void the old journal entry and create a new one.
+    // For mock, this is sufficient.
     return Promise.resolve(updatedInvoice);
 }
+
+    
