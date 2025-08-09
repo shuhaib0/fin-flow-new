@@ -6,20 +6,16 @@ import { Button } from '@/components/ui/button';
 import { MoreVertical, Filter, ArrowUpRight, FileText, BarChart, FileSignature, PlusCircle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { InvoiceList } from '@/components/invoices/invoice-list';
-import { QuotationList } from '@/components/quotations/quotation-list';
-import { QuotationActions } from '@/components/quotations/quotation-actions';
-import { ProposalList } from '@/components/proposals/proposal-list';
-import { ProposalActions } from '@/components/proposals/proposal-actions';
-import { quotations, proposals, clients } from '@/lib/data';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
 import { SalesAnalyticsDashboard } from '@/components/analytics/sales-analytics-dashboard';
 import Link from 'next/link';
 import withAuth from "@/components/auth/withAuth";
 import * as invoiceService from '@/lib/services/invoiceService';
-import type { Invoice } from '@/lib/types';
+import type { Invoice, Quotation } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import { quotations } from '@/lib/data';
 
 
 interface QuickAccessCardProps {
@@ -48,7 +44,7 @@ function QuickAccessCard({ title, badge, onClick, icon }: QuickAccessCardProps) 
 }
 
 function SellingPage() {
-  const [view, setView] = useState('dashboard'); // 'dashboard', 'invoices', 'quotations', 'analytics', 'proposals'
+  const [view, setView] = useState('dashboard'); // 'dashboard', 'invoices', 'analytics'
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const { appUser } = useAuth();
@@ -72,16 +68,6 @@ function SellingPage() {
         fetchInvoices();
     }
   }, [appUser, toast]);
-
-  const handleAddQuotation = (newQuotationData: any) => {
-    // TODO: Implement mock data add
-    setView('quotations');
-  };
-  
-  const handleAddProposal = (newProposalData: any) => {
-    // TODO: Implement mock data add
-    setView('proposals');
-  };
 
   const handleBackToDashboard = () => setView('dashboard');
   
@@ -113,12 +99,8 @@ function SellingPage() {
             return (
               <InvoiceList invoices={invoices} onDeleteInvoice={handleDeleteInvoice} />
             );
-          case 'quotations':
-            return <QuotationList quotations={quotations} clients={clients} />;
-          case 'proposals':
-            return <ProposalList proposals={proposals} clients={clients} />;
           case 'analytics':
-            return <SalesAnalyticsDashboard invoices={invoices} quotations={quotations} />;
+            return <SalesAnalyticsDashboard invoices={invoices} quotations={quotations as Quotation[]} />;
           default:
             return null;
       }
@@ -128,10 +110,6 @@ function SellingPage() {
       switch(view) {
           case 'invoices':
             return { title: 'Invoices', action: <Button asChild><Link href="/invoices/new"><PlusCircle className="mr-2 h-4 w-4" />Create Invoice</Link></Button> };
-          case 'quotations':
-            return { title: 'Quotations', action: <QuotationActions clients={clients} onAddQuotation={handleAddQuotation} /> };
-          case 'proposals':
-            return { title: 'Proposals', action: <ProposalActions clients={clients} onAddProposal={handleAddProposal} /> };
           case 'analytics':
             return { title: 'Sales Analytics' };
           default:
@@ -164,29 +142,14 @@ function SellingPage() {
         <h1 className="text-3xl font-bold tracking-tight">Selling</h1>
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-lg font-medium">Overview</CardTitle>
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <Filter className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <MoreVertical className="h-4 w-4" />
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <RevenueChart />
-        </CardContent>
-      </Card>
+       <SalesAnalyticsDashboard invoices={invoices} quotations={quotations as Quotation[]} />
 
       <div>
         <h2 className="text-xl font-semibold mb-4">Quick Access</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          <QuickAccessCard title="Invoices" onClick={() => setView('invoices')} icon={<FileText className="w-5 h-5 text-muted-foreground" />} />
-          <QuickAccessCard title="Quotations" onClick={() => setView('quotations')} icon={<FileSignature className="w-5 h-5 text-muted-foreground" />} />
-          <QuickAccessCard title="Proposals" onClick={() => setView('proposals')} icon={<FileText className="w-5 h-5 text-muted-foreground" />} />
+          <QuickAccessCard title="All Invoices" onClick={() => setView('invoices')} icon={<FileText className="w-5 h-5 text-muted-foreground" />} />
+          <QuickAccessCard title="Quotations (soon)" onClick={() => {}} icon={<FileSignature className="w-5 h-5 text-muted-foreground" />} />
+          <QuickAccessCard title="Proposals (soon)" onClick={() => {}} icon={<FileText className="w-5 h-5 text-muted-foreground" />} />
           <QuickAccessCard title="Sales Analytics" onClick={() => setView('analytics')} icon={<BarChart className="w-5 h-5 text-muted-foreground" />} />
         </div>
       </div>
