@@ -1,6 +1,7 @@
 
 
 
+
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -54,8 +55,16 @@ export interface InvoiceItem {
 
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'partial' | 'overdue' | 'void';
 
+export interface DunningEvent {
+    id: string;
+    date: string; // ISO string
+    status: 'sent' | 'failed' | 'skipped';
+    stage: 'before_due' | 'on_due' | 'after_due_7' | 'after_due_14' | 'after_due_30';
+    details?: string;
+}
+
 export interface Invoice {
-  id: string;
+  id:string;
   tenantId: string;
   invoiceNumber: string;
   clientId: string;
@@ -71,6 +80,7 @@ export interface Invoice {
   notes?: string;
   journalEntryId?: string;
   payments?: InvoicePayment[];
+  dunningHistory?: DunningEvent[];
 }
 
 export interface InvoicePayment {

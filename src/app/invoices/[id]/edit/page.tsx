@@ -19,6 +19,7 @@ import withAuth from '@/components/auth/withAuth';
 import { useCompany } from '@/context/CompanyContext';
 import { useAuth } from '@/context/AuthContext';
 import { InvoicePayments } from '@/components/invoices/invoice-payments';
+import { InvoiceDunningHistory } from '@/components/invoices/invoice-dunning-history';
 
 function EditInvoicePage() {
   const params = useParams();
@@ -168,11 +169,12 @@ function EditInvoicePage() {
                 isSaving={isSaving}
             />
         </div>
-        <div className="lg:col-span-1">
+        <div className="lg:col-span-1 space-y-8">
             <InvoicePayments 
                 invoice={invoice}
                 onAddPayment={handleAddPayment}
             />
+            <InvoiceDunningHistory history={invoice.dunningHistory} />
         </div>
       </div>
     </div>
