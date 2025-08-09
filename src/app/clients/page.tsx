@@ -10,6 +10,8 @@ import * as clientService from '@/lib/services/clientService';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import { SummaryCard } from '@/components/dashboard/summary-card';
+import { Target, Users, TrendingUp, AlertTriangle } from 'lucide-react';
 
 function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
@@ -59,6 +61,10 @@ function ClientsPage() {
         toast({ variant: 'destructive', title: 'Error', description: 'Failed to delete client.' });
     }
   };
+  
+  const totalRevenue = clients.reduce((acc, client) => acc + (client.totalRevenue || 0), 0);
+  const openBalance = clients.reduce((acc, client) => acc + (client.balance || 0), 0);
+  const wonClients = clients.filter(c => c.status === 'won').length;
 
   return (
     <div className="flex flex-col gap-8">
@@ -69,6 +75,34 @@ function ClientsPage() {
         </div>
         <ClientActions onAddClient={handleAddClient} />
       </div>
+
+       <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+          <SummaryCard
+              title="Active Clients"
+              value={wonClients.toString()}
+              icon={<Users className="size-5 text-muted-foreground" />}
+              change={`${clients.length - wonClients} active leads`}
+          />
+           <SummaryCard
+              title="Total Lifetime Value"
+              value={`$${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+              icon={<TrendingUp className="size-5 text-muted-foreground" />}
+              change={`Across all clients`}
+          />
+           <SummaryCard
+              title="Total Open Balance (AR)"
+              value={`$${openBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+              icon={<AlertTriangle className="size-5 text-muted-foreground" />}
+              change="Total amount receivable"
+          />
+          <SummaryCard
+              title="Conversion Rate"
+              value={`${(wonClients / (clients.length || 1) * 100).toFixed(1)}%`}
+              icon={<Target className="size-5 text-muted-foreground" />}
+              change={`Won vs. Total`}
+          />
+      </div>
+
       {loading ? (
         <div className="space-y-2">
             <Skeleton className="h-12 w-full" />

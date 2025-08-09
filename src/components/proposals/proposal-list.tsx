@@ -80,7 +80,7 @@ export function ProposalList({ proposals, onConvertToQuotation }: ProposalListPr
                   <TableCell>{format(new Date(proposal.validUntilDate), 'PPP')}</TableCell>
                   <TableCell className="text-right font-mono">${proposal.totalAmount.toFixed(2)}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={cn('capitalize', statusStyles[proposal.status])}>
+                    <Badge variant="outline" className={cn('capitalize border-0', statusStyles[proposal.status])}>
                       {proposal.status}
                     </Badge>
                   </TableCell>

@@ -119,7 +119,7 @@ function AccountingOverviewPage() {
                      </Link>
                    </Button>
                    <Button variant="outline" className="h-auto justify-start p-4 flex gap-4 items-start">
-                     <div className="p-2 bg-amber-100 rounded-lg"><CircleDollarSign className="size-5 text-amber-500" /></div>
+                     <div className="p-2 bg-yellow-100 rounded-lg"><CircleDollarSign className="size-5 text-yellow-500" /></div>
                      <div>
                         <p className="font-semibold text-base">{upcomingBills.count} Upcoming Bills</p>
                         <p className="text-muted-foreground text-left">Next due: {upcomingBills.nextDueDate}</p>

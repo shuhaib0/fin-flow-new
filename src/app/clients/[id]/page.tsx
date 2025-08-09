@@ -5,7 +5,7 @@ import { useParams, useRouter, notFound } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Save, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import type { Client, ClientStatus } from '@/lib/types';
@@ -22,6 +22,7 @@ import { useEffect, useState } from 'react';
 import * as clientService from '@/lib/services/clientService';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RevenueChart } from '@/components/dashboard/revenue-chart';
 
 const clientSchema = z.object({
   companyName: z.string().min(1, 'Company name is required'),
@@ -198,6 +199,18 @@ function ClientProfilePage() {
                             )} />
                         </CardContent>
                      </Card>
+                     <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-base">
+                                <TrendingUp className="size-5" />
+                                Revenue
+                            </CardTitle>
+                            <CardDescription>Last 6 months revenue from this client.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <RevenueChart />
+                        </CardContent>
+                    </Card>
                   </div>
 
                   <div className="lg:col-span-2 space-y-8">
