@@ -16,7 +16,7 @@ import {
   type PerformDataActionInput,
   type PerformDataActionOutput,
 } from './perform-data-actions.types';
-import * as transactionService from '@/lib/services/transactionService';
+import * as journalService from '@/lib/services/journalService';
 import * as accountService from '@/lib/services/accountService';
 
 
@@ -57,7 +57,7 @@ const AddTransactionInputSchema = z.object({
 const addTransactionTool = ai.defineTool(
   {
     name: 'addTransaction',
-    description: 'Adds a transaction to the system. Handles vendor vs category fallback logic and infers transaction type.',
+    description: 'Adds a transaction to the system. Handles vendor vs category fallback logic and infers transaction type. This creates a balanced double-entry journal entry.',
     inputSchema: AddTransactionInputSchema,
     outputSchema: z.string(),
   },
@@ -73,24 +73,23 @@ const addTransactionTool = ai.defineTool(
       input.type = expenseCategories.includes(input.category.toLowerCase()) ? 'expense' : 'income';
     }
     
-    // In a real app, we'd have better logic for account mapping.
     const allAccounts = await accountService.getAllAccounts(tenantId);
 
     // Find the specific category account (e.g., "Software" expense)
-    let account = allAccounts.find(a => 
+    let categoryAccount = allAccounts.find(a => 
         a.type === input.type && 
         a.subtype.toLowerCase() === input.category.toLowerCase()
     );
     
     // If a specific category account isn't found, fall back to a generic income/expense account.
-    if (!account) {
-        account = allAccounts.find(a => 
+    if (!categoryAccount) {
+        categoryAccount = allAccounts.find(a => 
             a.type === input.type && 
             (a.subtype.toLowerCase().includes(input.type) || a.subtype.toLowerCase() === 'other')
         );
     }
 
-    if (!account) {
+    if (!categoryAccount) {
         return `Error: Could not find an appropriate account for category '${input.category}'. Please ensure an account of type '${input.type}' and subtype '${input.category}' or 'Other ${input.type}' exists.`;
     }
     
@@ -105,12 +104,29 @@ const addTransactionTool = ai.defineTool(
     if (!paymentAccount) {
       return `Error: Could not find a payment account (e.g., Cash or Bank) to complete the transaction. Please create an asset account.`;
     }
+    
+    const isExpense = input.type === 'expense';
 
-    await transactionService.addTransaction({
-        amount: input.amount,
+    // For an expense: Debit Expense, Credit Asset (Cash)
+    // For an income: Debit Asset (Cash), Credit Income
+    const journalLines = [
+        { // The category line (income/expense)
+            accountId: categoryAccount.id,
+            debit: isExpense ? input.amount : 0,
+            credit: !isExpense ? input.amount : 0,
+            memo: `Transaction for ${input.category}`
+        },
+        { // The payment line (asset)
+            accountId: paymentAccount.id,
+            debit: !isExpense ? input.amount : 0,
+            credit: isExpense ? input.amount : 0,
+            memo: `Payment from/to ${paymentAccount.name}`
+        }
+    ];
+
+    await journalService.addJournalEntry({
         description: input.description,
-        accountId: account.id,
-        paymentAccountId: paymentAccount.id,
+        lines: journalLines,
     }, tenantId);
     
     return `Successfully added ${input.type} transaction for $${input.amount} in category '${input.category}'.`;

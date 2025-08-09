@@ -13,10 +13,11 @@ const accountsCollection = collection(db, 'accounts');
 
 const toAccount = (doc: any): Account => {
     const data = doc.data();
+    const createdAt = data.createdAt as Timestamp;
     return {
         id: doc.id,
         ...data,
-        createdAt: (data.createdAt as Timestamp).toDate().toISOString(),
+        createdAt: createdAt ? createdAt.toDate().toISOString() : new Date().toISOString(),
     } as Account;
 };
 
@@ -26,14 +27,13 @@ export async function getAllAccounts(tenantId: string): Promise<Account[]> {
   return querySnapshot.docs.map(toAccount);
 }
 
-export async function addAccount(accountData: Omit<Account, 'id' | 'createdAt'>, tenantId: string): Promise<Account> {
-    const now = serverTimestamp();
+export async function addAccount(accountData: Omit<Account, 'id' | 'createdAt' | 'tenantId'>, tenantId: string): Promise<Account> {
     const docRef = await addDoc(accountsCollection, {
         ...accountData,
         tenantId,
-        createdAt: now,
+        createdAt: serverTimestamp(),
     });
-    return { id: docRef.id, ...accountData, createdAt: new Date().toISOString() };
+    return { id: docRef.id, ...accountData, tenantId, createdAt: new Date().toISOString() };
 }
 
 export async function createDefaultChartOfAccounts(tenantId: string): Promise<void> {
@@ -42,29 +42,29 @@ export async function createDefaultChartOfAccounts(tenantId: string): Promise<vo
     }
     const batch = writeBatch(db);
 
-    const defaultAccounts: Omit<Account, 'id' | 'tenantId' | 'createdAt'>[] = [
-      // Assets
-      { name: 'Cash', type: 'asset', subtype: 'Cash', balance: 10000, currency: 'USD' },
-      { name: 'Accounts Receivable', type: 'asset', subtype: 'Accounts Receivable', balance: 5000, currency: 'USD' },
+    const defaultAccounts: Omit<Account, 'id' | 'createdAt' | 'tenantId'>[] = [
+      // Assets (1000-1999)
+      { name: 'Cash', accountNumber: '1010', type: 'asset', subtype: 'Cash', balance: 10000, currency: 'USD', inactive: false },
+      { name: 'Accounts Receivable', accountNumber: '1200', type: 'asset', subtype: 'Accounts Receivable', balance: 5000, currency: 'USD', inactive: false },
       
-      // Liabilities
-      { name: 'Accounts Payable', type: 'liability', subtype: 'Accounts Payable', balance: 2000, currency: 'USD' },
+      // Liabilities (2000-2999)
+      { name: 'Accounts Payable', accountNumber: '2010', type: 'liability', subtype: 'Accounts Payable', balance: 2000, currency: 'USD', inactive: false },
       
-      // Equity
-      { name: 'Owner\'s Equity', type: 'equity', subtype: 'Retained Earnings', balance: 13000, currency: 'USD' },
+      // Equity (3000-3999)
+      { name: 'Owner\'s Equity', accountNumber: '3000', type: 'equity', subtype: 'Retained Earnings', balance: 13000, currency: 'USD', inactive: false },
       
-      // Income
-      { name: 'Consulting Income', type: 'income', subtype: 'Consulting', balance: 0, currency: 'USD' },
-      { name: 'Software Sales', type: 'income', subtype: 'Software', balance: 0, currency: 'USD' },
-      { name: 'Other Income', type: 'income', subtype: 'Other', balance: 0, currency: 'USD' },
+      // Income (4000-4999)
+      { name: 'Consulting Income', accountNumber: '4000', type: 'income', subtype: 'Consulting', balance: 0, currency: 'USD', inactive: false },
+      { name: 'Software Sales', accountNumber: '4010', type: 'income', subtype: 'Software', balance: 0, currency: 'USD', inactive: false },
+      { name: 'Other Income', accountNumber: '4900', type: 'income', subtype: 'Other', balance: 0, currency: 'USD', inactive: false },
 
-      // Expenses
-      { name: 'Software', type: 'expense', subtype: 'Software', balance: 0, currency: 'USD' },
-      { name: 'Office Supplies', type: 'expense', subtype: 'Office', balance: 0, currency: 'USD' },
-      { name: 'Travel', type: 'expense', subtype: 'Travel', balance: 0, currency: 'USD' },
-      { name: 'Marketing', type: 'expense', subtype: 'Marketing', balance: 0, currency: 'USD' },
-      { name: 'Salaries', type: 'expense', subtype: 'Salaries', balance: 0, currency: 'USD' },
-      { name: 'Miscellaneous', type: 'expense', subtype: 'Miscellaneous', balance: 0, currency: 'USD' },
+      // Expenses (5000-5999)
+      { name: 'Software', accountNumber: '5010', type: 'expense', subtype: 'Software', balance: 0, currency: 'USD', inactive: false },
+      { name: 'Office Supplies', accountNumber: '5020', type: 'expense', subtype: 'Office', balance: 0, currency: 'USD', inactive: false },
+      { name: 'Travel', accountNumber: '5030', type: 'expense', subtype: 'Travel', balance: 0, currency: 'USD', inactive: false },
+      { name: 'Marketing', accountNumber: '5040', type: 'expense', subtype: 'Marketing', balance: 0, currency: 'USD', inactive: false },
+      { name: 'Salaries', accountNumber: '5050', type: 'expense', subtype: 'Salaries', balance: 0, currency: 'USD', inactive: false },
+      { name: 'Miscellaneous', accountNumber: '5900', type: 'expense', subtype: 'Miscellaneous', balance: 0, currency: 'USD', inactive: false },
     ];
 
     defaultAccounts.forEach(account => {

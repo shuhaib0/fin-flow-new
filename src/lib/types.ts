@@ -92,25 +92,33 @@ export interface Account {
   id: string;
   tenantId: string;
   name: string;
+  accountNumber?: string;
   type: AccountType;
   subtype: string;
   balance: number;
+  inactive?: boolean;
   currency: string;
   createdAt: string; // ISO String
 };
 
-export interface Transaction {
+export interface JournalLine {
+    accountId: string;
+    debit: number;
+    credit: number;
+    memo?: string;
+}
+
+export interface JournalEntry {
   id: string;
   tenantId: string;
   date: string; // ISO String
-  amount: number;
   description: string;
-  accountId: string; 
-  paymentAccountId: string; 
-  linkedClientId?: string;
+  lines: JournalLine[];
   referenceType?: 'invoice' | 'expense' | 'payroll';
   referenceId?: string;
+  isOpeningBalance?: boolean;
 };
+
 
 export interface CompanyProfile {
   name: string;

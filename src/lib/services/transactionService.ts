@@ -1,40 +1,80 @@
 
 'use client';
 
-// MOCK SERVICE
-import { transactions as mockTransactions, accounts as mockAccounts } from '@/lib/data';
-import type { Transaction } from '@/lib/types';
+import { db } from '@/lib/firebase/config';
+import { collection, addDoc, getDocs, query, where, serverTimestamp, writeBatch, Timestamp, doc, getDoc, runTransaction } from 'firebase/firestore';
+import type { JournalEntry, Account } from '@/lib/types';
 
-let transactions = [...mockTransactions];
-let accounts = [...mockAccounts];
-
-export async function getAllTransactions(tenantId: string): Promise<Transaction[]> {
-  return Promise.resolve(transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+if (!db) {
+  throw new Error("Firebase is not initialized");
 }
 
-export async function addTransaction(transactionData: Omit<Transaction, 'id' | 'date' | 'tenantId'>, tenantId: string): Promise<Transaction> {
-  const newTransaction: Transaction = {
-    ...transactionData,
-    id: `txn_${transactions.length + 1}`,
-    tenantId,
-    date: new Date().toISOString(),
-  };
+const journalEntriesCollection = collection(db, 'journal_entries');
 
-  transactions.push(newTransaction);
+export async function getAllJournalEntries(tenantId: string): Promise<JournalEntry[]> {
+  const q = query(journalEntriesCollection, where('tenantId', '==', tenantId));
+  const querySnapshot = await getDocs(q);
+  return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+          id: doc.id,
+          ...data,
+          date: (data.date as Timestamp).toDate().toISOString(),
+      } as JournalEntry;
+  });
+}
+
+// The core of the double-entry system.
+export async function addJournalEntry(entryData: Omit<JournalEntry, 'id' | 'date' | 'tenantId'>, tenantId: string): Promise<JournalEntry> {
+  const totalDebits = entryData.lines.reduce((sum, line) => sum + line.debit, 0);
+  const totalCredits = entryData.lines.reduce((sum, line) => sum + line.credit, 0);
+
+  // Use a small tolerance for floating point comparisons
+  if (Math.abs(totalDebits - totalCredits) > 0.001) {
+    throw new Error('Transaction does not balance: Debits and Credits must be equal.');
+  }
   
-  // Mock balance update
-  const categoryAccount = accounts.find(a => a.id === newTransaction.accountId);
-  const paymentAccount = accounts.find(a => a.id === newTransaction.paymentAccountId);
-
-  if (categoryAccount && paymentAccount) {
-    if (categoryAccount.type === 'expense') {
-        categoryAccount.balance += newTransaction.amount;
-        paymentAccount.balance -= newTransaction.amount;
-    } else if (categoryAccount.type === 'income') {
-        categoryAccount.balance += newTransaction.amount;
-        paymentAccount.balance += newTransaction.amount;
-    }
+  if (entryData.lines.length < 2) {
+      throw new Error('A journal entry must have at least two lines (one debit and one credit).');
   }
 
-  return Promise.resolve(newTransaction);
+  const newDocRef = doc(journalEntriesCollection);
+
+  await runTransaction(db, async (transaction) => {
+    // 1. Create the journal entry document
+    transaction.set(newDocRef, {
+      ...entryData,
+      tenantId,
+      date: serverTimestamp(),
+    });
+
+    // 2. Update account balances for each line
+    for (const line of entryData.lines) {
+      const accountRef = doc(db, 'accounts', line.accountId);
+      const accountDoc = await transaction.get(accountRef);
+
+      if (!accountDoc.exists()) {
+        throw new Error(`Account with ID ${line.accountId} not found.`);
+      }
+
+      const accountData = accountDoc.data() as Omit<Account, 'id'>;
+      let newBalance = accountData.balance;
+
+      // Asset & Expense: Debit increases balance, Credit decreases
+      // Liability, Equity, Income: Credit increases balance, Debit decreases
+      const debitEffect = (accountData.type === 'asset' || accountData.type === 'expense') ? line.debit : -line.debit;
+      const creditEffect = (accountData.type === 'asset' || accountData.type === 'expense') ? -line.credit : line.credit;
+
+      newBalance += debitEffect + creditEffect;
+      
+      transaction.update(accountRef, { balance: newBalance });
+    }
+  });
+
+  return {
+    id: newDocRef.id,
+    ...entryData,
+    date: new Date().toISOString(),
+    tenantId,
+  };
 }
