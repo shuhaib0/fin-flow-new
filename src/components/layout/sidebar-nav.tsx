@@ -90,7 +90,7 @@ export function SidebarNav() {
                     <div className="relative">
                         <SidebarMenuButton
                             asChild
-                            isActive={pathname === item.href || isSubItemActive(item)}
+                            isActive={pathname === item.href || pathname.startsWith(item.href + '/') || isSubItemActive(item)}
                             tooltip={item.label}
                             className="w-full justify-between pr-8"
                         >
