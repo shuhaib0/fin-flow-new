@@ -13,6 +13,7 @@ import { useCompany } from '@/context/CompanyContext';
 import { Avatar, AvatarImage, AvatarFallback } from '../ui/avatar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
 import { cn } from '@/lib/utils';
+import { Button } from '../ui/button';
 
 function CompanyLogo() {
   const { companyProfile } = useCompany();
