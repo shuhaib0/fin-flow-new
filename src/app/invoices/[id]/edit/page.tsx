@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { InvoiceForm, type InvoiceFormData } from '@/components/invoices/invoice-form';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, FileText } from 'lucide-react';
+import { ArrowLeft, Download, FileText, Save } from 'lucide-react';
 import Link from 'next/link';
 import type { Invoice, Client } from '@/lib/types';
 import * as invoiceService from '@/lib/services/invoiceService';
@@ -136,8 +136,11 @@ function EditInvoicePage() {
                 Download PDF
             </Button>
             <Button variant="ghost" asChild>
-                <Link href="/invoices"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Selling</Link>
+                <Link href="/invoices"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Sales</Link>
             </Button>
+             <Button onClick={() => handleEditInvoice(invoice as any)} disabled={isSaving}>
+                <Save className="mr-2 h-4 w-4" /> Save Changes
+             </Button>
         </div>
       </div>
       <InvoiceForm

@@ -6,18 +6,20 @@ import { Button } from '@/components/ui/button';
 import { useState, useEffect, useMemo } from 'react';
 import { InvoiceList } from '@/components/invoices/invoice-list';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import withAuth from "@/components/auth/withAuth";
 import * as invoiceService from '@/lib/services/invoiceService';
 import type { Invoice, Quotation } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { quotations, invoices as mockInvoices } from '@/lib/data';
-import { ArrowUpRight, BarChart, ChevronDown, CircleDollarSign, FileSignature, FileText, PlusCircle, Scale, Siren, Target } from 'lucide-react';
+import { quotations } from '@/lib/data';
+import { ArrowUpRight, ChevronDown, PlusCircle, Siren, Target, BarChart, FileSignature, CircleDollarSign, Scale, FileText } from 'lucide-react';
 import { SummaryCard } from '@/components/dashboard/summary-card';
-import { isThisMonth, isPast, parseISO } from 'date-fns';
+import { isThisMonth, parseISO, isPast } from 'date-fns';
 import { ProfitLossChart } from '@/components/transactions/profit-loss-chart';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+
 
 interface QuickAccessCardProps {
   title: string;
@@ -50,12 +52,14 @@ function QuickAccessCard({ title, badge, onClick, icon, href }: QuickAccessCardP
     return <button onClick={onClick} className="w-full text-left">{content}</button>;
 }
 
+
 function SellingPage() {
   const [view, setView] = useState('dashboard');
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const { appUser } = useAuth();
   const { toast } = useToast();
+  const router = useRouter();
   
   useEffect(() => {
     async function fetchInvoices() {
@@ -137,7 +141,7 @@ function SellingPage() {
         <div className="flex items-center justify-between">
           <div>
             <Button variant="ghost" onClick={handleBackToDashboard}>
-                &larr; Back to Selling
+                &larr; Back to Sales
             </Button>
             <h1 className="text-3xl font-bold tracking-tight mt-2">Invoices</h1>
           </div>
@@ -226,4 +230,3 @@ function SellingPage() {
 }
 
 export default withAuth(SellingPage);
-
