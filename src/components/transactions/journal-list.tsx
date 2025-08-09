@@ -17,14 +17,23 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { format } from 'date-fns';
-import type { JournalEntry, Account } from '@/lib/types';
+import type { JournalEntry, Account, AccountType } from '@/lib/types';
 import { ScrollArea } from '../ui/scroll-area';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, TrendingDown, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Badge } from '../ui/badge';
 
 interface JournalListProps {
   entries: JournalEntry[];
   accounts: Account[];
+}
+
+const typeColors: Record<AccountType, string> = {
+    asset: 'bg-blue-100 text-blue-800 border-transparent',
+    liability: 'bg-orange-100 text-orange-800 border-transparent',
+    equity: 'bg-purple-100 text-purple-800 border-transparent',
+    income: 'bg-green-100 text-green-800 border-transparent',
+    expense: 'bg-red-100 text-red-800 border-transparent',
 }
 
 export function JournalList({ entries, accounts }: JournalListProps) {
@@ -39,29 +48,40 @@ export function JournalList({ entries, accounts }: JournalListProps) {
       );
   }
   
-  const getEntryDisplayInfo = (entry: JournalEntry): { amount: number; type: 'income' | 'expense' | 'transfer' } => {
+  const getEntryDisplayInfo = (entry: JournalEntry): { amount: number; type: 'income' | 'expense' | 'transfer', category: string, categoryType: AccountType | null } => {
+    let category = 'Transfer';
+    let categoryType: AccountType | null = null;
+    
     // Check for expense first
     const expenseLine = entry.lines.find(line => accountMap.get(line.accountId)?.type === 'expense' && line.debit > 0);
     if (expenseLine) {
-        return { amount: expenseLine.debit, type: 'expense' };
+        const account = accountMap.get(expenseLine.accountId);
+        category = account?.subtype || 'Expense';
+        categoryType = 'expense';
+        return { amount: expenseLine.debit, type: 'expense', category, categoryType };
     }
 
     // Check for income
     const incomeLine = entry.lines.find(line => accountMap.get(line.accountId)?.type === 'income' && line.credit > 0);
     if (incomeLine) {
-        return { amount: incomeLine.credit, type: 'income' };
+        const account = accountMap.get(incomeLine.accountId);
+        category = account?.subtype || 'Income';
+        categoryType = 'income';
+        return { amount: incomeLine.credit, type: 'income', category, categoryType };
     }
     
     // Check for payments received (Cash debit, AR credit)
     const cashDebit = entry.lines.find(line => accountMap.get(line.accountId)?.subtype.toLowerCase() === 'cash' && line.debit > 0);
     const arCredit = entry.lines.find(line => accountMap.get(line.accountId)?.subtype.toLowerCase() === 'accounts receivable' && line.credit > 0);
     if (cashDebit && arCredit) {
-        return { amount: cashDebit.debit, type: 'income' };
+        category = 'Payment';
+        categoryType = 'asset';
+        return { amount: cashDebit.debit, type: 'income', category, categoryType };
     }
     
     // Default to first debit amount and consider it a transfer
     const firstDebit = entry.lines.find(line => line.debit > 0);
-    return { amount: firstDebit?.debit || 0, type: 'transfer' };
+    return { amount: firstDebit?.debit || 0, type: 'transfer', category, categoryType };
   }
 
   // Sort entries by date, most recent first
@@ -71,17 +91,31 @@ export function JournalList({ entries, accounts }: JournalListProps) {
     <ScrollArea className="h-[600px]">
         <Accordion type="multiple" className="w-full pr-4">
             {sortedEntries.map((entry) => {
-                const { amount, type } = getEntryDisplayInfo(entry);
+                const { amount, type, category, categoryType } = getEntryDisplayInfo(entry);
 
                 return (
                     <AccordionItem key={entry.id} value={entry.id}>
                         <AccordionTrigger className="hover:no-underline">
                             <div className="flex justify-between items-center w-full">
                                 <div className="flex items-center gap-4">
+                                     <div className={cn("p-2 rounded-full", 
+                                        type === 'income' && 'bg-green-100', 
+                                        type === 'expense' && 'bg-red-100'
+                                     )}>
+                                        {type === 'income' && <TrendingUp className="size-4 text-green-600" />}
+                                        {type === 'expense' && <TrendingDown className="size-4 text-red-600" />}
+                                     </div>
                                     <div className="text-left">
-                                        <div className="font-mono text-xs text-muted-foreground">{format(new Date(entry.date), 'MMM dd')}</div>
+                                        <div className="font-medium text-sm">{entry.description}</div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-xs text-muted-foreground">{format(new Date(entry.date), 'MMM dd, yyyy')}</span>
+                                            {categoryType && (
+                                                <Badge variant="outline" className={cn("capitalize border-0 font-normal text-xs h-5", typeColors[categoryType])}>
+                                                    {category}
+                                                </Badge>
+                                            )}
+                                        </div>
                                     </div>
-                                    <span className="font-medium text-sm">{entry.description}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                    <span className={cn(
@@ -96,7 +130,7 @@ export function JournalList({ entries, accounts }: JournalListProps) {
                             </div>
                         </AccordionTrigger>
                         <AccordionContent>
-                            <div className="pl-8 pb-2">
+                            <div className="pl-14 pb-2">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
