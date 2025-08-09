@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,7 +14,7 @@ import type { Invoice, Quotation } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { quotations } from '@/lib/data';
+import { quotations as mockQuotations } from '@/lib/data';
 import { ArrowUpRight, ChevronDown, PlusCircle, Siren, Target, BarChart, FileSignature, CircleDollarSign, Scale, FileText } from 'lucide-react';
 import { SummaryCard } from '@/components/dashboard/summary-card';
 import { isThisMonth, parseISO, isPast } from 'date-fns';
@@ -56,27 +57,32 @@ function QuickAccessCard({ title, badge, onClick, icon, href }: QuickAccessCardP
 function SellingPage() {
   const [view, setView] = useState('dashboard');
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [loading, setLoading] = useState(true);
   const { appUser } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
   
   useEffect(() => {
-    async function fetchInvoices() {
+    async function fetchData() {
         if (!appUser?.tenantId) return;
         try {
             setLoading(true);
-            const fetchedInvoices = await invoiceService.getAllInvoices(appUser.tenantId);
+            const [fetchedInvoices, fetchedQuotations] = await Promise.all([
+              invoiceService.getAllInvoices(appUser.tenantId),
+              Promise.resolve(mockQuotations) // MOCK
+            ]);
             setInvoices(fetchedInvoices);
+            setQuotations(fetchedQuotations);
         } catch (error) {
-            console.error("Failed to fetch invoices:", error);
-            toast({ variant: 'destructive', title: 'Error', description: 'Failed to load invoices.' });
+            console.error("Failed to fetch sales data:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to load sales data.' });
         } finally {
             setLoading(false);
         }
     }
     if (appUser?.tenantId) {
-        fetchInvoices();
+        fetchData();
     }
   }, [appUser, toast]);
 
@@ -172,7 +178,7 @@ function SellingPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuItem onSelect={() => router.push('/invoices/new')}>New Invoice</DropdownMenuItem>
-              <DropdownMenuItem disabled>New Quotation</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push('/quotations')}>New Quotation</DropdownMenuItem>
               <DropdownMenuItem disabled>New Proposal</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -221,7 +227,7 @@ function SellingPage() {
       <div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           <QuickAccessCard title="Overdue Invoices" onClick={() => setView('invoices')} icon={<Siren className="w-5 h-5 text-red-500" />} badge={`${invoices.filter(i => i.status === 'overdue').length} invoices need attention`} />
-          <QuickAccessCard title="Quotations" onClick={() => {}} icon={<Target className="w-5 h-5 text-muted-foreground" />} badge={`${quotations.filter(q=>q.status==='sent').length} quotes awaiting response`} />
+          <QuickAccessCard title="Quotations" href="/quotations" icon={<Target className="w-5 h-5 text-muted-foreground" />} badge={`${quotations.filter(q=>q.status==='sent').length} quotes awaiting response`} />
           <QuickAccessCard title="Recently Viewed" onClick={() => {}} icon={<BarChart className="w-5 h-5 text-muted-foreground" />} badge="Invoice INV-001" />
         </div>
       </div>

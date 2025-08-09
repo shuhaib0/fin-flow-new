@@ -5,7 +5,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, useSidebar } from '@/components/ui/sidebar';
-import { Bot, Home, Users, FileText, Receipt, LogOut, Settings, BarChart, Briefcase, ChevronDown } from 'lucide-react';
+import { Bot, Home, Users, FileText, Receipt, LogOut, Settings, BarChart, Briefcase, ChevronDown, Target } from 'lucide-react';
 import { auth } from '@/lib/firebase/config';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
@@ -63,7 +63,15 @@ export function SidebarNav() {
         { href: '/bills', label: 'Bills', icon: <Receipt /> },
       ] 
     },
-    { href: '/invoices', label: 'Sales', icon: <FileText /> },
+    { 
+      href: '/invoices', 
+      label: 'Sales', 
+      icon: <FileText />,
+      children: [
+        { href: '/invoices', label: 'Invoices', icon: <FileText /> },
+        { href: '/quotations', label: 'Quotations', icon: <Target /> },
+      ]
+    },
     { href: '/clients', label: 'Clients', icon: <Users /> },
     { href: '/reports', label: 'Reports', icon: <BarChart /> },
     { href: '/ai-assistant', label: 'AI Assistant', icon: <Bot /> },
@@ -76,6 +84,12 @@ export function SidebarNav() {
     }
     return false;
   }
+  
+  const getTopLevelHref = (item: MenuItem) => {
+    // For parent items, link to the first child's href or its own if no children
+    return item.children ? item.children[0].href : item.href;
+  }
+
 
   return (
     <>
@@ -85,26 +99,21 @@ export function SidebarNav() {
       <SidebarMenu className="flex-1">
         {menuItems.map((item) => (
           item.children ? (
-             <Collapsible key={item.href} asChild>
+             <Collapsible key={item.label} asChild defaultOpen={isSubItemActive(item) || pathname.startsWith(item.href)}>
                 <SidebarMenuItem>
                     <div className="relative">
-                        <SidebarMenuButton
-                            asChild
-                            isActive={pathname === item.href || pathname.startsWith(item.href + '/') || isSubItemActive(item)}
-                            tooltip={item.label}
-                            className="w-full justify-between pr-8"
-                        >
-                            <Link href={item.href}>
-                                <div className="flex items-center gap-2">
-                                {item.icon}
-                                <span>{item.label}</span>
-                                </div>
-                            </Link>
-                        </SidebarMenuButton>
                         <CollapsibleTrigger asChild>
-                             <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 group-data-[collapsible=icon]:hidden">
-                                <ChevronDown className="h-4 w-4" />
-                            </Button>
+                            <SidebarMenuButton
+                                isActive={isSubItemActive(item)}
+                                tooltip={item.label}
+                                className="w-full justify-between pr-2"
+                            >
+                                <div className="flex items-center gap-2">
+                                    {item.icon}
+                                    <span>{item.label}</span>
+                                </div>
+                                <ChevronDown className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:-rotate-180" />
+                            </SidebarMenuButton>
                         </CollapsibleTrigger>
                     </div>
                     <CollapsibleContent>

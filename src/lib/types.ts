@@ -117,7 +117,7 @@ export interface BillPayment {
     journalEntryId: string;
 }
 
-export type QuotationStatus = 'draft' | 'sent' | 'accepted' | 'rejected';
+export type QuotationStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired';
 
 export interface Quotation {
   id: string;
