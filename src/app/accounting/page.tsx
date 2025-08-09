@@ -62,7 +62,7 @@ function AccountingOverviewPage() {
     const taxDue = { amount: 1250, dueDate: 'Sep 15' };
 
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
@@ -74,7 +74,7 @@ function AccountingOverviewPage() {
                 <TransactionActions accounts={accounts} onAddTransaction={() => {}} />
             </div>
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
                 <SummaryCard
                     title="Cash Available"
                     value={`$${cashAvailable.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
