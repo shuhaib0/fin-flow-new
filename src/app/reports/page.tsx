@@ -6,8 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { ProfitLossChart } from '@/components/transactions/profit-loss-chart';
 import { BarChart } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { proposals } from "@/lib/data";
+import { clients, invoices, proposals, quotations } from "@/lib/data";
 import { ProposalAnalytics } from "@/components/analytics/proposal-analytics";
+import { SalesAnalyticsDashboard } from "@/components/analytics/sales-analytics-dashboard";
+import { ClientAnalytics } from "@/components/analytics/client-analytics";
 
 function ReportsPage() {
 
@@ -21,12 +23,18 @@ function ReportsPage() {
       <Tabs defaultValue="proposals">
         <TabsList>
           <TabsTrigger value="proposals">Proposals</TabsTrigger>
+          <TabsTrigger value="sales">Sales</TabsTrigger>
+          <TabsTrigger value="clients">Clients</TabsTrigger>
           <TabsTrigger value="pnl">Profit & Loss</TabsTrigger>
-          <TabsTrigger value="sales" disabled>Sales</TabsTrigger>
-          <TabsTrigger value="clients" disabled>Clients</TabsTrigger>
         </TabsList>
         <TabsContent value="proposals" className="mt-4">
            <ProposalAnalytics proposals={proposals} />
+        </TabsContent>
+         <TabsContent value="sales" className="mt-4">
+            <SalesAnalyticsDashboard invoices={invoices} quotations={quotations} />
+        </TabsContent>
+         <TabsContent value="clients" className="mt-4">
+            <ClientAnalytics clients={clients} invoices={invoices} />
         </TabsContent>
         <TabsContent value="pnl" className="mt-4">
           <Card>

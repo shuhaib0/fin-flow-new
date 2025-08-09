@@ -10,6 +10,7 @@
 
 
 
+
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -296,4 +297,12 @@ export interface ProposalReportData {
     totalValueWon: number;
     totalValueLost: number;
     pipelineByStatus: { name: string; value: number }[];
+}
+
+export interface ClientReportData {
+    totalClients: number;
+    newClientsLast30Days: number;
+    averageRevenuePerClient: number;
+    totalOpenBalance: number;
+    topClientsByRevenue: Client[];
 }
