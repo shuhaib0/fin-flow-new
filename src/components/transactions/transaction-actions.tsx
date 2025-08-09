@@ -20,13 +20,14 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, ChevronDown, PlusCircle } from 'lucide-react';
+import { CalendarIcon, PlusCircle, ChevronDown } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -89,13 +90,17 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button>
-            New Entry <ChevronDown className="ml-2 h-4 w-4" />
+            <PlusCircle className="mr-2 h-4 w-4" />
+            New Transaction
+            <ChevronDown className="ml-2 h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuItem onSelect={() => alert('Add Income clicked')}>Add Income</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setIsExpenseOpen(true)}>Add Expense</DropdownMenuItem>
            <DropdownMenuItem onSelect={() => alert('Record Payment clicked')}>Record Payment</DropdownMenuItem>
+           <DropdownMenuSeparator />
+           <DropdownMenuItem onSelect={() => alert('Upload clicked')}>Upload Bill/Receipt</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
