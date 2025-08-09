@@ -4,17 +4,23 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { MoreVertical, Filter, ArrowUpRight, FileText, BarChart, FileSignature, PlusCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { InvoiceList } from '@/components/invoices/invoice-list';
 import { QuotationList } from '@/components/quotations/quotation-list';
 import { QuotationActions } from '@/components/quotations/quotation-actions';
 import { ProposalList } from '@/components/proposals/proposal-list';
 import { ProposalActions } from '@/components/proposals/proposal-actions';
-import { invoices, quotations, proposals, clients } from '@/lib/data';
+import { quotations, proposals, clients } from '@/lib/data';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
 import { SalesAnalyticsDashboard } from '@/components/analytics/sales-analytics-dashboard';
 import Link from 'next/link';
 import withAuth from "@/components/auth/withAuth";
+import * as invoiceService from '@/lib/services/invoiceService';
+import type { Invoice } from '@/lib/types';
+import { useAuth } from '@/context/AuthContext';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+
 
 interface QuickAccessCardProps {
   title: string;
@@ -43,6 +49,29 @@ function QuickAccessCard({ title, badge, onClick, icon }: QuickAccessCardProps) 
 
 function SellingPage() {
   const [view, setView] = useState('dashboard'); // 'dashboard', 'invoices', 'quotations', 'analytics', 'proposals'
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { appUser } = useAuth();
+  const { toast } = useToast();
+  
+  useEffect(() => {
+    async function fetchInvoices() {
+        if (!appUser?.tenantId) return;
+        try {
+            setLoading(true);
+            const fetchedInvoices = await invoiceService.getAllInvoices(appUser.tenantId);
+            setInvoices(fetchedInvoices);
+        } catch (error) {
+            console.error("Failed to fetch invoices:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to load invoices.' });
+        } finally {
+            setLoading(false);
+        }
+    }
+    if (appUser?.tenantId) {
+        fetchInvoices();
+    }
+  }, [appUser, toast]);
 
   const handleAddQuotation = (newQuotationData: any) => {
     // TODO: Implement mock data add
@@ -55,8 +84,63 @@ function SellingPage() {
   };
 
   const handleBackToDashboard = () => setView('dashboard');
+  
+  const handleDeleteInvoice = async (invoiceId: string) => {
+    if (!appUser?.tenantId) return;
+    try {
+        await invoiceService.deleteInvoice(invoiceId, appUser.tenantId);
+        setInvoices(prev => prev.filter(inv => inv.id !== invoiceId));
+        toast({ title: 'Invoice Deleted', description: 'The invoice has been successfully deleted.' });
+    } catch(error) {
+        console.error("Failed to delete invoice:", error);
+        toast({ variant: 'destructive', title: 'Error', description: 'Failed to delete invoice.' });
+    }
+  };
 
-  if (view === 'invoices') {
+  const renderContent = () => {
+     if (loading) {
+        return (
+            <div className="space-y-2">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+            </div>
+        );
+     }
+      
+      switch (view) {
+          case 'invoices':
+            return (
+              <InvoiceList invoices={invoices} onDeleteInvoice={handleDeleteInvoice} />
+            );
+          case 'quotations':
+            return <QuotationList quotations={quotations} clients={clients} />;
+          case 'proposals':
+            return <ProposalList proposals={proposals} clients={clients} />;
+          case 'analytics':
+            return <SalesAnalyticsDashboard invoices={invoices} quotations={quotations} />;
+          default:
+            return null;
+      }
+  }
+  
+  const getHeader = () => {
+      switch(view) {
+          case 'invoices':
+            return { title: 'Invoices', action: <Button asChild><Link href="/invoices/new"><PlusCircle className="mr-2 h-4 w-4" />Create Invoice</Link></Button> };
+          case 'quotations':
+            return { title: 'Quotations', action: <QuotationActions clients={clients} onAddQuotation={handleAddQuotation} /> };
+          case 'proposals':
+            return { title: 'Proposals', action: <ProposalActions clients={clients} onAddProposal={handleAddProposal} /> };
+          case 'analytics':
+            return { title: 'Sales Analytics' };
+          default:
+            return null;
+      }
+  };
+
+  if (view !== 'dashboard') {
+    const header = getHeader();
     return (
       <div className="flex flex-col gap-8">
         <div className="flex items-center justify-between">
@@ -64,69 +148,13 @@ function SellingPage() {
             <Button variant="ghost" onClick={handleBackToDashboard}>
                 &larr; Back to Selling
             </Button>
-            <h1 className="text-3xl font-bold tracking-tight mt-2">Invoices</h1>
+            <h1 className="text-3xl font-bold tracking-tight mt-2">{header?.title}</h1>
           </div>
-          <Button asChild>
-            <Link href="/invoices/new">
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Create Invoice
-            </Link>
-          </Button>
+          {header?.action}
         </div>
-        <InvoiceList invoices={invoices} />
+        {renderContent()}
       </div>
     );
-  }
-
-  if (view === 'quotations') {
-     return (
-      <div className="flex flex-col gap-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <Button variant="ghost" onClick={handleBackToDashboard}>
-                &larr; Back to Selling
-            </Button>
-            <h1 className="text-3xl font-bold tracking-tight mt-2">Quotations</h1>
-          </div>
-          <QuotationActions clients={clients} onAddQuotation={handleAddQuotation} />
-        </div>
-        <QuotationList quotations={quotations} clients={clients} />
-      </div>
-    );
-  }
-  
-  if (view === 'proposals') {
-     return (
-      <div className="flex flex-col gap-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <Button variant="ghost" onClick={handleBackToDashboard}>
-                &larr; Back to Selling
-            </Button>
-            <h1 className="text-3xl font-bold tracking-tight mt-2">Proposals</h1>
-          </div>
-          <ProposalActions clients={clients} onAddProposal={handleAddProposal} />
-        </div>
-        <ProposalList proposals={proposals} clients={clients} />
-      </div>
-    );
-  }
-
-
-  if (view === 'analytics') {
-     return (
-        <div className="flex flex-col gap-8">
-            <div className="flex items-center justify-between">
-                <div>
-                    <Button variant="ghost" onClick={handleBackToDashboard}>
-                        &larr; Back to Selling
-                    </Button>
-                    <h1 className="text-3xl font-bold tracking-tight mt-2">Sales Analytics</h1>
-                </div>
-            </div>
-            <SalesAnalyticsDashboard invoices={invoices} quotations={quotations} />
-        </div>
-     );
   }
 
   return (

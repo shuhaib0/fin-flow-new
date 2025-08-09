@@ -16,13 +16,14 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Invoice, InvoiceStatus } from '@/lib/types';
 import { format } from 'date-fns';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Download, Edit, MoreHorizontal, Trash2 } from 'lucide-react';
 import { cn, handleDownload } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { generateInvoicePdf } from '@/lib/pdf-generator';
 import { useCompany } from '@/context/CompanyContext';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../ui/alert-dialog';
 
 
 const statusStyles: Record<InvoiceStatus, string> = {
@@ -36,12 +37,16 @@ const statusStyles: Record<InvoiceStatus, string> = {
 
 interface InvoiceListProps {
     invoices: Invoice[];
+    onDeleteInvoice: (invoiceId: string) => void;
 }
 
-export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
+export function InvoiceList({ invoices: initialInvoices, onDeleteInvoice }: InvoiceListProps) {
   const [invoices, setInvoices] = React.useState<Invoice[]>(initialInvoices);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<InvoiceStatus | 'all'>('all');
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [invoiceToDelete, setInvoiceToDelete] = React.useState<Invoice | null>(null);
+
   const { toast } = useToast();
   const router = useRouter();
   const { companyProfile } = useCompany();
@@ -74,16 +79,21 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
     }
   };
   
-  const handleDelete = (invoiceId: string) => {
-    // In a real app, this should also void the journal entry.
-    setInvoices(prevInvoices => prevInvoices.filter(inv => inv.id !== invoiceId));
-    toast({
-      title: 'Invoice Deleted',
-      description: `The invoice has been successfully deleted.`,
-    });
+  const handleDeleteClick = (invoice: Invoice) => {
+    setInvoiceToDelete(invoice);
+    setIsDeleteDialogOpen(true);
+  };
+  
+  const confirmDelete = () => {
+    if (invoiceToDelete) {
+        onDeleteInvoice(invoiceToDelete.id);
+        setIsDeleteDialogOpen(false);
+        setInvoiceToDelete(null);
+    }
   };
 
   return (
+    <>
     <div className="space-y-4">
       <div className="flex gap-2">
         <Input
@@ -155,7 +165,8 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
                            <Download className="mr-2 h-4 w-4" />
                           <span>Download PDF</span>
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDelete(invoice.id)} className="text-red-600">
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => handleDeleteClick(invoice)} className="text-red-600 focus:text-red-600 focus:bg-red-50">
                            <Trash2 className="mr-2 h-4 w-4" />
                            <span>Delete</span>
                         </DropdownMenuItem>
@@ -175,5 +186,23 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
         </Table>
       </div>
     </div>
+    <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the invoice
+                and all associated data.
+            </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setInvoiceToDelete(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
+                Delete
+            </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
