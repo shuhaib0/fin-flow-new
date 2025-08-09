@@ -1,25 +1,63 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ClientList } from "@/components/clients/client-list";
 import { ClientActions } from "@/components/clients/client-actions";
-import { clients as initialClients } from '@/lib/data';
 import type { Client } from '@/lib/types';
 import withAuth from "@/components/auth/withAuth";
+import * as clientService from '@/lib/services/clientService';
+import { useAuth } from '@/context/AuthContext';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
 
 function ClientsPage() {
-  const [clients, setClients] = useState<Client[]>(initialClients);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { appUser } = useAuth();
+  const { toast } = useToast();
 
-  const handleAddClient = (newClientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity'>) => {
-    const newClient: Client = {
-      ...newClientData,
-      id: (clients.length + 1).toString(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      lastActivity: new Date().toISOString(),
-    };
-    setClients(prevClients => [...prevClients, newClient]);
+  useEffect(() => {
+    async function fetchClients() {
+        if (!appUser?.tenantId) return;
+        try {
+            setLoading(true);
+            const fetchedClients = await clientService.getAllClients(appUser.tenantId);
+            setClients(fetchedClients);
+        } catch (error) {
+            console.error("Failed to fetch clients:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to load clients.' });
+        } finally {
+            setLoading(false);
+        }
+    }
+    if (appUser?.tenantId) {
+        fetchClients();
+    }
+  }, [appUser, toast]);
+
+
+  const handleAddClient = async (newClientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity' | 'tenantId'>) => {
+    if (!appUser?.tenantId) return;
+    try {
+        const newClient = await clientService.addClient(newClientData, appUser.tenantId);
+        setClients(prevClients => [...prevClients, newClient]);
+    } catch(error) {
+        console.error("Failed to add client:", error);
+        toast({ variant: 'destructive', title: 'Error', description: 'Failed to add new client.' });
+    }
+  };
+  
+  const handleDeleteClient = async (clientId: string) => {
+    if (!appUser?.tenantId) return;
+     try {
+        await clientService.deleteClient(clientId, appUser.tenantId);
+        setClients(prevClients => prevClients.filter(c => c.id !== clientId));
+        toast({ title: 'Client Deleted', description: 'The client has been successfully deleted.' });
+    } catch(error) {
+        console.error("Failed to delete client:", error);
+        toast({ variant: 'destructive', title: 'Error', description: 'Failed to delete client.' });
+    }
   };
 
   return (
@@ -31,7 +69,15 @@ function ClientsPage() {
         </div>
         <ClientActions onAddClient={handleAddClient} />
       </div>
-      <ClientList clients={clients} />
+      {loading ? (
+        <div className="space-y-2">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+        </div>
+      ) : (
+        <ClientList clients={clients} onDeleteClient={handleDeleteClient} />
+      )}
     </div>
   );
 }

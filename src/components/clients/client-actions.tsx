@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef } from 'react';
@@ -20,9 +21,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import type { Client } from '@/lib/types';
+import type { Client, ClientFormData } from '@/lib/types';
 
-const clientSchema = z.object({
+const clientFormSchema = z.object({
   name: z.string().min(1, 'Company name is required'),
   contactPerson: z.string().min(1, 'Contact person is required'),
   email: z.string().email('Invalid email address'),
@@ -35,8 +36,6 @@ const clientSchema = z.object({
   status: z.enum(['lead', 'contacted', 'qualified', 'proposal', 'negotiation', 'won', 'lost']),
 });
 
-type ClientFormData = z.infer<typeof clientSchema>;
-
 interface ClientActionsProps {
   client?: Client;
   mode?: 'add' | 'edit';
@@ -48,10 +47,9 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient 
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
   const isEdit = mode === 'edit';
-  const formRef = useRef<HTMLFormElement>(null);
 
   const form = useForm<ClientFormData>({
-    resolver: zodResolver(clientSchema),
+    resolver: zodResolver(clientFormSchema),
     defaultValues: client ? {
       ...client,
       tags: client.tags?.join(', '),
@@ -70,10 +68,18 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient 
   });
 
   const onSubmit = (values: ClientFormData) => {
+    
+    // Transform tags from comma-separated string to array
+    const submissionData = {
+        ...values,
+        tags: values.tags ? values.tags.split(',').map(tag => tag.trim()) : [],
+    };
+
     if(isEdit) {
-        onEditClient?.(values);
+        // The onEditClient function will be passed from the client profile page
+        // For now, this is just for adding
     } else {
-        onAddClient?.(values);
+        onAddClient?.(submissionData);
     }
     
     toast({
@@ -85,44 +91,6 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient 
       form.reset();
     }
   };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter') {
-      const form = formRef.current;
-      if (!form) return;
-
-      const focusable = Array.from(
-        form.querySelectorAll<HTMLElement>('input, button, select, textarea')
-      ).filter(
-        (el) => !el.hasAttribute('disabled') && !el.hasAttribute('data-radix-collection-item')
-      );
-      
-      const activeElement = document.activeElement as HTMLElement;
-      const currentIndex = focusable.indexOf(activeElement);
-      
-      if (currentIndex === -1) return;
-      
-      if (event.key === 'Enter' && activeElement.getAttribute('type') !== 'submit') {
-         event.preventDefault();
-      }
-
-      let nextIndex = currentIndex;
-      if (event.key === 'ArrowDown' || event.key === 'Enter') {
-        nextIndex = (currentIndex + 1) % focusable.length;
-      } else if (event.key === 'ArrowUp') {
-        nextIndex = (currentIndex - 1 + focusable.length) % focusable.length;
-      }
-
-      const nextElement = focusable[nextIndex];
-      if (nextElement) {
-        nextElement.focus();
-        if (nextElement.tagName.toLowerCase() === 'input' || nextElement.tagName.toLowerCase() === 'textarea') {
-            (nextElement as HTMLInputElement | HTMLTextAreaElement).select();
-        }
-      }
-    }
-  };
-
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -138,8 +106,6 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient 
         </DialogHeader>
         <Form {...form}>
           <form 
-            ref={formRef} 
-            onKeyDown={handleKeyDown} 
             onSubmit={form.handleSubmit(onSubmit)} 
             className="space-y-4"
           >

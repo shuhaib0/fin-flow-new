@@ -17,9 +17,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { Client, ClientStatus } from '@/lib/types';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { Button } from '../ui/button';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../ui/alert-dialog';
+
 
 const statusStyles: Record<ClientStatus, string> = {
   lead: 'bg-gray-200 text-gray-800 border-gray-300',
@@ -43,11 +45,14 @@ const statusDisplay: Record<ClientStatus, string> = {
 
 interface ClientListProps {
   clients: Client[];
+  onDeleteClient: (clientId: string) => void;
 }
 
-export function ClientList({ clients }: ClientListProps) {
+export function ClientList({ clients, onDeleteClient }: ClientListProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<ClientStatus | 'all'>('all');
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [clientToDelete, setClientToDelete] = React.useState<Client | null>(null);
 
   const filteredClients = clients.filter((client) => {
     const searchMatch =
@@ -58,7 +63,22 @@ export function ClientList({ clients }: ClientListProps) {
     return searchMatch && statusMatch;
   });
 
+  const handleDeleteClick = (client: Client) => {
+    setClientToDelete(client);
+    setIsDeleteDialogOpen(true);
+  };
+  
+  const confirmDelete = () => {
+    if (clientToDelete) {
+        onDeleteClient(clientToDelete.id);
+        setIsDeleteDialogOpen(false);
+        setClientToDelete(null);
+    }
+  };
+
+
   return (
+    <>
     <div className="space-y-4">
       <div className="flex gap-2">
         <Input
@@ -104,7 +124,7 @@ export function ClientList({ clients }: ClientListProps) {
                   <TableCell>{client.lastActivity ? format(new Date(client.lastActivity), 'PPP') : 'N/A'}</TableCell>
                   <TableCell>${(client.totalRevenue || 0).toLocaleString()}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={cn(statusStyles[client.status])}>
+                    <Badge variant="outline" className={cn('border-0', statusStyles[client.status])}>
                       {statusDisplay[client.status]}
                     </Badge>
                   </TableCell>
@@ -118,11 +138,14 @@ export function ClientList({ clients }: ClientListProps) {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                          <Link href={`/clients/${client.id}`}>View Client</Link>
+                          <Link href={`/clients/${client.id}`}>View/Edit Client</Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
                         <DropdownMenuItem>Add Note</DropdownMenuItem>
-                        <DropdownMenuItem className="text-red-600">Delete</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => handleDeleteClick(client)} className="text-red-600 focus:text-red-600 focus:bg-red-50">
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete Client
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -139,5 +162,23 @@ export function ClientList({ clients }: ClientListProps) {
         </Table>
       </div>
     </div>
+    <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the client
+                and all associated data.
+            </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setClientToDelete(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
+                Delete
+            </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

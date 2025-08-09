@@ -198,6 +198,19 @@ export interface AppUser {
     role: 'admin' | 'member' | 'accountant' | 'approver' | 'viewer';
 }
 
+export interface ClientFormData {
+  name: string;
+  contactPerson: string;
+  email: string;
+  phone: string;
+  address?: string;
+  website?: string;
+  source?: string;
+  tags?: string;
+  notes?: string;
+  status: ClientStatus;
+}
+
 export interface InvoiceFormData {
   clientId: string;
   status: InvoiceStatus;
