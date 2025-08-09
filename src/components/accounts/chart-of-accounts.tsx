@@ -15,7 +15,7 @@ import type { Account, AccountType } from '@/lib/types';
 import { Badge } from '../ui/badge';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
-import { Edit2 } from 'lucide-react';
+import { Edit2, ChevronDown } from 'lucide-react';
 
 interface ChartOfAccountsProps {
   accounts: Account[];
@@ -31,11 +31,11 @@ const accountTypeDisplay: Record<AccountType, string> = {
 };
 
 const typeColors: Record<AccountType, string> = {
-    asset: 'bg-blue-100 text-blue-800',
-    liability: 'bg-orange-100 text-orange-800',
-    equity: 'bg-purple-100 text-purple-800',
-    income: 'bg-green-100 text-green-800',
-    expense: 'bg-red-100 text-red-800',
+    asset: 'bg-blue-100 text-blue-800 border-transparent',
+    liability: 'bg-orange-100 text-orange-800 border-transparent',
+    equity: 'bg-purple-100 text-purple-800 border-transparent',
+    income: 'bg-green-100 text-green-800 border-transparent',
+    expense: 'bg-red-100 text-red-800 border-transparent',
 }
 
 export function ChartOfAccounts({ accounts }: ChartOfAccountsProps) {
@@ -64,42 +64,36 @@ export function ChartOfAccounts({ accounts }: ChartOfAccountsProps) {
 
             return (
                 <AccordionItem key={type} value={type}>
-                    <AccordionTrigger className="text-lg font-medium hover:no-underline capitalize">
-                        {accountTypeDisplay[type]}
+                    <AccordionTrigger className="text-lg font-medium hover:no-underline capitalize group">
+                        <div className="flex items-center justify-between w-full">
+                           <span>{accountTypeDisplay[type]}</span>
+                           <ChevronDown className="h-5 w-5 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                        </div>
                     </AccordionTrigger>
                     <AccordionContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="w-[100px]">Number</TableHead>
-                                    <TableHead>Account Name</TableHead>
-                                    <TableHead>Sub-Type</TableHead>
-                                    <TableHead className="text-right">Balance</TableHead>
-                                    <TableHead className="w-[50px]"><span className="sr-only">Actions</span></TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {group.map(account => (
-                                    <TableRow key={account.id}>
-                                        <TableCell className="font-mono text-muted-foreground">{account.accountNumber}</TableCell>
-                                        <TableCell className="font-medium">{account.name}</TableCell>
-                                        <TableCell>
-                                            <Badge variant="outline" className={cn('capitalize border-0 font-medium', typeColors[type])}>
-                                                {account.subtype}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right font-mono">
-                                            ${account.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                <Edit2 className="h-4 w-4" />
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                        <div className="space-y-2">
+                        {group.map(account => (
+                            <div key={account.id} className="flex items-center justify-between p-3 rounded-md border bg-card hover:bg-muted/50">
+                                <div className="flex items-center gap-4">
+                                    <span className="font-mono text-sm text-muted-foreground">{account.accountNumber}</span>
+                                    <div>
+                                        <p className="font-medium">{account.name}</p>
+                                        <Badge variant="outline" className={cn('capitalize border-0 font-normal text-xs', typeColors[type])}>
+                                            {account.subtype}
+                                        </Badge>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-4">
+                                    <span className="font-mono text-sm text-right min-w-[120px]">
+                                        ${account.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    </span>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                        <Edit2 className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            </div>
+                        ))}
+                        </div>
                     </AccordionContent>
                 </AccordionItem>
             );
