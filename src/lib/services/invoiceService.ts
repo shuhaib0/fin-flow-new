@@ -40,7 +40,7 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
     }
 
     const journalEntry = await journalService.addJournalEntry({
-        description: `Invoice for ${client.name}`,
+        description: `Invoice for ${client.companyName}`,
         lines: [
             { accountId: arAccount.id, debit: totalAmount, credit: 0, memo: `A/R for new invoice` },
             { accountId: incomeAccount.id, debit: 0, credit: totalAmount, memo: `Income from new invoice` }
@@ -54,7 +54,7 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
       tenantId,
       invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
       clientId: client.id,
-      client: { id: client.id, name: client.name, email: client.email, address: client.address },
+      client: { id: client.id, name: client.companyName, email: client.contacts[0].email, address: client.address },
       ...invoiceData,
       issueDate: invoiceData.issueDate.toISOString(),
       dueDate: invoiceData.dueDate.toISOString(),

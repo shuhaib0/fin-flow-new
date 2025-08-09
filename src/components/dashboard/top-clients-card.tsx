@@ -21,12 +21,12 @@ export function TopClientsCard({ clients }: TopClientsCardProps) {
             clients.map((client) => (
             <div key={client.id} className="flex items-center gap-4">
                 <Avatar className="hidden h-9 w-9 sm:flex">
-                <AvatarImage src={`https://placehold.co/40x40.png?text=${client.name.charAt(0)}`} alt="Avatar" data-ai-hint="person" />
-                <AvatarFallback>{client.name.charAt(0)}</AvatarFallback>
+                <AvatarImage src={`https://placehold.co/40x40.png?text=${client.companyName?.charAt(0)}`} alt="Avatar" data-ai-hint="person" />
+                <AvatarFallback>{client.companyName?.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div className="grid gap-1">
-                <p className="text-sm font-medium leading-none">{client.name}</p>
-                <p className="text-sm text-muted-foreground">{client.email}</p>
+                <p className="text-sm font-medium leading-none">{client.companyName}</p>
+                <p className="text-sm text-muted-foreground">{client.contacts[0]?.email}</p>
                 </div>
                 <div className="ml-auto font-medium">+${(client.totalRevenue || 0).toLocaleString()}</div>
             </div>

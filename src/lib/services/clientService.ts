@@ -25,6 +25,7 @@ export async function addClient(clientData: Omit<Client, 'id' | 'createdAt' | 'u
         updatedAt: new Date().toISOString(),
         lastActivity: new Date().toISOString(),
         totalRevenue: 0,
+        balance: 0,
     };
     clients.push(newClient);
     return Promise.resolve(newClient);
