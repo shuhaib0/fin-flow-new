@@ -26,6 +26,9 @@ export async function getAllJournalEntries(tenantId: string): Promise<JournalEnt
 
 // The core of the double-entry system.
 export async function addJournalEntry(entryData: Omit<JournalEntry, 'id' | 'date' | 'tenantId'>, tenantId: string): Promise<JournalEntry> {
+  if (!db) {
+      throw new Error("Firebase is not initialized");
+  }
   const totalDebits = entryData.lines.reduce((sum, line) => sum + line.debit, 0);
   const totalCredits = entryData.lines.reduce((sum, line) => sum + line.credit, 0);
 
