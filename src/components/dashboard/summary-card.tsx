@@ -8,22 +8,30 @@ interface SummaryCardProps {
   value: string;
   change: string;
   icon: ReactNode;
-  href: string;
+  href?: string;
 }
 
 export function SummaryCard({ title, value, change, icon, href }: SummaryCardProps) {
-  return (
-    <Link href={href} className="block hover:shadow-lg transition-shadow rounded-lg">
-        <Card className="h-full">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{title}</CardTitle>
-            {icon}
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{value}</div>
-            <p className="text-xs text-muted-foreground">{change}</p>
-          </CardContent>
-        </Card>
-    </Link>
+  const cardContent = (
+    <Card className="h-full">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        {icon}
+      </CardHeader>
+      <CardContent>
+        <div className="text-2xl font-bold">{value}</div>
+        <p className="text-xs text-muted-foreground">{change}</p>
+      </CardContent>
+    </Card>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className="block hover:shadow-lg transition-shadow rounded-lg">
+        {cardContent}
+      </Link>
+    );
+  }
+
+  return <div className="rounded-lg">{cardContent}</div>;
 }

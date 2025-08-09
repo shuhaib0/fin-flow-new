@@ -61,18 +61,21 @@ function AccountingPage() {
                 value={`$${calculateTotal('asset').toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
                 icon={<Landmark className="size-5 text-muted-foreground" />}
                 change="Sum of all asset accounts"
+                href="/transactions"
             />
              <SummaryCard
                 title="Total Liabilities"
                 value={`$${calculateTotal('liability').toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
                 icon={<DollarSign className="size-5 text-muted-foreground" />}
                 change="Sum of all liability accounts"
+                href="/transactions"
             />
              <SummaryCard
                 title="Total Equity"
                 value={`$${calculateTotal('equity').toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
                 icon={<Shield className="size-5 text-muted-foreground" />}
                 change="Sum of all equity accounts"
+                href="/transactions"
             />
         </div>
 
