@@ -2,7 +2,7 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DollarSign, User, CreditCard, Activity, Wallet, CircleDollarSign, AlertTriangle, Gauge, Bot } from "lucide-react";
+import { Wallet, CircleDollarSign, AlertTriangle, Gauge, Bot } from "lucide-react";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import withAuth from "@/components/auth/withAuth";
@@ -10,7 +10,6 @@ import { accounts as mockAccounts, journalEntries as mockJournalEntries, invoice
 import type { Account, JournalEntry } from '@/lib/types';
 import { subMonths, isAfter } from 'date-fns';
 import { JournalList } from "@/components/transactions/journal-list";
-import { TransactionActions } from "@/components/transactions/transaction-actions";
 
 function DashboardPage() {
   // Logic moved from transactions/page.tsx
@@ -42,13 +41,6 @@ function DashboardPage() {
   const runway = cashAvailable > 0 && monthlyBurn > 0 ? (cashAvailable / monthlyBurn) : 0;
   const pendingInvoicesCount = mockInvoices.filter(inv => inv.status === 'sent' || inv.status === 'overdue').length;
 
-  const handleAddTransaction = (data: any) => {
-    // This is a placeholder for the actual add transaction logic
-    console.log('Adding new transaction:', data);
-    // In a real app, this would create a balanced journal entry
-    // and update account balances.
-  };
-
   return (
     <div className="flex flex-col gap-8">
       <div className="flex items-center justify-between">
@@ -56,7 +48,6 @@ function DashboardPage() {
             <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
             <p className="text-muted-foreground">Here's a snapshot of your business finances.</p>
         </div>
-        <TransactionActions accounts={accounts} onAddTransaction={handleAddTransaction} />
       </div>
       
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
