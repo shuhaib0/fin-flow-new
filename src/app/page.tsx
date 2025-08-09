@@ -8,6 +8,7 @@ import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import { TopClientsCard } from "@/components/dashboard/top-clients-card";
 import { clients, invoices } from '@/lib/data';
 import withAuth from "@/components/auth/withAuth";
+import Link from "next/link";
 
 function DashboardPage() {
   const totalRevenue = invoices.reduce((sum, inv) => sum + inv.totalAmount, 0);
@@ -27,24 +28,28 @@ function DashboardPage() {
           value={`$${totalRevenue.toLocaleString()}`}
           change="+20.1% from last month"
           icon={<DollarSign className="size-5 text-muted-foreground" />}
+          href="/reports"
         />
         <SummaryCard
           title="Active Clients"
           value={`+${activeClients}`}
           change="All time"
           icon={<User className="size-5 text-muted-foreground" />}
+          href="/clients"
         />
         <SummaryCard
           title="Pending Invoices"
           value={`${pendingInvoices}`}
           change="Awaiting payment"
           icon={<CreditCard className="size-5 text-muted-foreground" />}
+          href="/invoices"
         />
         <SummaryCard
           title="Profit"
           value="$12,234.56"
           change="vs. last month"
           icon={<Activity className="size-5 text-muted-foreground" />}
+          href="/reports"
         />
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
