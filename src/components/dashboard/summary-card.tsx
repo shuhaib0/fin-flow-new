@@ -9,9 +9,10 @@ interface SummaryCardProps {
   change: string;
   icon: ReactNode;
   href?: string;
+  onClick?: () => void;
 }
 
-export function SummaryCard({ title, value, change, icon, href }: SummaryCardProps) {
+export function SummaryCard({ title, value, change, icon, href, onClick }: SummaryCardProps) {
   const cardContent = (
     <Card className="h-full">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -31,6 +32,14 @@ export function SummaryCard({ title, value, change, icon, href }: SummaryCardPro
         {cardContent}
       </Link>
     );
+  }
+
+  if (onClick) {
+      return (
+        <button onClick={onClick} className="block w-full text-left hover:shadow-lg transition-shadow rounded-lg h-full">
+            {cardContent}
+        </button>
+      )
   }
 
   return <div className="rounded-lg h-full">{cardContent}</div>;

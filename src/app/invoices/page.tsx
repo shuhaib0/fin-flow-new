@@ -3,11 +3,8 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MoreVertical, Filter, ArrowUpRight, FileText, BarChart, FileSignature, PlusCircle } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { InvoiceList } from '@/components/invoices/invoice-list';
-import { RevenueChart } from '@/components/dashboard/revenue-chart';
-import { SalesAnalyticsDashboard } from '@/components/analytics/sales-analytics-dashboard';
 import Link from 'next/link';
 import withAuth from "@/components/auth/withAuth";
 import * as invoiceService from '@/lib/services/invoiceService';
@@ -15,36 +12,46 @@ import type { Invoice, Quotation } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { quotations } from '@/lib/data';
-
+import { quotations, invoices as mockInvoices } from '@/lib/data';
+import { ArrowUpRight, BarChart, ChevronDown, CircleDollarSign, FileSignature, FileText, PlusCircle, Scale, Siren, Target } from 'lucide-react';
+import { SummaryCard } from '@/components/dashboard/summary-card';
+import { isThisMonth, isPast, parseISO } from 'date-fns';
+import { ProfitLossChart } from '@/components/transactions/profit-loss-chart';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 interface QuickAccessCardProps {
   title: string;
   badge?: string;
   onClick?: () => void;
   icon: React.ReactNode;
+  href?: string;
 }
 
-function QuickAccessCard({ title, badge, onClick, icon }: QuickAccessCardProps) {
-  return (
-    <button
-      onClick={onClick}
-      className="bg-card p-4 rounded-lg border shadow-sm hover:shadow-md transition-shadow text-left flex justify-between items-center group"
-    >
-      <div>
-        <div className="flex items-center gap-2">
-            {icon}
-            <p className="font-semibold">{title}</p>
+function QuickAccessCard({ title, badge, onClick, icon, href }: QuickAccessCardProps) {
+    const content = (
+        <div
+            className="bg-card p-4 rounded-lg border shadow-sm hover:shadow-md transition-shadow text-left flex justify-between items-center group h-full"
+        >
+            <div>
+                <div className="flex items-center gap-2">
+                    {icon}
+                    <p className="font-semibold">{title}</p>
+                </div>
+                {badge && <div className="mt-2 ml-7 text-xs text-muted-foreground">{badge}</div>}
+            </div>
+            <ArrowUpRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
         </div>
-        {badge && <div className="mt-2 ml-7 text-xs text-muted-foreground">{badge}</div>}
-      </div>
-      <ArrowUpRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-    </button>
-  );
+    );
+    
+    if (href) {
+        return <Link href={href}>{content}</Link>;
+    }
+
+    return <button onClick={onClick} className="w-full text-left">{content}</button>;
 }
 
 function SellingPage() {
-  const [view, setView] = useState('dashboard'); // 'dashboard', 'invoices', 'analytics'
+  const [view, setView] = useState('dashboard');
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const { appUser } = useAuth();
@@ -68,6 +75,26 @@ function SellingPage() {
         fetchInvoices();
     }
   }, [appUser, toast]);
+
+  const salesData = useMemo(() => {
+    const invoicedThisMonth = invoices
+        .filter(inv => isThisMonth(parseISO(inv.issueDate)))
+        .reduce((sum, inv) => sum + inv.totalAmount, 0);
+
+    const collectedThisMonth = invoices
+        .filter(inv => inv.status === 'paid' && isThisMonth(parseISO(inv.issueDate)))
+        .reduce((sum, inv) => sum + inv.totalAmount, 0);
+
+    const arOutstanding = invoices
+        .filter(inv => inv.status === 'sent' || inv.status === 'overdue' || inv.status === 'partial')
+        .reduce((sum, inv) => sum + inv.balance, 0);
+        
+    const overdueAmount = invoices
+        .filter(inv => inv.status === 'overdue' || (inv.status !== 'paid' && isPast(parseISO(inv.dueDate))))
+        .reduce((sum, inv) => sum + inv.balance, 0);
+
+    return { invoicedThisMonth, collectedThisMonth, arOutstanding, overdueAmount };
+  }, [invoices]);
 
   const handleBackToDashboard = () => setView('dashboard');
   
@@ -99,36 +126,22 @@ function SellingPage() {
             return (
               <InvoiceList invoices={invoices} onDeleteInvoice={handleDeleteInvoice} />
             );
-          case 'analytics':
-            return <SalesAnalyticsDashboard invoices={invoices} quotations={quotations as Quotation[]} />;
           default:
             return null;
       }
   }
   
-  const getHeader = () => {
-      switch(view) {
-          case 'invoices':
-            return { title: 'Invoices', action: <Button asChild><Link href="/invoices/new"><PlusCircle className="mr-2 h-4 w-4" />Create Invoice</Link></Button> };
-          case 'analytics':
-            return { title: 'Sales Analytics' };
-          default:
-            return null;
-      }
-  };
-
   if (view !== 'dashboard') {
-    const header = getHeader();
     return (
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         <div className="flex items-center justify-between">
           <div>
             <Button variant="ghost" onClick={handleBackToDashboard}>
                 &larr; Back to Selling
             </Button>
-            <h1 className="text-3xl font-bold tracking-tight mt-2">{header?.title}</h1>
+            <h1 className="text-3xl font-bold tracking-tight mt-2">Invoices</h1>
           </div>
-          {header?.action}
+          <Button asChild><Link href="/invoices/new"><PlusCircle className="mr-2 h-4 w-4" />Create Invoice</Link></Button>
         </div>
         {renderContent()}
       </div>
@@ -136,21 +149,76 @@ function SellingPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex items-center gap-3">
-        <FileText className="h-6 w-6" />
-        <h1 className="text-3xl font-bold tracking-tight">Selling</h1>
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between">
+         <div>
+            <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+                <FileText className="size-7" />
+                Sales Overview
+            </h1>
+            <p className="text-muted-foreground">A clean view of your revenue pipeline.</p>
+        </div>
+         <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button>
+                <PlusCircle />
+                Quick Create
+                <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onSelect={() => router.push('/invoices/new')}>New Invoice</DropdownMenuItem>
+              <DropdownMenuItem disabled>New Quotation</DropdownMenuItem>
+              <DropdownMenuItem disabled>New Proposal</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
       </div>
+      
+       <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+            <SummaryCard
+                title="Invoiced This Month"
+                value={`$${salesData.invoicedThisMonth.toLocaleString()}`}
+                icon={<FileSignature className="size-5 text-muted-foreground" />}
+                change="▲ 5% from last month"
+                onClick={() => setView('invoices')}
+            />
+             <SummaryCard
+                title="Collected This Month"
+                value={`$${salesData.collectedThisMonth.toLocaleString()}`}
+                icon={<CircleDollarSign className="size-5 text-muted-foreground" />}
+                change="▼ 2% from last month"
+                onClick={() => setView('invoices')}
+            />
+             <SummaryCard
+                title="AR Outstanding"
+                value={`$${salesData.arOutstanding.toLocaleString()}`}
+                icon={<Scale className="size-5 text-muted-foreground" />}
+                change="Total unpaid invoices"
+                 onClick={() => setView('invoices')}
+            />
+            <SummaryCard
+                title="Overdue Amount"
+                value={`$${salesData.overdueAmount.toLocaleString()}`}
+                icon={<Siren className="size-5 text-muted-foreground" />}
+                change="Across all clients"
+                onClick={() => setView('invoices')}
+            />
+        </div>
 
-       <SalesAnalyticsDashboard invoices={invoices} quotations={quotations as Quotation[]} />
+      <Card>
+        <CardHeader>
+          <CardTitle>Issued vs. Collected</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ProfitLossChart />
+        </CardContent>
+      </Card>
 
       <div>
-        <h2 className="text-xl font-semibold mb-4">Quick Access</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          <QuickAccessCard title="All Invoices" onClick={() => setView('invoices')} icon={<FileText className="w-5 h-5 text-muted-foreground" />} />
-          <QuickAccessCard title="Quotations (soon)" onClick={() => {}} icon={<FileSignature className="w-5 h-5 text-muted-foreground" />} />
-          <QuickAccessCard title="Proposals (soon)" onClick={() => {}} icon={<FileText className="w-5 h-5 text-muted-foreground" />} />
-          <QuickAccessCard title="Sales Analytics" onClick={() => setView('analytics')} icon={<BarChart className="w-5 h-5 text-muted-foreground" />} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <QuickAccessCard title="Overdue Invoices" onClick={() => setView('invoices')} icon={<Siren className="w-5 h-5 text-red-500" />} badge={`${invoices.filter(i => i.status === 'overdue').length} invoices need attention`} />
+          <QuickAccessCard title="Quotations" onClick={() => {}} icon={<Target className="w-5 h-5 text-muted-foreground" />} badge={`${quotations.filter(q=>q.status==='sent').length} quotes awaiting response`} />
+          <QuickAccessCard title="Recently Viewed" onClick={() => {}} icon={<BarChart className="w-5 h-5 text-muted-foreground" />} badge="Invoice INV-001" />
         </div>
       </div>
     </div>
@@ -158,3 +226,4 @@ function SellingPage() {
 }
 
 export default withAuth(SellingPage);
+
