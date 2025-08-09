@@ -1,60 +1,73 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { InvoiceForm, type InvoiceFormData } from '@/components/invoices/invoice-form';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { clients, invoices } from '@/lib/data';
-import type { Invoice } from '@/lib/types';
+import type { Invoice, Client } from '@/lib/types';
 import { generateInvoicePdf } from '@/lib/pdf-generator';
 import { handleDownload } from '@/lib/utils';
 import withAuth from '@/components/auth/withAuth';
 import { useCompany } from '@/context/CompanyContext';
-
+import * as clientService from '@/lib/services/clientService';
+import * as invoiceService from '@/lib/services/invoiceService';
+import { useAuth } from '@/context/AuthContext';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function NewInvoicePage() {
   const { toast } = useToast();
   const router = useRouter();
+  const { appUser } = useAuth();
   const { companyProfile } = useCompany();
+
+  const [clients, setClients] = useState<Client[]>([]);
   const [lastCreatedInvoice, setLastCreatedInvoice] = useState<Invoice | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    async function fetchClients() {
+      if (!appUser?.tenantId) return;
+      try {
+        setIsLoading(true);
+        const fetchedClients = await clientService.getAllClients(appUser.tenantId);
+        setClients(fetchedClients);
+      } catch (error) {
+        console.error("Failed to fetch clients:", error);
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not load clients.' });
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchClients();
+  }, [appUser, toast]);
 
   const handleCreateInvoice = async (data: InvoiceFormData): Promise<void> => {
-    const client = clients.find(c => c.id === data.clientId);
-    if (!client) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Client not found.' });
-        return;
+    if (!appUser?.tenantId) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Authentication error.' });
+      return;
     }
+    setIsSaving(true);
     
-    const newInvoiceNumber = `INV-${String(invoices.length + 1).padStart(3, '0')}`;
-    const totalAmount = data.items.reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
+    try {
+      const newInvoice = await invoiceService.addInvoice(data, appUser.tenantId);
+      setLastCreatedInvoice(newInvoice);
 
-    const newInvoice: Invoice = {
-      id: newInvoiceNumber.toLowerCase(),
-      tenantId: 'tenant-1',
-      invoiceNumber: newInvoiceNumber,
-      client: {
-        id: client.id,
-        name: client.name,
-        email: client.email,
-        address: client.address,
-      },
-      ...data,
-      issueDate: data.issueDate.toISOString(),
-      dueDate: data.dueDate.toISOString(),
-      totalAmount,
-    };
-    
-    invoices.push(newInvoice); // This updates the mock data array
-    setLastCreatedInvoice(newInvoice);
+      toast({
+        title: 'Invoice Created',
+        description: `Invoice ${newInvoice.invoiceNumber} has been successfully created and posted to the journal.`,
+      });
 
-    toast({
-      title: 'Invoice Created',
-      description: `Invoice ${newInvoice.invoiceNumber} has been successfully created.`,
-    });
+    } catch (error: any) {
+      console.error("Failed to create invoice:", error);
+      toast({ variant: 'destructive', title: 'Invoice Creation Failed', description: error.message });
+    } finally {
+        setIsSaving(false);
+    }
   };
 
   const downloadInvoice = async () => {
@@ -71,6 +84,13 @@ function NewInvoicePage() {
       });
     }
   };
+
+  if (isLoading) {
+    return <div className="space-y-4">
+        <Skeleton className="h-10 w-1/4" />
+        <Skeleton className="h-screen w-full" />
+    </div>;
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -101,6 +121,7 @@ function NewInvoicePage() {
         clients={clients}
         onSubmit={handleCreateInvoice}
         onCancel={() => router.push('/invoices')}
+        isSaving={isSaving}
       />
     </div>
   );

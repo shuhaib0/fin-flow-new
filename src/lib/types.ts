@@ -25,6 +25,7 @@ export interface Client {
   updatedAt: string; // ISO String
   lastActivity?: string; // ISO String
   totalRevenue?: number;
+  balance?: number; // New: For AR tracking
 }
 
 export interface InvoiceItem {
@@ -33,22 +34,25 @@ export interface InvoiceItem {
   unitPrice: number;
 }
 
-export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue';
+export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'partial' | 'overdue' | 'void';
 
 export interface Invoice {
   id: string;
   tenantId: string;
   invoiceNumber: string;
-  client: { id: string; name: string; email: string; address?: string; }; // Embedded client info
-  clientId: string; // Reference to client document
+  client: { id: string; name: string; email: string; address?: string; };
+  clientId: string; 
   items: InvoiceItem[];
   totalAmount: number;
+  paidAmount: number; // New: to track payments
+  balance: number; // New: totalAmount - paidAmount
   status: InvoiceStatus;
   issueDate: string; // ISO String
   dueDate: string; // ISO String
   currency: 'USD' | 'EUR' | 'GBP' | 'INR';
   notes?: string;
   quotationRef?: string;
+  journalEntryId?: string; // New: link to the journal entry
 }
 
 export type QuotationStatus = 'draft' | 'sent' | 'accepted' | 'rejected';
@@ -114,7 +118,7 @@ export interface JournalEntry {
   date: string; // ISO String
   description: string;
   lines: JournalLine[];
-  referenceType?: 'invoice' | 'expense' | 'payroll';
+  referenceType?: 'invoice' | 'bill' | 'payment' | 'expense' | 'payroll';
   referenceId?: string;
   isOpeningBalance?: boolean;
 };

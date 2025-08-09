@@ -15,7 +15,7 @@ import { CalendarIcon, PlusCircle, Trash2, Save, Loader2 } from 'lucide-react';
 import type { Client } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import type { Invoice } from '@/lib/types';
+import type { Invoice, InvoiceStatus } from '@/lib/types';
 import { Card, CardContent } from '../ui/card';
 
 const invoiceItemSchema = z.object({
@@ -26,7 +26,7 @@ const invoiceItemSchema = z.object({
 
 const invoiceSchema = z.object({
   clientId: z.string().min(1, 'Client is required'),
-  status: z.enum(['draft', 'sent', 'paid', 'overdue']),
+  status: z.enum(['draft', 'sent', 'paid', 'partial', 'overdue', 'void']),
   issueDate: z.date({ required_error: 'Issue date is required' }),
   dueDate: z.date({ required_error: 'Due date is required' }),
   currency: z.enum(['USD', 'EUR', 'GBP', 'INR']),
@@ -239,7 +239,9 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
                                         <SelectItem value="draft">Draft</SelectItem>
                                         <SelectItem value="sent">Sent</SelectItem>
                                         <SelectItem value="paid">Paid</SelectItem>
+                                        <SelectItem value="partial">Partial</SelectItem>
                                         <SelectItem value="overdue">Overdue</SelectItem>
+                                        <SelectItem value="void">Void</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <FormMessage />
@@ -253,7 +255,7 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
              <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>Cancel</Button>
              <Button type="submit" disabled={isSaving}>
                 {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                {isEdit ? 'Save Changes' : 'Save Invoice'}
+                {isEdit ? 'Save Changes' : 'Create & Post Invoice'}
              </Button>
         </div>
       </form>

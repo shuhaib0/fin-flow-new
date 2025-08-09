@@ -30,6 +30,8 @@ const statusStyles: Record<InvoiceStatus, string> = {
   sent: 'bg-blue-100 text-blue-800 border-blue-200',
   draft: 'bg-gray-100 text-gray-800 border-gray-200',
   overdue: 'bg-red-100 text-red-800 border-red-200',
+  partial: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  void: 'bg-gray-500 text-white border-gray-600'
 };
 
 interface InvoiceListProps {
@@ -73,8 +75,7 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
   };
   
   const handleDelete = (invoiceId: string) => {
-    // In a real app, you'd delete this from your database
-    // For now, we'll just remove it from the local state
+    // In a real app, this should also void the journal entry.
     setInvoices(prevInvoices => prevInvoices.filter(inv => inv.id !== invoiceId));
     toast({
       title: 'Invoice Deleted',
@@ -100,7 +101,9 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
                 <SelectItem value="draft">Draft</SelectItem>
                 <SelectItem value="sent">Sent</SelectItem>
                 <SelectItem value="paid">Paid</SelectItem>
+                <SelectItem value="partial">Partial</SelectItem>
                 <SelectItem value="overdue">Overdue</SelectItem>
+                <SelectItem value="void">Void</SelectItem>
             </SelectContent>
         </Select>
       </div>
@@ -112,7 +115,7 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
               <TableHead>Client</TableHead>
               <TableHead>Issue Date</TableHead>
               <TableHead>Due Date</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="text-right">Balance</TableHead>
               <TableHead>Status</TableHead>
               <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
@@ -129,10 +132,10 @@ export function InvoiceList({ invoices: initialInvoices }: InvoiceListProps) {
                   <TableCell>{invoice.client.name}</TableCell>
                   <TableCell>{format(new Date(invoice.issueDate), 'PPP')}</TableCell>
                   <TableCell>{format(new Date(invoice.dueDate), 'PPP')}</TableCell>
-                  <TableCell className="text-right font-mono">${invoice.totalAmount.toFixed(2)}</TableCell>
+                  <TableCell className="text-right font-mono">${invoice.balance.toFixed(2)}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={cn(statusStyles[invoice.status])}>
-                      {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
+                    <Badge variant="outline" className={cn('capitalize', statusStyles[invoice.status])}>
+                      {invoice.status}
                     </Badge>
                   </TableCell>
                    <TableCell className="text-right">
