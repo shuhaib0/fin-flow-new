@@ -3,6 +3,7 @@
 
 
 
+
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -90,7 +91,7 @@ export interface InvoicePayment {
     tenantId: string;
     date: string; // ISO String
     amount: number;
-    paymentMethod?: string;
+    paymentMethod: string;
     journalEntryId?: string;
 }
 

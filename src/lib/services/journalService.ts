@@ -52,5 +52,3 @@ export async function addJournalEntry(entryData: Omit<JournalEntry, 'id' | 'date
   journalEntries.push(newEntry);
   return Promise.resolve(newEntry);
 }
-
-    

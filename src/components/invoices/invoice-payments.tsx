@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState } from 'react';
@@ -29,7 +30,7 @@ type PaymentFormData = z.infer<typeof paymentSchema>;
 
 interface InvoicePaymentsProps {
   invoice: Invoice;
-  onAddPayment: (data: Omit<InvoicePayment, 'id' | 'invoiceId' | 'tenantId'>) => void;
+  onAddPayment: (data: Omit<InvoicePayment, 'id' | 'invoiceId' | 'tenantId' | 'journalEntryId'>) => void;
 }
 
 const statusColors: Record<Invoice['status'], string> = {
