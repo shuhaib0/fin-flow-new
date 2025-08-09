@@ -6,13 +6,12 @@ import withAuth from "@/components/auth/withAuth";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ChartOfAccounts } from '@/components/accounts/chart-of-accounts';
-import type { Account, JournalEntry } from '@/lib/types';
+import type { Account, JournalEntry, Transaction } from '@/lib/types';
 import { JournalList } from '@/components/transactions/journal-list';
-import { Button } from '@/components/ui/button';
-import { PlusCircle, DollarSign, Landmark, Shield } from 'lucide-react';
 import { accounts as mockAccounts, journalEntries as mockJournalEntries } from '@/lib/data';
 import { SummaryCard } from '@/components/dashboard/summary-card';
 import { TransactionActions } from '@/components/transactions/transaction-actions';
+import { DollarSign, Landmark, Shield } from 'lucide-react';
 
 function AccountingPage() {
     const [accounts, setAccounts] = useState<Account[]>([]);
@@ -26,9 +25,11 @@ function AccountingPage() {
         setLoading(false);
     }, []);
     
-    const handleAddTransaction = () => {
+    const handleAddTransaction = (data: Omit<Transaction, 'id' | 'tenantId'>) => {
         // This is a placeholder for the actual add transaction logic
-        console.log('Add new transaction clicked');
+        console.log('Adding new transaction:', data);
+        // In a real app, this would create a balanced journal entry
+        // and update account balances.
     };
 
     const calculateTotal = (type: 'asset' | 'liability' | 'equity') => {
@@ -48,11 +49,7 @@ function AccountingPage() {
                 <h1 className="text-3xl font-bold tracking-tight">Accounting</h1>
                 <p className="text-muted-foreground">Manage your chart of accounts and journal entries.</p>
             </div>
-            {/* <TransactionActions accounts={accounts} onAddTransaction={handleAddTransaction} /> */}
-            <Button>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                New Entry
-            </Button>
+            <TransactionActions accounts={accounts} onAddTransaction={handleAddTransaction} />
         </div>
         
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">

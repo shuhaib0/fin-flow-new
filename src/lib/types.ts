@@ -58,6 +58,7 @@ export interface Invoice {
   tenantId: string;
   invoiceNumber: string;
   clientId: string;
+  client: { id: string; name: string; email: string; address?: string };
   items: InvoiceItem[];
   totalAmount: number;
   paidAmount: number;
@@ -158,12 +159,11 @@ export interface Account {
   id: string;
   tenantId: string;
   name: string;
-  accountNumber?: string;
+  accountNumber: string;
   type: AccountType;
   subtype: string; // More specific user-defined category
   balance: number;
-  openingBalance: number;
-  active: boolean;
+  inactive: boolean;
   currency: string;
   createdAt: string; // ISO String
 }
@@ -173,87 +173,22 @@ export interface JournalLine {
     debit: number;
     credit: number;
     memo?: string;
-    taxId?: string;
-    currency?: string; // For multi-currency entries
-    costCenterId?: string;
-    projectId?: string;
-    clientId?: string;
-    vendorId?: string;
 }
 
 export interface JournalEntry {
   id: string;
   tenantId: string;
   date: string; // ISO String
-  memo: string;
-  posted: boolean;
-  periodId: string;
+  description: string;
   lines: JournalLine[];
   referenceType?: 'invoice' | 'bill' | 'payment' | 'expense' | 'payroll';
   referenceId?: string;
-}
-
-export interface TaxRate {
-    id: string;
-    tenantId: string;
-    name: string;
-    rate: number; // e.g., 0.20 for 20%
-    jurisdiction: string;
-    inclusive: boolean;
-}
-
-export interface FxRate {
-    id: string;
-    from: string; // e.g., 'USD'
-    to: string; // e.g., 'EUR'
-    rate: number;
-    date: string; // ISO String
-}
-
-export type FiscalPeriodStatus = 'open' | 'closed' | 'locked';
-
-export interface FiscalPeriod {
-    id: string;
-    tenantId: string;
-    year: number;
-    period: number; // e.g., 1 for Jan, 12 for Dec
-    status: FiscalPeriodStatus;
-    startDate: string; // ISO String
-    endDate: string; // ISO String
-}
-
-export interface Attachment {
-    id: string;
-    tenantId: string;
-    entityId: string; // e.g., journalId, billId
-    entityType: 'journal' | 'bill' | 'invoice';
-    url: string; // Link to file in cloud storage
-    kind: 'receipt' | 'contract' | 'other';
-    fileName: string;
-    fileType: string;
-}
-
-export interface Budget {
-    id: string;
-    tenantId: string;
-    accountId: string;
-    periodId: string;
-    amount: number;
-    costCenterId?: string;
-    projectId?: string;
 }
 
 export interface CompanyProfile {
   name: string;
   details?: string;
   logo: string | null;
-}
-
-export interface Tenant {
-    id: string;
-    name: string;
-    plan: 'free' | 'pro';
-    createdAt: string; // ISO String
 }
 
 export interface AppUser {
@@ -271,4 +206,14 @@ export interface InvoiceFormData {
   currency: string;
   notes?: string;
   items: InvoiceItem[];
+}
+
+export interface Transaction {
+    id: string;
+    tenantId: string;
+    description: string;
+    amount: number;
+    accountId: string;
+    paymentAccountId: string;
+    date: string; // ISO String
 }
