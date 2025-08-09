@@ -185,7 +185,23 @@ export let quotations: Quotation[] = [
     }
 ];
 
-export let proposals: Proposal[] = [];
+export let proposals: Proposal[] = [
+    {
+        id: 'prop-001',
+        tenantId: 'tenant-1',
+        proposalNumber: 'PROP-2024-001',
+        clientId: '2',
+        client: { id: '2', name: 'Synergy Corp', email: 'jane.smith@synergy.com' },
+        title: 'Q3 Marketing Campaign Strategy',
+        summary: 'A comprehensive strategy document outlining the plan for the upcoming quarter.',
+        items: [{ description: 'Strategy & Planning', quantity: 1, unitPrice: 15000 }],
+        totalAmount: 15000,
+        status: 'accepted',
+        issueDate: subDays(now, 45).toISOString(),
+        validUntilDate: subDays(now, 15).toISOString(),
+        currency: 'USD',
+    }
+];
 
 export let catalogItems: CatalogItem[] = [
     { id: 'cat-1', tenantId: 'tenant-1', name: 'Standard Website Package', description: '5-page responsive website design and development.', unitPrice: 5000 },

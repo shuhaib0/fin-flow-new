@@ -15,6 +15,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '../ui/avatar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
+import { FileSignature } from 'lucide-react';
 
 function CompanyLogo() {
   const { companyProfile } = useCompany();
@@ -71,6 +72,7 @@ export function SidebarNav() {
       children: [
         { href: '/invoices?view=invoices', label: 'Invoices', icon: <FileText /> },
         { href: '/quotations', label: 'Quotations', icon: <Target /> },
+        { href: '/proposals', label: 'Proposals', icon: <FileSignature /> },
       ]
     },
     { href: '/clients', label: 'Clients', icon: <Users /> },

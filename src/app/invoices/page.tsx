@@ -170,7 +170,7 @@ function SellingPageContent() {
             <DropdownMenuContent>
               <DropdownMenuItem onSelect={() => router.push('/invoices/new')}>New Invoice</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => router.push('/quotations')}>New Quotation</DropdownMenuItem>
-              <DropdownMenuItem disabled>New Proposal</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push('/proposals/new')}>New Proposal</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
       </div>

@@ -4,6 +4,7 @@
 
 
 
+
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -148,7 +149,7 @@ export interface Quotation {
   notes?: string;
 }
 
-export type ProposalStatus = 'draft' | 'sent' | 'accepted' | 'rejected';
+export type ProposalStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'rejected';
 
 export interface Proposal {
   id: string;
