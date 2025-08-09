@@ -24,10 +24,10 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 
 
 const statusStyles: Record<ClientStatus, string> = {
-  lead: 'bg-gray-200 text-gray-800 border-gray-300',
+  lead: 'bg-purple-200 text-purple-800 border-purple-300',
   contacted: 'bg-blue-200 text-blue-800 border-blue-300',
   qualified: 'bg-yellow-200 text-yellow-800 border-yellow-300',
-  proposal: 'bg-purple-200 text-purple-800 border-purple-300',
+  proposal: 'bg-yellow-200 text-yellow-800 border-yellow-300',
   negotiation: 'bg-orange-200 text-orange-800 border-orange-300',
   won: 'bg-green-200 text-green-800 border-green-300',
   lost: 'bg-red-200 text-red-800 border-red-300',
@@ -93,8 +93,8 @@ export function ClientList({ clients, onDeleteClient }: ClientListProps) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
-            {Object.keys(statusDisplay).map(status => (
-              <SelectItem key={status} value={status}>{statusDisplay[status as ClientStatus]}</SelectItem>
+            {Object.entries(statusDisplay).map(([key, value]) => (
+              <SelectItem key={key} value={key}>{value}</SelectItem>
             ))}
           </SelectContent>
         </Select>
