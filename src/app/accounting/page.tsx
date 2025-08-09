@@ -1,13 +1,14 @@
 
 'use client';
 
+import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { AlertTriangle, Briefcase, CalendarCheck2, CircleDollarSign, Gauge, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import withAuth from "@/components/auth/withAuth";
 import { accounts as mockAccounts, journalEntries as mockJournalEntries, invoices as mockInvoices } from '@/lib/data';
 import type { Account, JournalEntry } from '@/lib/types';
-import { subMonths, isAfter, startOfMonth, differenceInMonths, format } from 'date-fns';
+import { subMonths, isAfter, startOfMonth, differenceInMonths, format, addDays } from 'date-fns';
 import { TransactionActions } from "@/components/transactions/transaction-actions";
 import { Button } from "@/components/ui/button";
 
