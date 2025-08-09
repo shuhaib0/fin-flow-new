@@ -138,10 +138,10 @@ export function SalesAnalyticsDashboard({ invoices, quotations }: SalesAnalytics
                                 </div>
                                 <div className="grid gap-1">
                                     <p className="text-sm font-medium leading-none">{activity.description}</p>
-                                    <p className="text-sm text-muted-foreground flex justify-between">
+                                    <div className="text-sm text-muted-foreground flex justify-between">
                                         <span>{formatDistanceToNow(activity.date, { addSuffix: true })}</span>
                                         <Badge variant="outline" className="font-mono">+${activity.amount.toFixed(2)}</Badge>
-                                    </p>
+                                    </div>
                                 </div>
                             </div>
                         )) : (
