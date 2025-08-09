@@ -12,11 +12,12 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, Save } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import type { Client, ClientStatus } from '@/lib/types';
-import withAuth from '@/components/auth/withAuth';
+import withAuth from "@/components/auth/withAuth";
 import { useEffect, useState } from 'react';
 import * as clientService from '@/lib/services/clientService';
 import { useAuth } from '@/context/AuthContext';
@@ -131,108 +132,117 @@ function ClientProfilePage() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <div className="flex justify-between items-center">
-            <Button variant="ghost" asChild>
-                <Link href="/clients"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Clients</Link>
-            </Button>
+        <div className="flex justify-between items-start">
+            <div>
+                <Button variant="ghost" asChild className="mb-2">
+                    <Link href="/clients"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Clients</Link>
+                </Button>
+                <div className="flex items-center gap-4">
+                     <Avatar className="h-16 w-16">
+                      <AvatarImage src={`https://placehold.co/64x64.png?text=${form.watch('name')?.charAt(0)}`} alt={form.watch('name')} data-ai-hint="logo company" />
+                      <AvatarFallback className="text-2xl">{getInitials(form.watch('name'))}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                        <h1 className="text-3xl font-bold">{form.watch('name')}</h1>
+                        <p className="text-muted-foreground">{form.watch('contactPerson')}</p>
+                    </div>
+                </div>
+            </div>
             <Button type="submit">
                 <Save className="mr-2 h-4 w-4" /> Save Changes
             </Button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-1 space-y-6">
-            <Card>
-              <CardHeader className="items-center text-center">
-                <Avatar className="h-24 w-24 mb-4">
-                  <AvatarImage src={`https://placehold.co/96x96.png?text=${form.watch('name')?.charAt(0)}`} alt={form.watch('name')} data-ai-hint="logo company" />
-                  <AvatarFallback>{getInitials(form.watch('name'))}</AvatarFallback>
-                </Avatar>
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem className="w-full">
-                      <FormControl><Input placeholder="Company Name" className="text-2xl font-bold text-center h-auto border-0 focus-visible:ring-1" {...field} /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="contactPerson"
-                  render={({ field }) => (
-                    <FormItem className="w-full">
-                       <FormControl><Input placeholder="Contact Person" className="text-center text-muted-foreground border-0 focus-visible:ring-1" {...field} /></FormControl>
-                       <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                    control={form.control}
-                    name="status"
-                    render={({ field }) => (
-                    <FormItem>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                            <SelectTrigger className="w-[180px]">
-                                <SelectValue placeholder="Select status" />
-                            </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                            {Object.entries(statusDisplay).map(([key, value]) => (
-                                <SelectItem key={key} value={key}>{value}</SelectItem>
-                            ))}
-                        </SelectContent>
-                        </Select>
-                        <FormMessage />
-                    </FormItem>
-                    )}
-                />
-              </CardHeader>
-            </Card>
+        <Tabs defaultValue="profile">
+            <TabsList>
+                <TabsTrigger value="profile">Profile</TabsTrigger>
+                <TabsTrigger value="proposals">Proposals</TabsTrigger>
+                <TabsTrigger value="invoices">Invoices</TabsTrigger>
+                <TabsTrigger value="activity">Activity Log</TabsTrigger>
+                <TabsTrigger value="documents">Documents</TabsTrigger>
+            </TabsList>
+            <TabsContent value="profile" className="mt-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                  <div className="lg:col-span-1 space-y-6">
+                     <Card>
+                        <CardHeader><CardTitle>Contact Info</CardTitle></CardHeader>
+                        <CardContent className="space-y-4">
+                            <FormField control={form.control} name="email" render={({ field }) => (
+                                <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="contact@company.com" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="phone" render={({ field }) => (
+                                <FormItem><FormLabel>Phone</FormLabel><FormControl><Input placeholder="123-456-7890" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="website" render={({ field }) => (
+                                <FormItem><FormLabel>Website</FormLabel><FormControl><Input placeholder="https://company.com" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="address" render={({ field }) => (
+                                <FormItem><FormLabel>Address</FormLabel><FormControl><Textarea placeholder="123 Main St..." {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                        </CardContent>
+                     </Card>
+                  </div>
 
-             <Card>
-                <CardHeader><CardTitle>Contact Info</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                    <FormField control={form.control} name="email" render={({ field }) => (
-                        <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="contact@company.com" {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="phone" render={({ field }) => (
-                        <FormItem><FormLabel>Phone</FormLabel><FormControl><Input placeholder="123-456-7890" {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="website" render={({ field }) => (
-                        <FormItem><FormLabel>Website</FormLabel><FormControl><Input placeholder="https://company.com" {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="address" render={({ field }) => (
-                        <FormItem><FormLabel>Address</FormLabel><FormControl><Textarea placeholder="123 Main St..." {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                </CardContent>
-             </Card>
-          </div>
-
-          <div className="lg:col-span-2 space-y-8">
-              <Card>
-                  <CardHeader><CardTitle>Details</CardTitle></CardHeader>
-                  <CardContent className="space-y-4">
-                    <FormField control={form.control} name="source" render={({ field }) => (
-                        <FormItem><FormLabel>Lead Source</FormLabel><FormControl><Input placeholder="e.g. Web, Referral" {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="tags" render={({ field }) => (
-                        <FormItem><FormLabel>Tags (comma separated)</FormLabel><FormControl><Input placeholder="hot lead, follow-up" {...field} /></FormControl><FormMessage /></FormItem>
-                    )} />
-                  </CardContent>
-              </Card>
-              <Card>
-                  <CardHeader><CardTitle>Notes</CardTitle></CardHeader>
-                  <CardContent>
-                      <FormField control={form.control} name="notes" render={({ field }) => (
-                          <FormItem><FormControl><Textarea placeholder="Add notes about the client..." className="min-h-[200px]" {...field} /></FormControl><FormMessage /></FormItem>
-                      )} />
-                  </CardContent>
-              </Card>
-          </div>
-        </div>
+                  <div className="lg:col-span-2 space-y-8">
+                      <Card>
+                          <CardHeader><CardTitle>Details</CardTitle></CardHeader>
+                          <CardContent className="space-y-4">
+                             <div className="grid grid-cols-2 gap-4">
+                                <FormField
+                                    control={form.control}
+                                    name="status"
+                                    render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Status</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Select status" />
+                                            </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            {Object.entries(statusDisplay).map(([key, value]) => (
+                                                <SelectItem key={key} value={key}>{value}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                    )}
+                                />
+                                <FormField control={form.control} name="source" render={({ field }) => (
+                                    <FormItem><FormLabel>Lead Source</FormLabel><FormControl><Input placeholder="e.g. Web, Referral" {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                             </div>
+                            <FormField control={form.control} name="tags" render={({ field }) => (
+                                <FormItem><FormLabel>Tags (comma separated)</FormLabel><FormControl><Input placeholder="hot lead, follow-up" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                          </CardContent>
+                      </Card>
+                      <Card>
+                          <CardHeader><CardTitle>Notes</CardTitle></CardHeader>
+                          <CardContent>
+                              <FormField control={form.control} name="notes" render={({ field }) => (
+                                  <FormItem><FormControl><Textarea placeholder="Add notes about the client..." className="min-h-[200px]" {...field} /></FormControl><FormMessage /></FormItem>
+                              )} />
+                          </CardContent>
+                      </Card>
+                  </div>
+                </div>
+            </TabsContent>
+             <TabsContent value="proposals">
+                <p className="text-muted-foreground p-8 text-center">Proposals for this client will appear here.</p>
+            </TabsContent>
+            <TabsContent value="invoices">
+                <p className="text-muted-foreground p-8 text-center">Invoices for this client will appear here.</p>
+            </TabsContent>
+            <TabsContent value="activity">
+                 <p className="text-muted-foreground p-8 text-center">A log of activities will appear here.</p>
+            </TabsContent>
+             <TabsContent value="documents">
+                 <p className="text-muted-foreground p-8 text-center">Uploaded documents will appear here.</p>
+            </TabsContent>
+        </Tabs>
       </form>
     </Form>
   );
