@@ -24,7 +24,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Client, ClientFormData } from '@/lib/types';
 
 const clientFormSchema = z.object({
-  name: z.string().min(1, 'Company name is required'),
+  companyName: z.string().min(1, 'Company name is required'),
   contactPerson: z.string().min(1, 'Contact person is required'),
   email: z.string().email('Invalid email address'),
   phone: z.string().min(1, 'Phone number is required'),
@@ -39,7 +39,7 @@ const clientFormSchema = z.object({
 interface ClientActionsProps {
   client?: Client;
   mode?: 'add' | 'edit';
-  onAddClient?: (data: ClientFormData) => void;
+  onAddClient?: (data: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity' | 'tenantId'>) => void;
   onEditClient?: (data: ClientFormData) => void;
 }
 
@@ -50,11 +50,19 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient 
 
   const form = useForm<ClientFormData>({
     resolver: zodResolver(clientFormSchema),
-    defaultValues: client ? {
-      ...client,
+    defaultValues: isEdit && client ? {
+      companyName: client.companyName,
+      contactPerson: client.contacts[0]?.name || '',
+      email: client.contacts[0]?.email || '',
+      phone: client.contacts[0]?.phone || '',
+      address: client.address,
+      website: client.website,
       tags: client.tags?.join(', '),
+      status: client.status,
+      source: client.source,
+      notes: client.notes,
     } : {
-      name: '',
+      companyName: '',
       contactPerson: '',
       email: '',
       phone: '',
@@ -69,10 +77,20 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient 
 
   const onSubmit = (values: ClientFormData) => {
     
-    // Transform tags from comma-separated string to array
     const submissionData = {
-        ...values,
+        companyName: values.companyName,
+        contacts: [{
+            name: values.contactPerson,
+            email: values.email,
+            phone: values.phone,
+            role: 'Primary'
+        }],
+        status: values.status,
+        address: values.address,
+        website: values.website,
+        source: values.source,
         tags: values.tags ? values.tags.split(',').map(tag => tag.trim()) : [],
+        notes: values.notes,
     };
 
     if(isEdit) {
@@ -84,7 +102,7 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient 
     
     toast({
       title: isEdit ? 'Client Updated' : 'Lead Added',
-      description: `${values.name} has been successfully ${isEdit ? 'updated' : 'added'}.`,
+      description: `${values.companyName} has been successfully ${isEdit ? 'updated' : 'added'}.`,
     });
     setIsOpen(false);
     if (!isEdit) {
@@ -112,7 +130,7 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="name"
+                name="companyName"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Company Name</FormLabel>

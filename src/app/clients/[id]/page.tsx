@@ -24,7 +24,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const clientSchema = z.object({
-  name: z.string().min(1, 'Company name is required'),
+  companyName: z.string().min(1, 'Company name is required'),
   contactPerson: z.string().min(1, 'Contact person is required'),
   email: z.string().email('Invalid email address'),
   phone: z.string().min(1, 'Phone number is required'),
@@ -72,12 +72,16 @@ function ClientProfilePage() {
             if (fetchedClient) {
                 setClient(fetchedClient);
                 form.reset({
-                    ...fetchedClient,
+                    companyName: fetchedClient.companyName,
+                    contactPerson: fetchedClient.contacts[0]?.name || '',
+                    email: fetchedClient.contacts[0]?.email || '',
+                    phone: fetchedClient.contacts[0]?.phone || '',
                     address: fetchedClient.address || '',
                     website: fetchedClient.website || '',
                     source: fetchedClient.source || '',
                     notes: fetchedClient.notes || '',
                     tags: fetchedClient.tags?.join(', ') || '',
+                    status: fetchedClient.status
                 });
             } else {
                 notFound();
@@ -109,15 +113,25 @@ function ClientProfilePage() {
     if (!appUser?.tenantId || !client) return;
 
     const clientDataToUpdate: Partial<Client> = {
-        ...values,
+        companyName: values.companyName,
+        address: values.address,
+        website: values.website,
+        source: values.source,
+        notes: values.notes,
+        status: values.status,
         tags: values.tags ? values.tags.split(',').map(tag => tag.trim()) : [],
+        contacts: [{
+            name: values.contactPerson,
+            email: values.email,
+            phone: values.phone,
+        }]
     };
     
     try {
         await clientService.updateClient(client.id, clientDataToUpdate, appUser.tenantId);
         toast({
           title: 'Client Updated',
-          description: `${values.name} has been successfully updated.`,
+          description: `${values.companyName} has been successfully updated.`,
         });
     } catch(error) {
         console.error("Failed to update client:", error);
@@ -139,11 +153,11 @@ function ClientProfilePage() {
                 </Button>
                 <div className="flex items-center gap-4">
                      <Avatar className="h-16 w-16">
-                      <AvatarImage src={`https://placehold.co/64x64.png?text=${form.watch('name')?.charAt(0)}`} alt={form.watch('name')} data-ai-hint="logo company" />
-                      <AvatarFallback className="text-2xl">{getInitials(form.watch('name'))}</AvatarFallback>
+                      <AvatarImage src={`https://placehold.co/64x64.png?text=${form.watch('companyName')?.charAt(0)}`} alt={form.watch('companyName')} data-ai-hint="logo company" />
+                      <AvatarFallback className="text-2xl">{getInitials(form.watch('companyName'))}</AvatarFallback>
                     </Avatar>
                     <div>
-                        <h1 className="text-3xl font-bold">{form.watch('name')}</h1>
+                        <h1 className="text-3xl font-bold">{form.watch('companyName')}</h1>
                         <p className="text-muted-foreground">{form.watch('contactPerson')}</p>
                     </div>
                 </div>
@@ -167,6 +181,9 @@ function ClientProfilePage() {
                      <Card>
                         <CardHeader><CardTitle>Contact Info</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
+                             <FormField control={form.control} name="contactPerson" render={({ field }) => (
+                                <FormItem><FormLabel>Contact Person</FormLabel><FormControl><Input placeholder="John Doe" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
                             <FormField control={form.control} name="email" render={({ field }) => (
                                 <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="contact@company.com" {...field} /></FormControl><FormMessage /></FormItem>
                             )} />

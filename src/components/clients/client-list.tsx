@@ -56,9 +56,9 @@ export function ClientList({ clients, onDeleteClient }: ClientListProps) {
 
   const filteredClients = clients.filter((client) => {
     const searchMatch =
-      client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      client.contactPerson.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      client.email.toLowerCase().includes(searchTerm.toLowerCase());
+      client.companyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (client.contacts[0] && client.contacts[0].name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (client.contacts[0] && client.contacts[0].email.toLowerCase().includes(searchTerm.toLowerCase()));
     const statusMatch = statusFilter === 'all' || client.status === statusFilter;
     return searchMatch && statusMatch;
   });
@@ -118,10 +118,10 @@ export function ClientList({ clients, onDeleteClient }: ClientListProps) {
                 <TableRow key={client.id}>
                   <TableCell className="font-medium">
                     <Link href={`/clients/${client.id}`} className="hover:underline text-primary">
-                      {client.name}
+                      {client.companyName}
                     </Link>
                   </TableCell>
-                  <TableCell>{client.contactPerson}</TableCell>
+                  <TableCell>{client.contacts[0]?.name || 'N/A'}</TableCell>
                   <TableCell>{client.lastActivity ? format(new Date(client.lastActivity), 'PPP') : 'N/A'}</TableCell>
                   <TableCell>${(client.totalRevenue || 0).toLocaleString()}</TableCell>
                   <TableCell className="font-mono">${(client.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>

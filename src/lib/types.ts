@@ -8,6 +8,7 @@
 
 
 
+
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -16,15 +17,20 @@ export type ClientStatus =
   | 'negotiation'
   | 'won'
   | 'lost';
+  
+export interface ClientContact {
+    name: string;
+    email: string;
+    phone: string;
+    role?: string;
+}
 
 // Corresponds to 'customers'
 export interface Client {
   id: string;
   tenantId: string;
-  name: string;
-  contactPerson: string;
-  email: string;
-  phone: string;
+  companyName: string;
+  contacts: ClientContact[];
   address?: string;
   website?: string;
   taxId?: string;
@@ -219,7 +225,7 @@ export interface AppUser {
 }
 
 export interface ClientFormData {
-  name: string;
+  companyName: string;
   contactPerson: string;
   email: string;
   phone: string;
