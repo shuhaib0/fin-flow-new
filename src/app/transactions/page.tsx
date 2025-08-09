@@ -4,8 +4,6 @@
 import { useState, useEffect } from 'react';
 import withAuth from "@/components/auth/withAuth";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ChartOfAccounts } from '@/components/accounts/chart-of-accounts';
 import type { Account, JournalEntry, Transaction } from '@/lib/types';
 import { JournalList } from '@/components/transactions/journal-list';
 import { accounts as mockAccounts, journalEntries as mockJournalEntries, invoices as mockInvoices } from '@/lib/data';
@@ -68,7 +66,7 @@ function AccountingPage() {
        <div className="flex items-center justify-between">
             <div>
                 <h1 className="text-3xl font-bold tracking-tight">Accounting</h1>
-                <p className="text-muted-foreground">Manage your chart of accounts and journal entries.</p>
+                <p className="text-muted-foreground">Review your financial transactions and journal entries.</p>
             </div>
             <TransactionActions accounts={accounts} onAddTransaction={handleAddTransaction} />
         </div>
@@ -100,32 +98,14 @@ function AccountingPage() {
             />
         </div>
 
-        <Tabs defaultValue="chart-of-accounts" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="chart-of-accounts">Chart of Accounts</TabsTrigger>
-                <TabsTrigger value="journal">Journal</TabsTrigger>
-            </TabsList>
-            <TabsContent value="chart-of-accounts">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Chart of Accounts</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <ChartOfAccounts accounts={accounts} />
-                    </CardContent>
-                </Card>
-            </TabsContent>
-            <TabsContent value="journal">
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Journal</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <JournalList entries={journalEntries} accounts={accounts} />
-                    </CardContent>
-                </Card>
-            </TabsContent>
-        </Tabs>
+        <Card>
+            <CardHeader>
+                <CardTitle>Transaction Journal</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <JournalList entries={journalEntries} accounts={accounts} />
+            </CardContent>
+        </Card>
     </div>
   );
 }

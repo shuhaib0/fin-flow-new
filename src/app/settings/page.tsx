@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -14,6 +15,8 @@ import { useCompany } from '@/context/CompanyContext';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
 import { Edit, Save } from 'lucide-react';
+import { ChartOfAccounts } from '@/components/accounts/chart-of-accounts';
+import { accounts } from '@/lib/data';
 
 const companyProfileSchema = z.object({
   name: z.string().min(1, 'Company name is required'),
@@ -160,6 +163,17 @@ function SettingsPage() {
           </Form>
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Chart of Accounts</CardTitle>
+          <CardDescription>Manage the foundational accounts for your bookkeeping.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChartOfAccounts accounts={accounts} />
+        </CardContent>
+      </Card>
+
     </div>
   );
 }
