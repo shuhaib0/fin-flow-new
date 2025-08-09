@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { PlusCircle, DollarSign, Landmark, Shield } from 'lucide-react';
 import { accounts as mockAccounts, journalEntries as mockJournalEntries } from '@/lib/data';
 import { SummaryCard } from '@/components/dashboard/summary-card';
+import { TransactionActions } from '@/components/transactions/transaction-actions';
 
 function AccountingPage() {
     const [accounts, setAccounts] = useState<Account[]>([]);
@@ -24,6 +25,11 @@ function AccountingPage() {
         setJournalEntries(mockJournalEntries);
         setLoading(false);
     }, []);
+    
+    const handleAddTransaction = () => {
+        // This is a placeholder for the actual add transaction logic
+        console.log('Add new transaction clicked');
+    };
 
     const calculateTotal = (type: 'asset' | 'liability' | 'equity') => {
         return accounts
@@ -42,6 +48,7 @@ function AccountingPage() {
                 <h1 className="text-3xl font-bold tracking-tight">Accounting</h1>
                 <p className="text-muted-foreground">Manage your chart of accounts and journal entries.</p>
             </div>
+            {/* <TransactionActions accounts={accounts} onAddTransaction={handleAddTransaction} /> */}
             <Button>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 New Entry

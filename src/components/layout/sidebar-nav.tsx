@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter } from '@/components/ui/sidebar';
-import { Bot, Home, Users, FileText, Receipt, LogOut, Settings } from 'lucide-react';
+import { Bot, Home, Users, FileText, Receipt, LogOut, Settings, BarChart } from 'lucide-react';
 import { auth } from '@/lib/firebase/config';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
@@ -45,7 +45,8 @@ export function SidebarNav() {
     { href: '/', label: 'Dashboard', icon: <Home /> },
     { href: '/clients', label: 'Clients', icon: <Users /> },
     { href: '/invoices', label: 'Sales', icon: <FileText /> },
-    { href: '/transactions', label: 'Accounts', icon: <Receipt /> },
+    { href: '/transactions', label: 'Accounting', icon: <Receipt /> },
+    { href: '/reports', label: 'Reports', icon: <BarChart /> },
     { href: '/ai-assistant', label: 'AI Assistant', icon: <Bot /> },
     { href: '/settings', label: 'Settings', icon: <Settings /> },
   ];
@@ -60,7 +61,7 @@ export function SidebarNav() {
           <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
               asChild
-              isActive={pathname === item.href}
+              isActive={pathname.startsWith(item.href) && (item.href !== '/' || pathname === '/')}
               tooltip={item.label}
             >
               <Link href={item.href}>
