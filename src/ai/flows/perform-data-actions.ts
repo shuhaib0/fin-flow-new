@@ -85,7 +85,7 @@ const addTransactionTool = ai.defineTool(
     if (!categoryAccount) {
         categoryAccount = allAccounts.find(a => 
             a.type === input.type && 
-            (a.subtype.toLowerCase().includes(input.type) || a.subtype.toLowerCase() === 'other')
+            (a.subtype.toLowerCase().includes('other') || a.subtype.toLowerCase().includes(input.type ?? ''))
         );
     }
 
