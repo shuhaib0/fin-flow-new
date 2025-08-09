@@ -1,3 +1,6 @@
+
+'use client';
+
 import { AiChat } from "@/components/ai/ai-chat";
 import withAuth from "@/components/auth/withAuth";
 
