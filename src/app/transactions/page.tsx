@@ -8,10 +8,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ChartOfAccounts } from '@/components/accounts/chart-of-accounts';
 import type { Account, JournalEntry, Transaction } from '@/lib/types';
 import { JournalList } from '@/components/transactions/journal-list';
-import { accounts as mockAccounts, journalEntries as mockJournalEntries } from '@/lib/data';
+import { accounts as mockAccounts, journalEntries as mockJournalEntries, invoices as mockInvoices } from '@/lib/data';
 import { SummaryCard } from '@/components/dashboard/summary-card';
 import { TransactionActions } from '@/components/transactions/transaction-actions';
-import { DollarSign, Landmark, Shield } from 'lucide-react';
+import { Wallet, CircleDollarSign, AlertTriangle, Gauge } from 'lucide-react';
+import { subMonths, isAfter } from 'date-fns';
 
 function AccountingPage() {
     const [accounts, setAccounts] = useState<Account[]>([]);
@@ -32,11 +33,31 @@ function AccountingPage() {
         // and update account balances.
     };
 
-    const calculateTotal = (type: 'asset' | 'liability' | 'equity') => {
-        return accounts
-            .filter(acc => acc.type === type)
-            .reduce((sum, acc) => sum + acc.balance, 0);
+    const getAccountBalance = (accountSubtype: string, accountType?: AccountType): number => {
+      const account = accounts.find(a => 
+        a.subtype.toLowerCase() === accountSubtype.toLowerCase() &&
+        (accountType ? a.type === accountType : true)
+      );
+      return account?.balance || 0;
     };
+    
+    const cashAvailable = getAccountBalance('cash', 'asset');
+    const accountsReceivable = getAccountBalance('accounts receivable', 'asset');
+    const accountsPayable = getAccountBalance('accounts payable', 'liability');
+    
+    const oneMonthAgo = subMonths(new Date(), 1);
+    const recentExpenses = journalEntries
+        .flatMap(entry => entry.lines.map(line => ({ ...line, date: new Date(entry.date) })))
+        .filter(line => {
+            const account = accounts.find(a => a.id === line.accountId);
+            return account?.type === 'expense' && isAfter(line.date, oneMonthAgo) && line.debit > 0;
+        })
+        .reduce((sum, line) => sum + line.debit, 0);
+
+    const monthlyBurn = recentExpenses > 0 ? recentExpenses : 7200; // Fallback for mock data
+    const runway = cashAvailable > 0 && monthlyBurn > 0 ? (cashAvailable / monthlyBurn) : 0;
+    const pendingInvoicesCount = mockInvoices.filter(inv => inv.status === 'sent' || inv.status === 'overdue').length;
+
 
     if (loading) {
         return <div>Loading...</div>; // Replace with Skeleton components if preferred
@@ -52,27 +73,30 @@ function AccountingPage() {
             <TransactionActions accounts={accounts} onAddTransaction={handleAddTransaction} />
         </div>
         
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
             <SummaryCard
-                title="Total Assets"
-                value={`$${calculateTotal('asset').toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
-                icon={<Landmark className="size-5 text-muted-foreground" />}
-                change="Sum of all asset accounts"
-                href="/transactions"
+                title="Cash Available"
+                value={`$${cashAvailable.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                icon={<Wallet className="size-5 text-muted-foreground" />}
+                change="Your current cash balance"
             />
              <SummaryCard
-                title="Total Liabilities"
-                value={`$${calculateTotal('liability').toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
-                icon={<DollarSign className="size-5 text-muted-foreground" />}
-                change="Sum of all liability accounts"
-                href="/transactions"
+                title="Payments Coming In (AR)"
+                value={`$${accountsReceivable.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                icon={<CircleDollarSign className="size-5 text-muted-foreground" />}
+                change={`From ${pendingInvoicesCount} clients`}
             />
              <SummaryCard
-                title="Total Equity"
-                value={`$${calculateTotal('equity').toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
-                icon={<Shield className="size-5 text-muted-foreground" />}
-                change="Sum of all equity accounts"
-                href="/transactions"
+                title="Bills to Pay (AP)"
+                value={`$${accountsPayable.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                icon={<AlertTriangle className="size-5 text-muted-foreground" />}
+                change="Total amount you owe"
+            />
+            <SummaryCard
+                title="Runway"
+                value={`${runway.toFixed(1)} months`}
+                icon={<Gauge className="size-5 text-muted-foreground" />}
+                change={`At $${monthlyBurn.toLocaleString()}/month burn`}
             />
         </div>
 

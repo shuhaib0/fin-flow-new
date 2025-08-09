@@ -33,5 +33,5 @@ export function SummaryCard({ title, value, change, icon, href }: SummaryCardPro
     );
   }
 
-  return <div className="rounded-lg">{cardContent}</div>;
+  return <div className="rounded-lg h-full">{cardContent}</div>;
 }
