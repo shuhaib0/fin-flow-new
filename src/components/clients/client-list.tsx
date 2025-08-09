@@ -106,7 +106,8 @@ export function ClientList({ clients, onDeleteClient }: ClientListProps) {
               <TableHead>Company Name</TableHead>
               <TableHead>Contact Person</TableHead>
               <TableHead>Last Activity</TableHead>
-              <TableHead>Total Revenue</TableHead>
+              <TableHead>Lifetime Value</TableHead>
+              <TableHead>Balance (AR)</TableHead>
               <TableHead>Status</TableHead>
               <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
@@ -123,6 +124,7 @@ export function ClientList({ clients, onDeleteClient }: ClientListProps) {
                   <TableCell>{client.contactPerson}</TableCell>
                   <TableCell>{client.lastActivity ? format(new Date(client.lastActivity), 'PPP') : 'N/A'}</TableCell>
                   <TableCell>${(client.totalRevenue || 0).toLocaleString()}</TableCell>
+                  <TableCell className="font-mono">${(client.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className={cn('border-0', statusStyles[client.status])}>
                       {statusDisplay[client.status]}
@@ -153,7 +155,7 @@ export function ClientList({ clients, onDeleteClient }: ClientListProps) {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center">
+                <TableCell colSpan={7} className="h-24 text-center">
                   No clients found.
                 </TableCell>
               </TableRow>

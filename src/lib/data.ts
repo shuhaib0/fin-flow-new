@@ -31,6 +31,7 @@ export let clients: Client[] = [
     updatedAt: subDays(now, 5).toISOString(),
     lastActivity: subDays(now, 5).toISOString(),
     totalRevenue: 75000,
+    balance: 0,
   },
   {
     id: '2',
@@ -46,6 +47,7 @@ export let clients: Client[] = [
     updatedAt: subDays(now, 20).toISOString(),
     lastActivity: subDays(now, 20).toISOString(),
     totalRevenue: 25000,
+    balance: 25000,
   },
   {
     id: '3',
@@ -60,6 +62,7 @@ export let clients: Client[] = [
     updatedAt: subDays(now, 10).toISOString(),
     lastActivity: subDays(now, 10).toISOString(),
     totalRevenue: 0,
+    balance: 0,
   },
 ];
 
