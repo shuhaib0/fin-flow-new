@@ -1,5 +1,5 @@
 
-import type { Client, Invoice, Quotation, Proposal, Account, Transaction, AppUser } from './types';
+import type { Client, Invoice, Quotation, Proposal, Account, AppUser, JournalEntry } from './types';
 import { subDays, addDays } from 'date-fns';
 
 const now = new Date();
@@ -11,7 +11,7 @@ export const users: AppUser[] = [
         tenantId: 'tenant-1',
         role: 'admin',
     }
-]
+];
 
 export let clients: Client[] = [
   {
@@ -62,46 +62,107 @@ export let clients: Client[] = [
   },
 ];
 
+export let accounts: Account[] = [
+    // Assets (1000-1999)
+    { id: 'acc_cash', tenantId: 'tenant-1', name: 'Cash', accountNumber: '1010', type: 'asset', subtype: 'Cash', balance: 50000, currency: 'USD', inactive: false, createdAt: new Date().toISOString() },
+    { id: 'acc_ar', tenantId: 'tenant-1', name: 'Accounts Receivable', accountNumber: '1200', type: 'asset', subtype: 'Accounts Receivable', balance: 25000, currency: 'USD', inactive: false, createdAt: new Date().toISOString() },
+    
+    // Liabilities (2000-2999)
+    { id: 'acc_ap', tenantId: 'tenant-1', name: 'Accounts Payable', accountNumber: '2010', type: 'liability', subtype: 'Accounts Payable', balance: 2000, currency: 'USD', inactive: false, createdAt: new Date().toISOString() },
+    
+    // Equity (3000-3999)
+    { id: 'acc_equity', tenantId: 'tenant-1', name: 'Owner\'s Equity', accountNumber: '3000', type: 'equity', subtype: 'Retained Earnings', balance: 73000, currency: 'USD', inactive: false, createdAt: new Date().toISOString() },
+    
+    // Income (4000-4999)
+    { id: 'acc_income_consulting', tenantId: 'tenant-1', name: 'Consulting Income', accountNumber: '4000', type: 'income', subtype: 'Consulting', balance: 0, currency: 'USD', inactive: false, createdAt: new Date().toISOString() },
+    
+    // Expenses (5000-5999)
+    { id: 'acc_expense_software', tenantId: 'tenant-1', name: 'Software', accountNumber: '5010', type: 'expense', subtype: 'Software', balance: 0, currency: 'USD', inactive: false, createdAt: new Date().toISOString() },
+];
+
 export let invoices: Invoice[] = [
   {
     id: 'inv-001',
     tenantId: 'tenant-1',
     invoiceNumber: 'INV-001',
     clientId: '1',
-    client: {
-        id: '1',
-        name: 'Innovate Inc.',
-        email: 'john.doe@innovate.com',
-        address: '123 Tech Park, Silicon Valley, CA'
-    },
-    items: [
-      { description: 'Q3 Consulting Services', quantity: 1, unitPrice: 50000 },
-      { description: 'Cloud Infrastructure Setup', quantity: 1, unitPrice: 25000 },
-    ],
+    client: { id: '1', name: 'Innovate Inc.', email: 'john.doe@innovate.com', address: '123 Tech Park, Silicon Valley, CA' },
+    items: [{ description: 'Q3 Consulting Services', quantity: 1, unitPrice: 75000 }],
     totalAmount: 75000,
+    paidAmount: 75000,
+    balance: 0,
     status: 'paid',
     issueDate: subDays(now, 45).toISOString(),
     dueDate: subDays(now, 15).toISOString(),
     currency: 'USD',
+    journalEntryId: 'je-001',
   },
   {
     id: 'inv-002',
     tenantId: 'tenant-1',
     invoiceNumber: 'INV-002',
     clientId: '2',
-    client: {
-        id: '2',
-        name: 'Synergy Corp',
-        email: 'jane.smith@synergy.com',
-        address: '456 Business Blvd, New York, NY'
-    },
+    client: { id: '2', name: 'Synergy Corp', email: 'jane.smith@synergy.com', address: '456 Business Blvd, New York, NY' },
     items: [{ description: 'Initial Project Retainer', quantity: 1, unitPrice: 25000 }],
     totalAmount: 25000,
+    paidAmount: 0,
+    balance: 25000,
     status: 'sent',
     issueDate: subDays(now, 20).toISOString(),
     dueDate: addDays(now, 10).toISOString(),
     currency: 'USD',
+    journalEntryId: 'je-002',
   },
+];
+
+export let journalEntries: JournalEntry[] = [
+    {
+        id: 'je-001',
+        tenantId: 'tenant-1',
+        date: subDays(now, 45).toISOString(),
+        description: 'Invoice INV-001 for Innovate Inc.',
+        referenceType: 'invoice',
+        referenceId: 'inv-001',
+        lines: [
+            { accountId: 'acc_ar', debit: 75000, credit: 0, memo: 'A/R for INV-001' },
+            { accountId: 'acc_income_consulting', debit: 0, credit: 75000, memo: 'Income for INV-001' }
+        ]
+    },
+    {
+        id: 'je-001-payment',
+        tenantId: 'tenant-1',
+        date: subDays(now, 15).toISOString(),
+        description: 'Payment for Invoice INV-001',
+        referenceType: 'payment',
+        referenceId: 'inv-001',
+        lines: [
+            { accountId: 'acc_cash', debit: 75000, credit: 0 },
+            { accountId: 'acc_ar', debit: 0, credit: 75000 }
+        ]
+    },
+    {
+        id: 'je-002',
+        tenantId: 'tenant-1',
+        date: subDays(now, 20).toISOString(),
+        description: 'Invoice INV-002 for Synergy Corp',
+        referenceType: 'invoice',
+        referenceId: 'inv-002',
+        lines: [
+            { accountId: 'acc_ar', debit: 25000, credit: 0, memo: 'A/R for INV-002' },
+            { accountId: 'acc_income_consulting', debit: 0, credit: 25000, memo: 'Income for INV-002' }
+        ]
+    },
+    { 
+        id: 'je-003',
+        tenantId: 'tenant-1', 
+        date: subDays(now, 5).toISOString(), 
+        description: 'Figma Subscription', 
+        referenceType: 'expense',
+        lines: [
+            { accountId: 'acc_expense_software', debit: 500, credit: 0 },
+            { accountId: 'acc_cash', credit: 500, debit: 0 }
+        ]
+    }
 ];
 
 export let quotations: Quotation[] = [
@@ -110,11 +171,7 @@ export let quotations: Quotation[] = [
         tenantId: 'tenant-1',
         quotationNumber: 'QUO-2024-001',
         clientId: '3',
-        client: {
-            id: '3',
-            name: 'Quantum Solutions',
-            email: 'peter.jones@quantum.com',
-        },
+        client: { id: '3', name: 'Quantum Solutions', email: 'peter.jones@quantum.com' },
         items: [
             { description: 'Discovery Workshop', quantity: 1, unitPrice: 5000 },
             { description: 'Phase 1 Development', quantity: 1, unitPrice: 45000 },
@@ -128,32 +185,3 @@ export let quotations: Quotation[] = [
 ];
 
 export let proposals: Proposal[] = [];
-
-export let accounts: Account[] = [
-    { id: 'acc_cash', tenantId: 'tenant-1', name: 'Cash', type: 'asset', subtype: 'Cash', balance: 50000, currency: 'USD', createdAt: new Date().toISOString() },
-    { id: 'acc_ar', tenantId: 'tenant-1', name: 'Accounts Receivable', type: 'asset', subtype: 'AR', balance: 25000, currency: 'USD', createdAt: new Date().toISOString() },
-    { id: 'acc_income', tenantId: 'tenant-1', name: 'Sales', type: 'income', subtype: 'Sales', balance: 75000, currency: 'USD', createdAt: new Date().toISOString() },
-    { id: 'acc_expense_software', tenantId: 'tenant-1', name: 'Software', type: 'expense', subtype: 'Software', balance: 5000, currency: 'USD', createdAt: new Date().toISOString() },
-];
-
-export let transactions: Transaction[] = [
-    { 
-        id: 'txn_1', 
-        tenantId: 'tenant-1', 
-        date: subDays(now, 15).toISOString(), 
-        amount: 75000, 
-        description: 'Payment for INV-001', 
-        accountId: 'acc_income', 
-        paymentAccountId: 'acc_cash', 
-        referenceId: 'inv-001' 
-    },
-    { 
-        id: 'txn_2', 
-        tenantId: 'tenant-1', 
-        date: subDays(now, 5).toISOString(), 
-        amount: 500, 
-        description: 'Figma Subscription', 
-        accountId: 'acc_expense_software',
-        paymentAccountId: 'acc_cash', 
-    }
-];

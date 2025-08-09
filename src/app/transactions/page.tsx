@@ -3,54 +3,38 @@
 
 import { useState, useEffect } from 'react';
 import withAuth from "@/components/auth/withAuth";
-import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ChartOfAccounts } from '@/components/accounts/chart-of-accounts';
-import * as accountService from '@/lib/services/accountService';
-import * as journalService from '@/lib/services/journalService';
 import type { Account, JournalEntry } from '@/lib/types';
-import { Skeleton } from '@/components/ui/skeleton';
 import { JournalList } from '@/components/transactions/journal-list';
 import { Button } from '@/components/ui/button';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, DollarSign, Landmark, Shield } from 'lucide-react';
+import { accounts as mockAccounts, journalEntries as mockJournalEntries } from '@/lib/data';
+import { SummaryCard } from '@/components/dashboard/summary-card';
 
 function AccountingPage() {
-    const { appUser } = useAuth();
     const [accounts, setAccounts] = useState<Account[]>([]);
     const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        async function loadData() {
-            if (!appUser?.tenantId) return;
-            try {
-                setLoading(true);
-                const [accs, entries] = await Promise.all([
-                    accountService.getAllAccounts(appUser.tenantId),
-                    journalService.getAllJournalEntries(appUser.tenantId),
-                ]);
-                setAccounts(accs);
-                setJournalEntries(entries);
-            } catch (error) {
-                console.error("Failed to load accounting data:", error);
-            } finally {
-                setLoading(false);
-            }
-        }
-        loadData();
-    }, [appUser]);
+        // Using mock data
+        setAccounts(mockAccounts);
+        setJournalEntries(mockJournalEntries);
+        setLoading(false);
+    }, []);
+
+    const calculateTotal = (type: 'asset' | 'liability' | 'equity') => {
+        return accounts
+            .filter(acc => acc.type === type)
+            .reduce((sum, acc) => sum + acc.balance, 0);
+    };
 
     if (loading) {
-        return (
-            <div className="space-y-4">
-                <Skeleton className="h-10 w-1/4" />
-                <Skeleton className="h-12 w-1/2" />
-                <Skeleton className="h-64 w-full" />
-            </div>
-        );
+        return <div>Loading...</div>; // Replace with Skeleton components if preferred
     }
-    
+
   return (
     <div className="flex flex-col gap-8">
        <div className="flex items-center justify-between">
@@ -62,6 +46,27 @@ function AccountingPage() {
                 <PlusCircle className="mr-2 h-4 w-4" />
                 New Entry
             </Button>
+        </div>
+        
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <SummaryCard
+                title="Total Assets"
+                value={`$${calculateTotal('asset').toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                icon={<Landmark className="size-5 text-muted-foreground" />}
+                change="Sum of all asset accounts"
+            />
+             <SummaryCard
+                title="Total Liabilities"
+                value={`$${calculateTotal('liability').toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                icon={<DollarSign className="size-5 text-muted-foreground" />}
+                change="Sum of all liability accounts"
+            />
+             <SummaryCard
+                title="Total Equity"
+                value={`$${calculateTotal('equity').toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
+                icon={<Shield className="size-5 text-muted-foreground" />}
+                change="Sum of all equity accounts"
+            />
         </div>
 
         <Tabs defaultValue="chart-of-accounts" className="w-full">
