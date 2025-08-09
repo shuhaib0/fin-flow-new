@@ -43,6 +43,17 @@ const expenseSchema = z.object({
 
 type ExpenseFormData = z.infer<typeof expenseSchema>;
 
+const incomeSchema = z.object({
+    description: z.string().min(1, 'Description is required'),
+    amount: z.coerce.number().positive("Amount must be positive"),
+    accountId: z.string().min(1, 'Category is required'),
+    receivedInAccountId: z.string().min(1, 'Received in account is required'),
+    date: z.date({ required_error: 'Date is required' }),
+});
+
+type IncomeFormData = z.infer<typeof incomeSchema>;
+
+
 interface TransactionActionsProps {
     accounts: Account[];
     onAddTransaction: (data: Omit<Transaction, 'id' | 'tenantId'>) => void;
@@ -50,9 +61,10 @@ interface TransactionActionsProps {
 
 export function TransactionActions({ accounts, onAddTransaction }: TransactionActionsProps) {
   const [isExpenseOpen, setIsExpenseOpen] = useState(false);
+  const [isIncomeOpen, setIsIncomeOpen] = useState(false);
   const { toast } = useToast();
 
-  const form = useForm<ExpenseFormData>({
+  const expenseForm = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseSchema),
     defaultValues: {
       description: '',
@@ -63,7 +75,18 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
     },
   });
 
-  const onSubmit = (values: ExpenseFormData) => {
+  const incomeForm = useForm<IncomeFormData>({
+    resolver: zodResolver(incomeSchema),
+    defaultValues: {
+        description: '',
+        amount: 0,
+        accountId: '',
+        receivedInAccountId: '',
+        date: new Date(),
+    },
+  });
+
+  const onExpenseSubmit = (values: ExpenseFormData) => {
     onAddTransaction({
         ...values,
         date: values.date.toISOString(),
@@ -73,7 +96,7 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
       description: `The expense has been successfully recorded.`,
     });
     setIsExpenseOpen(false);
-    form.reset({
+    expenseForm.reset({
       description: '',
       amount: 0,
       accountId: '',
@@ -82,8 +105,32 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
     });
   };
 
+  const onIncomeSubmit = (values: IncomeFormData) => {
+    // We can reuse onAddTransaction by mapping the fields
+    onAddTransaction({
+        description: values.description,
+        amount: values.amount,
+        accountId: values.accountId,
+        paymentAccountId: values.receivedInAccountId, // In this context, it's where the money came into
+        date: values.date.toISOString(),
+    });
+    toast({
+        title: 'Income Added',
+        description: 'The income has been successfully recorded.',
+    });
+    setIsIncomeOpen(false);
+    incomeForm.reset({
+        description: '',
+        amount: 0,
+        accountId: '',
+        receivedInAccountId: '',
+        date: new Date(),
+    });
+  };
+
   const expenseAccounts = accounts.filter(a => a.type === 'expense');
-  const assetAccounts = accounts.filter(a => a.type === 'asset');
+  const incomeAccounts = accounts.filter(a => a.type === 'income');
+  const assetAccounts = accounts.filter(a => a.type === 'asset' && (a.subtype.toLowerCase() === 'cash' || a.subtype.toLowerCase() === 'bank'));
 
   return (
     <>
@@ -96,7 +143,7 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
-          <DropdownMenuItem onSelect={() => alert('Add Income clicked')}>Add Income</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setIsIncomeOpen(true)}>Add Income</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setIsExpenseOpen(true)}>Add Expense</DropdownMenuItem>
            <DropdownMenuItem onSelect={() => alert('Record Payment clicked')}>Record Payment</DropdownMenuItem>
            <DropdownMenuSeparator />
@@ -109,9 +156,9 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
           <DialogHeader>
             <DialogTitle>Add New Expense</DialogTitle>
           </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-               <FormField control={form.control} name="description" render={({ field }) => (
+          <Form {...expenseForm}>
+            <form onSubmit={expenseForm.handleSubmit(onExpenseSubmit)} className="space-y-4">
+               <FormField control={expenseForm.control} name="description" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl><Input placeholder="e.g., Software subscription" {...field} /></FormControl>
@@ -120,14 +167,14 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
               )} />
 
               <div className="grid grid-cols-2 gap-4">
-                  <FormField control={form.control} name="amount" render={({ field }) => (
+                  <FormField control={expenseForm.control} name="amount" render={({ field }) => (
                       <FormItem>
                       <FormLabel>Amount</FormLabel>
                       <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
                       <FormMessage />
                       </FormItem>
                   )} />
-                  <FormField control={form.control} name="date" render={({ field }) => (
+                  <FormField control={expenseForm.control} name="date" render={({ field }) => (
                       <FormItem className="flex flex-col">
                       <FormLabel>Date</FormLabel>
                       <Popover><PopoverTrigger asChild>
@@ -146,7 +193,7 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
               </div>
               
               <div className="grid grid-cols-2 gap-4">
-                    <FormField control={form.control} name="accountId" render={({ field }) => (
+                    <FormField control={expenseForm.control} name="accountId" render={({ field }) => (
                     <FormItem>
                         <FormLabel>Category</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
@@ -160,7 +207,7 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
                         <FormMessage />
                     </FormItem>
                     )} />
-                    <FormField control={form.control} name="paymentAccountId" render={({ field }) => (
+                    <FormField control={expenseForm.control} name="paymentAccountId" render={({ field }) => (
                     <FormItem>
                         <FormLabel>Paid From</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
@@ -179,6 +226,87 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
               <DialogFooter className="pt-4">
                 <DialogClose asChild><Button type="button" variant="secondary">Cancel</Button></DialogClose>
                 <Button type="submit">Add Expense</Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isIncomeOpen} onOpenChange={setIsIncomeOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Add New Income</DialogTitle>
+          </DialogHeader>
+          <Form {...incomeForm}>
+            <form onSubmit={incomeForm.handleSubmit(onIncomeSubmit)} className="space-y-4">
+               <FormField control={incomeForm.control} name="description" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl><Input placeholder="e.g., Consulting project" {...field} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              <div className="grid grid-cols-2 gap-4">
+                  <FormField control={incomeForm.control} name="amount" render={({ field }) => (
+                      <FormItem>
+                      <FormLabel>Amount</FormLabel>
+                      <FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl>
+                      <FormMessage />
+                      </FormItem>
+                  )} />
+                  <FormField control={incomeForm.control} name="date" render={({ field }) => (
+                      <FormItem className="flex flex-col">
+                      <FormLabel>Date</FormLabel>
+                      <Popover><PopoverTrigger asChild>
+                          <FormControl>
+                          <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                              {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                          </FormControl>
+                      </PopoverTrigger><PopoverContent className="w-auto p-0" align="start">
+                          <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                      </PopoverContent></Popover>
+                      <FormMessage />
+                      </FormItem>
+                  )} />
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                    <FormField control={incomeForm.control} name="accountId" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Category</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger></FormControl>
+                        <SelectContent>
+                            {incomeAccounts.map(acc => (
+                                <SelectItem key={acc.id} value={acc.id}>{acc.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                    )} />
+                    <FormField control={incomeForm.control} name="receivedInAccountId" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Received In</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger></FormControl>
+                        <SelectContent>
+                            {assetAccounts.map(acc => (
+                                <SelectItem key={acc.id} value={acc.id}>{acc.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                    )} />
+                </div>
+              
+              <DialogFooter className="pt-4">
+                <DialogClose asChild><Button type="button" variant="secondary">Cancel</Button></DialogClose>
+                <Button type="submit">Add Income</Button>
               </DialogFooter>
             </form>
           </Form>
