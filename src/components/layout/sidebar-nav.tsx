@@ -60,10 +60,10 @@ export function SidebarNav() {
       icon: <Briefcase />,
       children: [
         { href: '/transactions', label: 'Journal', icon: <Receipt /> },
+        { href: '/bills', label: 'Bills', icon: <Receipt /> },
       ] 
     },
     { href: '/invoices', label: 'Sales', icon: <FileText /> },
-    { href: '/bills', label: 'Bills', icon: <Receipt /> },
     { href: '/clients', label: 'Clients', icon: <Users /> },
     { href: '/reports', label: 'Reports', icon: <BarChart /> },
     { href: '/ai-assistant', label: 'AI Assistant', icon: <Bot /> },
