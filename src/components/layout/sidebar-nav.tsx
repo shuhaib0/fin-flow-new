@@ -6,7 +6,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, useSidebar } from '@/components/ui/sidebar';
-import { Bot, Home, Users, FileText, Receipt, LogOut, Settings, BarChart, Briefcase, ChevronDown, Target } from 'lucide-react';
+import { Bot, Home, Users, FileText, Receipt, LogOut, Settings, BarChart, Briefcase, ChevronDown, Target, Clock } from 'lucide-react';
 import { auth } from '@/lib/firebase/config';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
@@ -61,6 +61,8 @@ export function SidebarNav() {
       label: 'Accounting', 
       icon: <Briefcase />,
       children: [
+        { href: '/accounting', label: 'Overview', icon: <Home /> },
+        { href: '/accounting/ar', label: 'AR Aging', icon: <Clock /> },
         { href: '/transactions', label: 'Journal', icon: <Receipt /> },
         { href: '/bills', label: 'Bills', icon: <Receipt /> },
       ] 
@@ -88,9 +90,15 @@ export function SidebarNav() {
         return item.children.some(child => {
             if (child.href.includes('?')) {
                 const [path, query] = child.href.split('?');
-                return pathname === path && new URLSearchParams(window.location.search).get('view') === new URLSearchParams(query).get('view');
+                const searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+                const queryParams = new URLSearchParams(query);
+                return pathname === path && searchParams.get('view') === queryParams.get('view');
             }
-            return pathname.startsWith(child.href)
+            // Handle exact match for parent route
+            if(child.href === item.href) {
+                return pathname === child.href;
+            }
+            return pathname.startsWith(child.href) && pathname !== item.href;
         });
     }
     return false;
@@ -99,6 +107,18 @@ export function SidebarNav() {
   const getTopLevelHref = (item: MenuItem) => {
     // For parent items, link to its own href
     return item.href;
+  }
+
+  const isLinkActive = (item: MenuItem) => {
+      if (item.children) {
+          // If it's a parent item, it's active if the current path is its own href
+          // AND no sub-item is currently active (to avoid highlighting the parent when a child is active)
+          // Exception: Accounting Overview IS the parent href, so it should be active.
+          const isChildActive = item.children.some(child => pathname.startsWith(child.href) && child.href !== item.href);
+          
+          return pathname.startsWith(item.href) && !isChildActive;
+      }
+      return pathname === item.href;
   }
 
 
@@ -115,7 +135,7 @@ export function SidebarNav() {
                     <div className="relative">
                        <SidebarMenuButton
                             asChild
-                            isActive={pathname === item.href && !isSubItemActive(item)}
+                            isActive={isLinkActive(item)}
                             tooltip={item.label}
                             className="w-full justify-between pr-2"
                         >
@@ -124,19 +144,23 @@ export function SidebarNav() {
                                     {item.icon}
                                     <span>{item.label}</span>
                                 </div>
-                                <CollapsibleTrigger asChild>
-                                   <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0">
-                                     <ChevronDown className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:-rotate-180" />
-                                   </Button>
-                                </CollapsibleTrigger>
                              </Link>
                         </SidebarMenuButton>
+                         <CollapsibleTrigger asChild>
+                            <Button variant="ghost" size="icon" className="absolute right-1 top-[5px] h-6 w-6 shrink-0">
+                                <ChevronDown className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:-rotate-180" />
+                            </Button>
+                        </CollapsibleTrigger>
                     </div>
                     <CollapsibleContent>
                         <SidebarMenuSub>
                             {item.children.map(child => (
                                 <SidebarMenuSubItem key={child.href}>
-                                    <SidebarMenuSubButton asChild isActive={pathname.startsWith(child.href)}>
+                                    <SidebarMenuSubButton asChild isActive={
+                                        child.href.includes('?') 
+                                        ? pathname === child.href.split('?')[0] && new URLSearchParams(window.location.search).get('view') === new URLSearchParams(child.href.split('?')[1]).get('view')
+                                        : pathname === child.href
+                                    }>
                                         <Link href={child.href}>
                                             {child.icon}
                                             <span>{child.label}</span>
