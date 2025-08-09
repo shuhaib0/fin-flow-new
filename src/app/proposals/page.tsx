@@ -11,6 +11,7 @@ import { proposals as mockProposals } from '@/lib/data';
 import { FileSignature } from 'lucide-react';
 import { ProposalList } from '@/components/proposals/proposal-list';
 import { ProposalActions } from '@/components/proposals/proposal-actions';
+import * as clientService from '@/lib/services/clientService';
 
 function ProposalsPage() {
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -37,11 +38,28 @@ function ProposalsPage() {
     }
   }, [appUser, toast]);
 
-  const handleConvertProposal = (proposalId: string) => {
-    toast({
-      title: 'Proposal Converted',
-      description: `Proposal has been converted to a quotation. (This is a mock action)`,
-    });
+  const handleConvertProposal = async (proposalId: string) => {
+    if (!appUser?.tenantId) return;
+    
+    const proposal = proposals.find(p => p.id === proposalId);
+    if (!proposal) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Proposal not found.' });
+        return;
+    }
+
+    try {
+      // Update the client's status to 'won'
+      await clientService.updateClientStatus(proposal.clientId, 'won', appUser.tenantId);
+      
+      toast({
+        title: 'Proposal Accepted!',
+        description: `Client ${proposal.client.name} status updated to "Won".`,
+      });
+      // In a real app, you would also likely convert the proposal to a quotation or invoice here.
+    } catch (error) {
+       console.error("Failed to update client status:", error);
+       toast({ variant: 'destructive', title: 'Error', description: 'Could not update client status.' });
+    }
   };
 
   return (

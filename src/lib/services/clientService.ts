@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { Client } from '@/lib/types';
+import type { Client, ClientStatus } from '@/lib/types';
 import { clients as mockClients } from '@/lib/data';
 
 // MOCK SERVICE
@@ -38,6 +38,16 @@ export async function updateClient(clientId: string, updatedData: Partial<Client
     );
     return Promise.resolve();
 }
+
+export async function updateClientStatus(clientId: string, status: ClientStatus, tenantId: string): Promise<void> {
+    clients = clients.map(c => 
+        c.id === clientId && c.tenantId === tenantId
+        ? { ...c, status, updatedAt: new Date().toISOString(), lastActivity: new Date().toISOString() } 
+        : c
+    );
+    return Promise.resolve();
+}
+
 
 export async function deleteClient(clientId: string, tenantId: string): Promise<void> {
     clients = clients.filter(c => c.id !== clientId);
