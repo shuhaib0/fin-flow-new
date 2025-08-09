@@ -3,12 +3,13 @@
 
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export function QuotationActions() {
+  const router = useRouter();
+
   const handleNewQuotation = () => {
-    // In a real implementation, this would likely navigate to a new page
-    // or open a dialog form for creating a quotation.
-    alert('New Quotation button clicked! (Functionality to be implemented)');
+    router.push('/quotations/new');
   };
 
   return (

@@ -6,6 +6,7 @@
 
 
 
+
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -237,6 +238,15 @@ export interface InvoiceFormData {
   currency: string;
   notes?: string;
   items: InvoiceItem[];
+}
+
+export interface QuotationFormData {
+    clientId: string;
+    status: QuotationStatus;
+    issueDate: Date;
+    dueDate: Date;
+    notes?: string;
+    items: InvoiceItem[];
 }
 
 export interface ProposalFormData {

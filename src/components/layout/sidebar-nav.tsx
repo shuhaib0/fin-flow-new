@@ -83,7 +83,15 @@ export function SidebarNav() {
   
   const isSubItemActive = (item: MenuItem) => {
     if (item.children) {
-        return item.children.some(child => pathname.startsWith(child.href));
+        // A sub-item is active if the current path starts with the child's href,
+        // but we need to handle the special case for invoices with query params.
+        return item.children.some(child => {
+            if (child.href.includes('?')) {
+                const [path, query] = child.href.split('?');
+                return pathname === path && new URLSearchParams(window.location.search).get('view') === new URLSearchParams(query).get('view');
+            }
+            return pathname.startsWith(child.href)
+        });
     }
     return false;
   }
