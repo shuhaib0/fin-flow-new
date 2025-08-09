@@ -1,5 +1,6 @@
 
-import type { Client, Invoice, Quotation, Proposal, Account, AppUser, JournalEntry } from './types';
+
+import type { Client, Invoice, Quotation, Proposal, Account, AppUser, JournalEntry, CatalogItem } from './types';
 import { subDays, addDays } from 'date-fns';
 
 const now = new Date();
@@ -185,3 +186,11 @@ export let quotations: Quotation[] = [
 ];
 
 export let proposals: Proposal[] = [];
+
+export let catalogItems: CatalogItem[] = [
+    { id: 'cat-1', tenantId: 'tenant-1', name: 'Standard Website Package', description: '5-page responsive website design and development.', unitPrice: 5000 },
+    { id: 'cat-2', tenantId: 'tenant-1', name: 'E-commerce Store Package', description: 'Full e-commerce setup with up to 50 products.', unitPrice: 12000 },
+    { id: 'cat-3', tenantId: 'tenant-1', name: 'Monthly SEO Service', description: 'Ongoing SEO optimization and reporting.', unitPrice: 1500 },
+    { id: 'cat-4', tenantId: 'tenant-1', name: 'Consulting Hour', description: 'One hour of strategic consulting.', unitPrice: 250 },
+    { id: 'cat-5', tenantId: 'tenant-1', name: 'Logo Design', description: 'Includes 3 concepts and final vector files.', unitPrice: 1200 },
+];

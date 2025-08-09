@@ -2,6 +2,7 @@
 
 
 
+
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -241,4 +242,14 @@ export interface Transaction {
     accountId: string;
     paymentAccountId: string;
     date: string; // ISO String
+}
+
+export interface CatalogItem {
+    id: string;
+    tenantId: string;
+    name: string;
+    sku?: string;
+    description: string;
+    unitPrice: number;
+    taxClass?: string; // e.g., 'standard', 'zero-rated', 'exempt'
 }

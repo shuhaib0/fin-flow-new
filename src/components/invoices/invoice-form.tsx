@@ -13,11 +13,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, PlusCircle, Trash2, Save, Loader2 } from 'lucide-react';
-import type { Client } from '@/lib/types';
+import type { Client, CatalogItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import type { Invoice, InvoiceStatus } from '@/lib/types';
 import { Card, CardContent } from '../ui/card';
+import { catalogItems } from '@/lib/data';
+import { InvoiceItemSelect } from './invoice-item-select';
 
 const invoiceItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
@@ -163,9 +165,12 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
                 <div className="space-y-2">
                     {fields.map((field, index) => (
                     <div key={field.id} className="grid grid-cols-12 gap-2 items-start">
-                        <FormField control={form.control} name={`items.${index}.description`} render={({ field }) => (
-                        <FormItem className="col-span-6"><FormControl><Input placeholder="Item description" {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
+                        <div className="col-span-6">
+                            <InvoiceItemSelect form={form} index={index} />
+                            <FormField control={form.control} name={`items.${index}.description`} render={({ field }) => (
+                                <FormItem className="sr-only"><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                        </div>
                         <FormField control={form.control} name={`items.${index}.quantity`} render={({ field }) => (
                         <FormItem className="col-span-2"><FormControl><Input type="number" placeholder="Qty" {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
