@@ -16,9 +16,11 @@ import type { Proposal, ProposalStatus } from '@/lib/types';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, FileCheck, Edit, Trash2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { MoreHorizontal, FileCheck, Edit, Trash2, Download } from 'lucide-react';
+import { cn, handleDownload } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { generateProposalPdf } from '@/lib/pdf-generator';
+import { useCompany } from '@/context/CompanyContext';
 
 const statusStyles: Record<ProposalStatus, string> = {
   draft: 'bg-gray-100 text-gray-800 border-gray-200',
@@ -36,6 +38,21 @@ interface ProposalListProps {
 export function ProposalList({ proposals, onConvertToQuotation }: ProposalListProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const { companyProfile } = useCompany();
+
+  const downloadProposal = (proposal: Proposal) => {
+     try {
+      const blob = generateProposalPdf(proposal, companyProfile);
+      handleDownload(blob, `PROPOSAL-${proposal.proposalNumber}.pdf`);
+    } catch (error) {
+      console.error("Failed to generate PDF:", error);
+      toast({
+        variant: "destructive",
+        title: "Download Failed",
+        description: "There was a problem generating the PDF.",
+      });
+    }
+  };
 
   return (
     <div className="rounded-md border">
@@ -79,6 +96,10 @@ export function ProposalList({ proposals, onConvertToQuotation }: ProposalListPr
                         <DropdownMenuItem disabled>
                            <Edit className="mr-2 h-4 w-4" />
                            <span>View / Edit</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => downloadProposal(proposal)}>
+                           <Download className="mr-2 h-4 w-4" />
+                           <span>Download PDF</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => onConvertToQuotation(proposal.id)}>
                            <FileCheck className="mr-2 h-4 w-4" />
