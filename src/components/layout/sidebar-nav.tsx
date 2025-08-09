@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter } from '@/components/ui/sidebar';
-import { Bot, Home, Users, FileText, Receipt, LogOut, Settings, BarChart } from 'lucide-react';
+import { Bot, Home, Users, FileText, Receipt, LogOut, Settings, BarChart, Briefcase } from 'lucide-react';
 import { auth } from '@/lib/firebase/config';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
@@ -43,6 +43,7 @@ export function SidebarNav() {
 
   const menuItems = [
     { href: '/', label: 'Dashboard', icon: <Home /> },
+    { href: '/accounting', label: 'Accounting', icon: <Briefcase /> },
     { href: '/clients', label: 'Clients', icon: <Users /> },
     { href: '/invoices', label: 'Sales', icon: <FileText /> },
     { href: '/transactions', label: 'Journal', icon: <Receipt /> },
