@@ -8,9 +8,10 @@ import { SummaryCard } from "@/components/dashboard/summary-card";
 import withAuth from "@/components/auth/withAuth";
 import { accounts as mockAccounts, journalEntries as mockJournalEntries, invoices as mockInvoices } from '@/lib/data';
 import type { Account, JournalEntry } from '@/lib/types';
-import { subMonths, isAfter, startOfMonth, differenceInMonths, format, addDays } from 'date-fns';
+import { subMonths, isAfter, startOfMonth, format, addDays } from 'date-fns';
 import { TransactionActions } from "@/components/transactions/transaction-actions";
 import { Button } from "@/components/ui/button";
+import { ProfitLossChart } from '@/components/transactions/profit-loss-chart';
 
 function AccountingOverviewPage() {
     const accounts = mockAccounts;
@@ -136,9 +137,8 @@ function AccountingOverviewPage() {
                     <CardTitle>Income vs. Expense</CardTitle>
                     <CardDescription>6-month performance comparison.</CardDescription>
                 </CardHeader>
-                <CardContent className="h-80 flex items-center justify-center text-muted-foreground">
-                    {/* Placeholder for the new chart */}
-                    [Income vs Expense vs Net Chart Placeholder]
+                <CardContent>
+                    <ProfitLossChart />
                 </CardContent>
             </Card>
 
