@@ -62,8 +62,9 @@ export function SidebarNav() {
         { href: '/transactions', label: 'Journal', icon: <Receipt /> },
       ] 
     },
-    { href: '/clients', label: 'Clients', icon: <Users /> },
     { href: '/invoices', label: 'Sales', icon: <FileText /> },
+    { href: '/bills', label: 'Bills', icon: <Receipt /> },
+    { href: '/clients', label: 'Clients', icon: <Users /> },
     { href: '/reports', label: 'Reports', icon: <BarChart /> },
     { href: '/ai-assistant', label: 'AI Assistant', icon: <Bot /> },
     { href: '/settings', label: 'Settings', icon: <Settings /> },

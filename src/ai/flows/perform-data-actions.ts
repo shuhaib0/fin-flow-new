@@ -49,7 +49,7 @@ const AddTransactionInputSchema = z.object({
   amount: z.number().describe("The amount of the transaction."),
   description: z.string().describe("A brief description of the transaction."),
   vendor: z.string().optional().describe("The vendor or source of the transaction."),
-  category: z.string().describe("The category of the transaction (e.g., travel, consulting, software)."),
+  category: z.string().optional().describe("The category of the transaction (e.g., travel, consulting, software). Will be inferred from description if not provided."),
   date: z.string().optional().describe("The date of the transaction (e.g., YYYY-MM-DD). Defaults to today if not provided."),
   currency: z.string().optional().describe("The currency of the transaction (e.g., USD). Defaults to USD if not provided."),
 });
@@ -57,7 +57,7 @@ const AddTransactionInputSchema = z.object({
 const addTransactionTool = ai.defineTool(
   {
     name: 'addTransaction',
-    description: 'Adds a transaction to the system. Handles vendor vs category fallback logic and infers transaction type. This creates a balanced double-entry journal entry.',
+    description: 'Adds a transaction to the system. Handles vendor vs category fallback logic and infers transaction type and category.',
     inputSchema: AddTransactionInputSchema,
     outputSchema: z.string(),
   },
@@ -67,7 +67,32 @@ const addTransactionTool = ai.defineTool(
         return 'Error: Could not determine tenant ID from authenticated user.';
     }
 
-    // Infer type if not provided
+    // 1. Infer Category from Description/Vendor if not provided
+    if (!input.category) {
+        const lowerDesc = input.description.toLowerCase();
+        const categoryMap: { [key: string]: string } = {
+            'figma': 'software',
+            'aws': 'software',
+            'google': 'marketing',
+            'facebook': 'marketing',
+            'adobe': 'software',
+            'notion': 'software',
+            'uber': 'travel',
+            'lyft': 'travel',
+            'delta': 'travel',
+            'united': 'travel',
+        };
+        const foundKeyword = Object.keys(categoryMap).find(keyword => lowerDesc.includes(keyword));
+        if (foundKeyword) {
+            input.category = categoryMap[foundKeyword];
+        } else {
+            // Default category if none can be inferred
+            input.category = 'miscellaneous';
+        }
+    }
+
+
+    // 2. Infer Type from Category
     if (!input.type) {
       const expenseCategories = ['software', 'travel', 'office', 'marketing', 'salaries', 'miscellaneous'];
       input.type = expenseCategories.includes(input.category.toLowerCase()) ? 'expense' : 'income';
@@ -75,13 +100,12 @@ const addTransactionTool = ai.defineTool(
     
     const allAccounts = await accountService.getAllAccounts(tenantId);
 
-    // Find the specific category account (e.g., "Software" expense)
+    // 3. Find the specific category account
     let categoryAccount = allAccounts.find(a => 
         a.type === input.type && 
-        a.subtype.toLowerCase() === input.category.toLowerCase()
+        a.subtype.toLowerCase() === input.category?.toLowerCase()
     );
     
-    // If a specific category account isn't found, fall back to a generic income/expense account.
     if (!categoryAccount) {
         categoryAccount = allAccounts.find(a => 
             a.type === input.type && 
@@ -93,11 +117,10 @@ const addTransactionTool = ai.defineTool(
         return `Error: Could not find an appropriate account for category '${input.category}'. Please ensure an account of type '${input.type}' and subtype '${input.category}' or 'Other ${input.type}' exists.`;
     }
     
-    // Find a cash or bank account to be the source/destination of funds
+    // 4. Find payment account
     let paymentAccount = allAccounts.find(a => a.type === 'asset' && (a.subtype.toLowerCase() === 'cash' || a.subtype.toLowerCase() === 'bank'));
     
     if (!paymentAccount) {
-         // If no cash/bank account, just use the first available asset account as a fallback.
          paymentAccount = allAccounts.find(a => a.type === 'asset');
     }
 
@@ -107,16 +130,15 @@ const addTransactionTool = ai.defineTool(
     
     const isExpense = input.type === 'expense';
 
-    // For an expense: Debit Expense, Credit Asset (Cash)
-    // For an income: Debit Asset (Cash), Credit Income
+    // 5. Create Journal Entry
     const journalLines = [
-        { // The category line (income/expense)
+        { 
             accountId: categoryAccount.id,
             debit: isExpense ? input.amount : 0,
             credit: !isExpense ? input.amount : 0,
             memo: `Transaction for ${input.category}`
         },
-        { // The payment line (asset)
+        { 
             accountId: paymentAccount.id,
             debit: !isExpense ? input.amount : 0,
             credit: isExpense ? input.amount : 0,
