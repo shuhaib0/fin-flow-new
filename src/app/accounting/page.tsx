@@ -2,6 +2,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { AlertTriangle, Briefcase, CalendarCheck2, CircleDollarSign, Gauge, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { SummaryCard } from "@/components/dashboard/summary-card";
@@ -108,12 +109,14 @@ function AccountingOverviewPage() {
                     <CardTitle>Alerts & Upcoming</CardTitle>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                   <Button variant="outline" className="h-auto justify-start p-4 flex gap-4 items-start">
-                     <div className="p-2 bg-red-100 rounded-lg"><AlertTriangle className="size-5 text-red-500" /></div>
-                     <div>
-                        <p className="font-semibold text-base">{overdueInvoices.length} Overdue Invoices</p>
-                        <p className="text-muted-foreground text-left">Total: ${overdueInvoices.reduce((sum, inv) => sum + inv.balance, 0).toLocaleString()}</p>
-                     </div>
+                   <Button variant="outline" className="h-auto justify-start p-4 flex gap-4 items-start" asChild>
+                     <Link href="/invoices">
+                        <div className="p-2 bg-red-100 rounded-lg"><AlertTriangle className="size-5 text-red-500" /></div>
+                        <div>
+                            <p className="font-semibold text-base">{overdueInvoices.length} Overdue Invoices</p>
+                            <p className="text-muted-foreground text-left">Total: ${overdueInvoices.reduce((sum, inv) => sum + inv.balance, 0).toLocaleString()}</p>
+                        </div>
+                     </Link>
                    </Button>
                    <Button variant="outline" className="h-auto justify-start p-4 flex gap-4 items-start">
                      <div className="p-2 bg-amber-100 rounded-lg"><CircleDollarSign className="size-5 text-amber-500" /></div>
