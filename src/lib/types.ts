@@ -5,6 +5,7 @@
 
 
 
+
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -165,6 +166,8 @@ export interface Proposal {
   issueDate: string; // ISO String
   validUntilDate: string; // ISO String
   currency: string;
+  terms?: string;
+  notes?: string;
 }
 
 
@@ -234,6 +237,18 @@ export interface InvoiceFormData {
   currency: string;
   notes?: string;
   items: InvoiceItem[];
+}
+
+export interface ProposalFormData {
+    clientId: string;
+    title: string;
+    status: ProposalStatus;
+    issueDate: Date;
+    validUntilDate: Date;
+    summary?: string;
+    terms?: string;
+    notes?: string;
+    items: InvoiceItem[];
 }
 
 export interface Transaction {
