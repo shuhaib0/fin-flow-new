@@ -18,9 +18,8 @@ export function useUsers(tenantId: string) {
         setLoading(false);
     }, [tenantId]);
 
-    const addUser = (userData: Omit<AppUser, 'uid' | 'tenantId' | 'memberships' | 'name'>) => {
+    const addUser = (userData: Omit<AppUser, 'uid' | 'tenantId' | 'memberships'>) => {
         const newUser: AppUser = {
-            name: userData.displayName,
             ...userData,
             uid: `user-${Date.now()}`,
             tenantId,

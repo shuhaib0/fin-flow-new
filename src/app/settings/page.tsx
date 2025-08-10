@@ -145,7 +145,8 @@ function SettingsPage() {
   };
   
   const onAddUserSubmit = (values: AddUserFormData) => {
-    const newUser: Omit<AppUser, 'uid' | 'tenantId' | 'memberships' | 'name'> = {
+    const newUser: Omit<AppUser, 'uid' | 'tenantId' | 'memberships'> = {
+        name: values.name,
         displayName: values.name,
         email: values.email,
         roleId: values.roleId,
