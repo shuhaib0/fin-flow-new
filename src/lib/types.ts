@@ -236,6 +236,7 @@ export interface Role {
 
 export interface AppUser {
     uid: string; // Matches Auth UID
+    name: string;
     email: string;
     displayName: string;
     status: 'active' | 'invited' | 'disabled';

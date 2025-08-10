@@ -4,7 +4,7 @@ import { subDays, addDays } from 'date-fns';
 
 const now = new Date();
 
-export const roles: Role[] = [
+export let roles: Role[] = [
     {
         id: 'role-admin',
         tenantId: 'tenant-1',
@@ -23,12 +23,29 @@ export const roles: Role[] = [
             ai: ['admin'],
         },
         isSystemRole: true,
+    },
+    {
+        id: 'role-finance',
+        tenantId: 'tenant-1',
+        name: 'Finance',
+        description: 'Can manage financial records but not settings.',
+        permissions: {},
+        isSystemRole: false,
+    },
+     {
+        id: 'role-sales',
+        tenantId: 'tenant-1',
+        name: 'Sales',
+        description: 'Can manage sales documents and clients.',
+        permissions: {},
+        isSystemRole: false,
     }
 ];
 
-export const users: AppUser[] = [
+export let users: AppUser[] = [
     {
         uid: 'dev-user-1',
+        name: 'Dev User',
         email: 'user@example.com',
         displayName: 'Dev User',
         status: 'active',

@@ -19,6 +19,19 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogClose,
+} from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useUsers } from '@/hooks/use-users';
+import type { AppUser } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
 
 const companyProfileSchema = z.object({
   name: z.string().min(1, 'Company name is required'),
@@ -28,26 +41,46 @@ const companyProfileSchema = z.object({
 
 type CompanyProfileFormData = z.infer<typeof companyProfileSchema>;
 
+const addUserSchema = z.object({
+    name: z.string().min(1, 'Name is required'),
+    email: z.string().email('Invalid email address'),
+    roleId: z.string().min(1, 'Role is required'),
+});
+
+type AddUserFormData = z.infer<typeof addUserSchema>;
+
+
 function SettingsPage() {
   const { companyProfile, setCompanyProfile } = useCompany();
   const { toast } = useToast();
   const [logoPreview, setLogoPreview] = useState<string | null>(companyProfile.logo || null);
+  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+  const { users, roles, addUser } = useUsers('tenant-1');
 
-  const form = useForm<CompanyProfileFormData>({
+  const profileForm = useForm<CompanyProfileFormData>({
     resolver: zodResolver(companyProfileSchema),
     defaultValues: {
       name: '',
       details: '',
     },
   });
+  
+  const addUserForm = useForm<AddUserFormData>({
+    resolver: zodResolver(addUserSchema),
+    defaultValues: {
+        name: '',
+        email: '',
+        roleId: '',
+    }
+  });
 
   useEffect(() => {
-    form.reset({
+    profileForm.reset({
       name: companyProfile.name || 'My Company',
       details: companyProfile.details || '',
     });
     setLogoPreview(companyProfile.logo);
-  }, [companyProfile, form]);
+  }, [companyProfile, profileForm]);
 
   const handleLogoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -55,13 +88,13 @@ function SettingsPage() {
       const reader = new FileReader();
       reader.onloadend = () => {
         setLogoPreview(reader.result as string);
-        form.setValue('logo', reader.result as string);
+        profileForm.setValue('logo', reader.result as string);
       };
       reader.readAsDataURL(file);
     }
   };
 
-  const onSubmit = (values: CompanyProfileFormData) => {
+  const onProfileSubmit = (values: CompanyProfileFormData) => {
     const newProfile = {
         name: values.name,
         details: values.details,
@@ -72,6 +105,23 @@ function SettingsPage() {
       title: 'Settings Saved',
       description: 'Your company profile has been updated.',
     });
+  };
+  
+  const onAddUserSubmit = (values: AddUserFormData) => {
+    const newUser: Omit<AppUser, 'uid' | 'tenantId' | 'memberships'> = {
+        name: values.name,
+        email: values.email,
+        displayName: values.name,
+        roleId: values.roleId,
+        status: 'invited',
+    }
+    addUser(newUser);
+    toast({
+      title: 'User Invited',
+      description: `${values.name} has been invited to join the team.`,
+    });
+    setIsAddUserOpen(false);
+    addUserForm.reset();
   };
 
   return (
@@ -95,18 +145,18 @@ function SettingsPage() {
                         <CardDescription>This information will be displayed on your invoices and other documents.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                        <Form {...form}>
-                            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                        <Form {...profileForm}>
+                            <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-6">
                             <div className="flex items-center gap-6">
                                 <Avatar className="h-20 w-20">
                                 <AvatarImage src={logoPreview || undefined} alt="Company Logo" />
                                 <AvatarFallback className="text-2xl">
-                                    {form.watch('name')?.charAt(0).toUpperCase()}
+                                    {profileForm.watch('name')?.charAt(0).toUpperCase()}
                                 </AvatarFallback>
                                 </Avatar>
                                 <div className="relative">
                                 <FormField
-                                    control={form.control}
+                                    control={profileForm.control}
                                     name="logo"
                                     render={({ field }) => (
                                     <FormItem>
@@ -133,7 +183,7 @@ function SettingsPage() {
                             </div>
 
                             <FormField
-                                control={form.control}
+                                control={profileForm.control}
                                 name="name"
                                 render={({ field }) => (
                                 <FormItem>
@@ -147,7 +197,7 @@ function SettingsPage() {
                             />
 
                             <FormField
-                                control={form.control}
+                                control={profileForm.control}
                                 name="details"
                                 render={({ field }) => (
                                 <FormItem>
@@ -205,7 +255,54 @@ function SettingsPage() {
                                 <CardTitle className="flex items-center gap-2"><Users /> Team Members</CardTitle>
                                 <CardDescription>Invite and manage your team members.</CardDescription>
                             </div>
-                            <Button><PlusCircle className="mr-2" /> Invite Member</Button>
+                             <Dialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen}>
+                                <DialogTrigger asChild>
+                                    <Button><PlusCircle className="mr-2" /> Add User</Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>Add a New Team Member</DialogTitle>
+                                    </DialogHeader>
+                                     <Form {...addUserForm}>
+                                        <form onSubmit={addUserForm.handleSubmit(onAddUserSubmit)} className="space-y-4">
+                                            <FormField
+                                                control={addUserForm.control}
+                                                name="name"
+                                                render={({ field }) => (
+                                                    <FormItem><FormLabel>Full Name</FormLabel><FormControl><Input placeholder="John Doe" {...field} /></FormControl><FormMessage /></FormItem>
+                                                )}
+                                            />
+                                            <FormField
+                                                control={addUserForm.control}
+                                                name="email"
+                                                render={({ field }) => (
+                                                    <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="john.doe@company.com" {...field} /></FormControl><FormMessage /></FormItem>
+                                                )}
+                                            />
+                                            <FormField
+                                                control={addUserForm.control}
+                                                name="roleId"
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <FormLabel>Role</FormLabel>
+                                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                            <FormControl><SelectTrigger><SelectValue placeholder="Select a role" /></SelectTrigger></FormControl>
+                                                            <SelectContent>
+                                                                {roles.map(role => <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>)}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )}
+                                            />
+                                            <DialogFooter>
+                                                <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
+                                                <Button type="submit">Send Invitation</Button>
+                                            </DialogFooter>
+                                        </form>
+                                     </Form>
+                                </DialogContent>
+                            </Dialog>
                         </CardHeader>
                         <CardContent>
                            <div className="rounded-md border">
@@ -219,11 +316,22 @@ function SettingsPage() {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    <TableRow>
-                                        <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                                            User management coming soon.
-                                        </TableCell>
-                                    </TableRow>
+                                    {users.length > 0 ? users.map(user => (
+                                       <TableRow key={user.uid}>
+                                            <TableCell className="font-medium">{user.name}</TableCell>
+                                            <TableCell>{user.email}</TableCell>
+                                            <TableCell>{roles.find(r => r.id === user.roleId)?.name || 'N/A'}</TableCell>
+                                            <TableCell>
+                                                <Badge variant={user.status === 'active' ? 'default' : 'secondary'} className="capitalize">{user.status}</Badge>
+                                            </TableCell>
+                                       </TableRow>
+                                    )) : (
+                                        <TableRow>
+                                            <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                                                No users found.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
                                 </TableBody>
                              </Table>
                            </div>
