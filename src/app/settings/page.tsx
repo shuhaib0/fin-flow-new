@@ -168,16 +168,6 @@ function SettingsPage() {
                 </Form>
                 </CardContent>
             </Card>
-
-            <Card>
-                <CardHeader>
-                <CardTitle>Chart of Accounts</CardTitle>
-                <CardDescription>Manage the foundational accounts for your bookkeeping.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                <ChartOfAccounts accounts={accounts} />
-                </CardContent>
-            </Card>
         </div>
         <div className="lg:col-span-1 space-y-8">
             <Card>
