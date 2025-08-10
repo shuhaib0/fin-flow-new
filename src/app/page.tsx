@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -60,7 +59,7 @@ function DashboardPage() {
       monthlyBurn,
       pendingInvoicesCount
   } = useMemo(() => {
-    if (loading) {
+    if (loading || accounts.length === 0 || invoices.length === 0) {
       return { cashAvailable: 0, accountsReceivable: 0, accountsPayable: 0, runway: 0, monthlyBurn: 0, pendingInvoicesCount: 0 };
     }
       

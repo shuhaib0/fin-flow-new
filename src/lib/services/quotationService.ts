@@ -15,7 +15,7 @@ export async function getAllQuotations(tenantId: string): Promise<Quotation[]> {
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Quotation));
 }
 
-export async function addQuotation(quotationData: Omit<QuotationFormData, 'status'> & {status?: QuotationFormData['status']}, tenantId: string): Promise<Quotation> {
+export async function addQuotation(quotationData: Omit<QuotationFormData, 'status'> & {status?: QuotationFormData['status'], currency?: string}, tenantId: string): Promise<Quotation> {
     if (!db) throw new Error("Firestore is not initialized");
     
     const client = await clientService.getClientById(quotationData.clientId, tenantId);
@@ -35,7 +35,7 @@ export async function addQuotation(quotationData: Omit<QuotationFormData, 'statu
         issueDate: quotationData.issueDate.toISOString(),
         dueDate: quotationData.dueDate.toISOString(),
         totalAmount,
-        currency: 'USD',
+        currency: quotationData.currency || 'USD',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
     };

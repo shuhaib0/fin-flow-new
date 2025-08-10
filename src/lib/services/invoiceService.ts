@@ -43,7 +43,8 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
         // --- Journal Entry Creation ---
         const allAccounts = await accountService.getAllAccounts(tenantId);
         const arAccount = allAccounts.find(a => a.type === 'asset' && a.subtype === 'Accounts Receivable');
-        const incomeAccount = allAccounts.find(a => a.type === 'income');
+        // A bit simplistic, assumes first income account is the right one.
+        const incomeAccount = allAccounts.find(a => a.type === 'income'); 
 
         if (!arAccount || !incomeAccount) {
             throw new Error('Required accounts (Accounts Receivable or Income) not found.');
@@ -56,7 +57,7 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
                 { accountId: incomeAccount.id, debit: 0, credit: totalAmount, memo: `Income from new invoice` }
             ],
             referenceType: 'invoice',
-        }, tenantId); // Note: This addJournalEntry needs to be able to run inside a transaction
+        }, tenantId);
         // --- End Journal Entry ---
 
         const newInvoiceData = {
@@ -85,7 +86,8 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
         const newTotalRevenue = (client.totalRevenue || 0) + totalAmount;
         transaction.update(clientRef, { balance: newBalance, totalRevenue: newTotalRevenue });
         
-        return { id: newInvoiceRef.id, ...newInvoiceData } as Invoice;
+        const newDocSnap = await transaction.get(newInvoiceRef);
+        return { id: newDocSnap.id, ...newDocSnap.data() } as Invoice;
     });
 }
 
