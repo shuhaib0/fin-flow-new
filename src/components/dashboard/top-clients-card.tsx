@@ -7,18 +7,22 @@ import type { Client } from '@/lib/types';
 
 interface TopClientsCardProps {
     clients: Client[];
+    action?: React.ReactNode;
 }
 
-export function TopClientsCard({ clients }: TopClientsCardProps) {
+export function TopClientsCard({ clients, action }: TopClientsCardProps) {
   const getInitials = (name: string) => {
     return name?.split(' ').map(n => n[0]).join('').toUpperCase() || '';
   }
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Top Clients</CardTitle>
-        <CardDescription>Your most valuable clients based on revenue.</CardDescription>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+          <CardTitle>Top Clients</CardTitle>
+          <CardDescription>Your most valuable clients based on revenue.</CardDescription>
+        </div>
+        {action}
       </CardHeader>
       <CardContent className="space-y-4">
         {clients.length > 0 ? (

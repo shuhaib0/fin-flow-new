@@ -5,9 +5,11 @@ import { useMemo } from 'react';
 import type { Client, Invoice, ClientReportData } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { SummaryCard } from '@/components/dashboard/summary-card';
-import { Users, UserPlus, FileText, AlertTriangle } from 'lucide-react';
+import { Users, UserPlus, FileText, AlertTriangle, FileDown } from 'lucide-react';
 import { subDays, isAfter, parseISO } from 'date-fns';
 import { TopClientsCard } from '../dashboard/top-clients-card';
+import { Button } from '../ui/button';
+import { handleDownload } from '@/lib/utils';
 
 interface ClientAnalyticsProps {
   clients: Client[];
@@ -42,6 +44,34 @@ export function ClientAnalytics({ clients, invoices }: ClientAnalyticsProps) {
   
   const formatCurrency = (value: number) => `$${value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 
+  const handleExport = () => {
+    const headers = [
+        "Client Name",
+        "Contact Person",
+        "Email",
+        "Total Revenue"
+    ];
+
+    const rows = reportData.topClientsByRevenue.map(client => [
+        `"${client.companyName.replace(/"/g, '""')}"`,
+        `"${client.contacts[0]?.name.replace(/"/g, '""')}"`,
+        client.contacts[0]?.email,
+        client.totalRevenue || 0
+    ].join(','));
+
+    const csvContent = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    
+    handleDownload(blob, 'top-clients.csv');
+  };
+
+  const exportButton = (
+    <Button variant="outline" onClick={handleExport}>
+      <FileDown className="mr-2" />
+      Export
+    </Button>
+  );
+
   return (
     <div className="flex flex-col gap-8">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -71,7 +101,7 @@ export function ClientAnalytics({ clients, invoices }: ClientAnalyticsProps) {
         />
       </div>
 
-       <TopClientsCard clients={reportData.topClientsByRevenue} />
+       <TopClientsCard clients={reportData.topClientsByRevenue} action={exportButton} />
     </div>
   );
 }
