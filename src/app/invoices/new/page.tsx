@@ -130,5 +130,3 @@ function NewInvoicePage() {
 }
 
 export default withAuth(NewInvoicePage);
-
-    
