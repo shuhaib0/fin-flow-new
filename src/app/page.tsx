@@ -18,11 +18,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 function DashboardPage() {
   const { appUser } = useAuth();
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([] as Account[]);
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([] as JournalEntry[]);
+  const [invoices, setInvoices] = useState<Invoice[]>([] as Invoice[]);
   const [loading, setLoading] = useState(true);
-  
+
   useEffect(() => {
     async function fetchData() {
       if (!appUser?.tenantId) return;
@@ -47,7 +47,7 @@ function DashboardPage() {
       }
     }
     if (appUser?.tenantId) {
-      fetchData();
+        fetchData();
     }
   }, [appUser]);
 
@@ -59,7 +59,7 @@ function DashboardPage() {
       monthlyBurn,
       pendingInvoicesCount
   } = useMemo(() => {
-    if (loading || accounts.length === 0 || invoices.length === 0) {
+    if (loading || accounts.length === 0) {
       return { cashAvailable: 0, accountsReceivable: 0, accountsPayable: 0, runway: 0, monthlyBurn: 0, pendingInvoicesCount: 0 };
     }
       
