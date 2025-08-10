@@ -50,14 +50,16 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
             throw new Error('Required accounts (Accounts Receivable or Income) not found.');
         }
 
-        const journalEntry = await journalService.addJournalEntry({
+        const journalEntryData = {
             description: `Invoice for ${client.companyName}`,
             lines: [
                 { accountId: arAccount.id, debit: totalAmount, credit: 0, memo: `A/R for new invoice` },
                 { accountId: incomeAccount.id, debit: 0, credit: totalAmount, memo: `Income from new invoice` }
             ],
-            referenceType: 'invoice',
-        }, tenantId);
+            referenceType: 'invoice' as const,
+        };
+
+        const journalEntry = await journalService.addJournalEntry(journalEntryData, tenantId, db, transaction);
         // --- End Journal Entry ---
 
         const newInvoiceData = {
@@ -77,7 +79,7 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
             updatedAt: serverTimestamp(),
         };
         
-        const newInvoiceRef = doc(collection(getInvoicesCollection(tenantId)));
+        const newInvoiceRef = doc(getInvoicesCollection(tenantId));
         transaction.set(newInvoiceRef, newInvoiceData);
 
         // Update client balance
@@ -135,15 +137,17 @@ export async function addPaymentToInvoice(
             throw new Error('Required accounts (Cash or Accounts Receivable) not found.');
         }
 
-        const paymentJournalEntry = await journalService.addJournalEntry({
+        const paymentJournalEntryData = {
             description: `Payment for invoice ${invoice.invoiceNumber}`,
             lines: [
                 { accountId: cashAccount.id, debit: paymentData.amount, credit: 0 },
                 { accountId: arAccount.id, debit: 0, credit: paymentData.amount }
             ],
-            referenceType: 'payment',
+            referenceType: 'payment' as const,
             referenceId: invoiceId,
-        }, tenantId);
+        };
+
+        const paymentJournalEntry = await journalService.addJournalEntry(paymentJournalEntryData, tenantId, db, transaction);
         // --- End Journal Entry ---
 
         const newPayment: InvoicePayment = {
