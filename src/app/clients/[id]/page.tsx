@@ -16,13 +16,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, Save, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import type { Client, ClientStatus } from '@/lib/types';
+import type { Client, ClientStatus, Proposal, Invoice } from '@/lib/types';
 import withAuth from "@/components/auth/withAuth";
 import { useEffect, useState } from 'react';
 import * as clientService from '@/lib/services/clientService';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
+import { proposals as mockProposals, invoices as mockInvoices } from '@/lib/data';
+import { ProposalList } from '@/components/proposals/proposal-list';
+import { InvoiceList } from '@/components/invoices/invoice-list';
+import * as invoiceService from '@/lib/services/invoiceService';
+
 
 const clientSchema = z.object({
   companyName: z.string().min(1, 'Company name is required'),
@@ -57,6 +62,8 @@ function ClientProfilePage() {
   const id = params.id as string;
   
   const [client, setClient] = useState<Client | null>(null);
+  const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
 
   const form = useForm<ClientFormData>({
@@ -65,7 +72,7 @@ function ClientProfilePage() {
   });
   
   useEffect(() => {
-    async function fetchClient() {
+    async function fetchClientData() {
         if (!id || !appUser?.tenantId) return;
         try {
             setLoading(true);
@@ -84,6 +91,12 @@ function ClientProfilePage() {
                     tags: fetchedClient.tags?.join(', ') || '',
                     status: fetchedClient.status
                 });
+
+                // MOCK: Filter proposals and invoices for this client
+                setProposals(mockProposals.filter(p => p.clientId === id));
+                const allInvoices = await invoiceService.getAllInvoices(appUser.tenantId);
+                setInvoices(allInvoices.filter(i => i.clientId === id));
+
             } else {
                 notFound();
             }
@@ -95,7 +108,7 @@ function ClientProfilePage() {
         }
     }
     if (appUser?.tenantId) {
-        fetchClient();
+        fetchClientData();
     }
   }, [id, appUser, form, toast]);
 
@@ -125,6 +138,7 @@ function ClientProfilePage() {
             name: values.contactPerson,
             email: values.email,
             phone: values.phone,
+            role: 'Primary'
         }]
     };
     
@@ -261,10 +275,10 @@ function ClientProfilePage() {
                 </div>
             </TabsContent>
              <TabsContent value="proposals">
-                <p className="text-muted-foreground p-8 text-center">Proposals for this client will appear here.</p>
+                <ProposalList proposals={proposals} onConvertToQuotation={() => {}} />
             </TabsContent>
             <TabsContent value="invoices">
-                <p className="text-muted-foreground p-8 text-center">Invoices for this client will appear here.</p>
+                <InvoiceList invoices={invoices} onDeleteInvoice={() => {}}/>
             </TabsContent>
             <TabsContent value="activity">
                  <p className="text-muted-foreground p-8 text-center">A log of activities will appear here.</p>

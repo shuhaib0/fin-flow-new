@@ -273,7 +273,7 @@ export interface InvoiceFormData {
   status: InvoiceStatus;
   issueDate: Date;
   dueDate: Date;
-  currency: string;
+  currency: 'USD' | 'EUR' | 'GBP' | 'INR';
   notes?: string;
   items: InvoiceItem[];
 }
