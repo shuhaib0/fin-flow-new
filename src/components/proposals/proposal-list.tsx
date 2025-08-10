@@ -103,7 +103,7 @@ export function ProposalList({ proposals, onConvertToQuotation }: ProposalListPr
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => onConvertToQuotation(proposal.id)}>
                            <FileCheck className="mr-2 h-4 w-4" />
-                           <span>Convert to Quotation</span>
+                           <span>Accept & Convert</span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem disabled className="text-red-600 focus:text-red-600 focus:bg-red-50">

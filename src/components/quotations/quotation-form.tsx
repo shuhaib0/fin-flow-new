@@ -12,11 +12,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, PlusCircle, Trash2, Save, Loader2 } from 'lucide-react';
-import type { Client, Quotation, QuotationStatus, InvoiceItem } from '@/lib/types';
+import type { Client, Quotation, QuotationStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Card, CardContent } from '../ui/card';
-import { InvoiceItemSelect } from '../invoices/invoice-item-select';
 
 const quotationItemSchema = z.object({
   description: z.string().min(1, "Description is required"),

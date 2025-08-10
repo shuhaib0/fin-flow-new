@@ -64,7 +64,7 @@ function NewQuotationPage() {
         tenantId: appUser.tenantId,
         quotationNumber: `QUO-${Date.now().toString().slice(-5)}`,
         clientId: data.clientId,
-        client: { id: client.id, name: client.name, email: client.email },
+        client: { id: client.id, companyName: client.companyName, email: client.contacts[0]?.email || '' },
         items: data.items,
         totalAmount,
         status: data.status,

@@ -24,7 +24,8 @@ function QuotationsPage() {
         try {
             setLoading(true);
             // MOCK: Replace with actual service call
-            setQuotations(mockQuotations);
+            const fetchedQuotations = mockQuotations.filter(q => q.tenantId === appUser?.tenantId);
+            setQuotations(fetchedQuotations);
         } catch (error) {
             console.error("Failed to fetch quotations:", error);
             toast({ variant: 'destructive', title: 'Error', description: 'Failed to load quotations.' });

@@ -16,7 +16,6 @@ import type { Client, Proposal, ProposalStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import { InvoiceItemSelect } from '../invoices/invoice-item-select';
 
 const proposalItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
@@ -253,7 +252,7 @@ export function ProposalForm({ proposal, clients, mode, onSubmit, onCancel, isSa
                             <FormMessage />
                             </FormItem>
                         )} />
-                        {isEdit && (
+                        {isEdit ? (
                             <FormField control={form.control} name="status" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Status</FormLabel>
@@ -265,6 +264,20 @@ export function ProposalForm({ proposal, clients, mode, onSubmit, onCancel, isSa
                                             <SelectItem value="viewed">Viewed</SelectItem>
                                             <SelectItem value="accepted">Accepted</SelectItem>
                                             <SelectItem value="rejected">Rejected</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                        ) : (
+                             <FormField control={form.control} name="status" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Status</FormLabel>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="draft">Draft</SelectItem>
+                                            <SelectItem value="sent">Sent</SelectItem>
                                         </SelectContent>
                                     </Select>
                                     <FormMessage />

@@ -25,7 +25,8 @@ function ProposalsPage() {
         try {
             setLoading(true);
             // MOCK: Replace with actual service call
-            setProposals(mockProposals);
+            const fetchedProposals = mockProposals.filter(p => p.tenantId === appUser?.tenantId);
+            setProposals(fetchedProposals);
         } catch (error) {
             console.error("Failed to fetch proposals:", error);
             toast({ variant: 'destructive', title: 'Error', description: 'Failed to load proposals.' });
@@ -53,7 +54,7 @@ function ProposalsPage() {
       
       toast({
         title: 'Proposal Accepted!',
-        description: `Client ${proposal.client.name} status updated to "Won".`,
+        description: `Client ${proposal.client.companyName} status updated to "Won".`,
       });
       // In a real app, you would also likely convert the proposal to a quotation or invoice here.
     } catch (error) {
