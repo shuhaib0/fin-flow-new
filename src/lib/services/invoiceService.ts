@@ -157,3 +157,13 @@ export async function addPaymentToInvoice(
 
     return Promise.resolve(invoice);
 }
+
+export async function markInvoiceAsSent(invoiceId: string, tenantId: string): Promise<Invoice> {
+    const invoiceIndex = invoices.findIndex(inv => inv.id === invoiceId && inv.tenantId === tenantId);
+    if (invoiceIndex === -1) {
+        throw new Error("Invoice not found");
+    }
+
+    invoices[invoiceIndex].status = 'sent';
+    return Promise.resolve(invoices[invoiceIndex]);
+}

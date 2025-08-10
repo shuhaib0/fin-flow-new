@@ -115,7 +115,7 @@ function EditInvoicePage() {
     }
   };
   
-  const handleAddPayment = async (paymentData: Omit<InvoicePayment, 'id' | 'invoiceId' | 'tenantId' | 'journalEntryId'>) => {
+  const handleAddPayment = async (invoiceId: string, paymentData: Omit<InvoicePayment, 'id' | 'invoiceId' | 'tenantId' | 'journalEntryId'>) => {
     if (!invoice || !appUser?.tenantId) return;
     try {
       await invoiceService.addPaymentToInvoice(invoice.id, paymentData, appUser.tenantId);

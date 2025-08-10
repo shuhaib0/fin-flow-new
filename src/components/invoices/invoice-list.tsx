@@ -14,16 +14,19 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { Invoice, InvoiceStatus } from '@/lib/types';
+import type { Invoice, InvoiceStatus, InvoicePayment } from '@/lib/types';
 import { format } from 'date-fns';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Download, Edit, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Download, Edit, MoreHorizontal, Trash2, Send, DollarSign } from 'lucide-react';
 import { cn, handleDownload } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { generateInvoicePdf } from '@/lib/pdf-generator';
 import { useCompany } from '@/context/CompanyContext';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../ui/alert-dialog';
+import { InvoicePaymentDialog } from './invoice-payment-dialog';
+import * as invoiceService from '@/lib/services/invoiceService';
+import { useAuth } from '@/context/AuthContext';
 
 
 const statusStyles: Record<InvoiceStatus, string> = {
@@ -45,15 +48,22 @@ export function InvoiceList({ invoices: initialInvoices, onDeleteInvoice }: Invo
   const [searchTerm, setSearchTerm] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<InvoiceStatus | 'all'>('all');
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-  const [invoiceToDelete, setInvoiceToDelete] = React.useState<Invoice | null>(null);
+  const [invoiceToAction, setInvoiceToAction] = React.useState<Invoice | null>(null);
 
   const { toast } = useToast();
   const router = useRouter();
   const { companyProfile } = useCompany();
+  const { appUser } = useAuth();
 
   React.useEffect(() => {
     setInvoices(initialInvoices);
   }, [initialInvoices]);
+  
+  const refreshInvoices = async () => {
+    if (!appUser?.tenantId) return;
+    const freshInvoices = await invoiceService.getAllInvoices(appUser.tenantId);
+    setInvoices(freshInvoices);
+  };
 
   const filteredInvoices = invoices.filter((invoice) => {
     const searchMatch = invoice.client.companyName.toLowerCase().includes(searchTerm.toLowerCase()) || invoice.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase());
@@ -80,20 +90,49 @@ export function InvoiceList({ invoices: initialInvoices, onDeleteInvoice }: Invo
   };
   
   const handleDeleteClick = (invoice: Invoice) => {
-    setInvoiceToDelete(invoice);
+    setInvoiceToAction(invoice);
     setIsDeleteDialogOpen(true);
   };
   
   const confirmDelete = () => {
-    if (invoiceToDelete) {
-        onDeleteInvoice(invoiceToDelete.id);
+    if (invoiceToAction) {
+        onDeleteInvoice(invoiceToAction.id);
         setIsDeleteDialogOpen(false);
-        setInvoiceToDelete(null);
+        setInvoiceToAction(null);
+    }
+  };
+  
+  const handleAddPayment = async (invoiceId: string, paymentData: Omit<InvoicePayment, 'id' | 'invoiceId' | 'tenantId' | 'journalEntryId'>) => {
+    if (!appUser?.tenantId) return;
+    try {
+      await invoiceService.addPaymentToInvoice(invoiceId, paymentData, appUser.tenantId);
+      toast({ title: 'Payment Added', description: 'The payment has been successfully recorded.' });
+      await refreshInvoices();
+    } catch (error) {
+      console.error("Failed to add payment:", error);
+      toast({ variant: 'destructive', title: 'Error', description: 'Failed to record payment.' });
+    }
+  };
+  
+  const handleMarkAsSent = async (invoice: Invoice) => {
+    if (!appUser?.tenantId) return;
+    try {
+      await invoiceService.markInvoiceAsSent(invoice.id, appUser.tenantId);
+      toast({ title: 'Invoice Sent', description: `Invoice ${invoice.invoiceNumber} has been marked as sent.` });
+      await refreshInvoices();
+    } catch (error) {
+       console.error("Failed to mark as sent:", error);
+      toast({ variant: 'destructive', title: 'Error', description: 'Failed to update invoice status.' });
     }
   };
 
   return (
     <>
+    <InvoicePaymentDialog 
+        invoice={invoiceToAction}
+        onAddPayment={handleAddPayment}
+        onOpenChange={(isOpen) => !isOpen && setInvoiceToAction(null)}
+    />
     <div className="space-y-4">
       <div className="flex gap-2">
         <Input
@@ -157,6 +196,18 @@ export function InvoiceList({ invoices: initialInvoices, onDeleteInvoice }: Invo
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        {invoice.status === 'draft' && (
+                            <DropdownMenuItem onClick={() => handleMarkAsSent(invoice)}>
+                               <Send className="mr-2 h-4 w-4" />
+                               <span>Mark as Sent</span>
+                            </DropdownMenuItem>
+                        )}
+                        {(invoice.status === 'sent' || invoice.status === 'partial' || invoice.status === 'overdue') && (
+                            <DropdownMenuItem onClick={() => setInvoiceToAction(invoice)}>
+                               <DollarSign className="mr-2 h-4 w-4" />
+                               <span>Record Payment</span>
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onClick={() => handleEditClick(invoice)}>
                            <Edit className="mr-2 h-4 w-4" />
                            <span>Edit</span>
@@ -196,7 +247,7 @@ export function InvoiceList({ invoices: initialInvoices, onDeleteInvoice }: Invo
             </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setInvoiceToDelete(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setInvoiceToAction(null)}>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
                 Delete
             </AlertDialogAction>
