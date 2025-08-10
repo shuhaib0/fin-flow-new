@@ -77,7 +77,7 @@ export function ProposalForm({ proposal, clients, mode, onSubmit, onCancel, isSa
     name: 'items',
   });
 
-  const watchedItems = form.watch('items') || [];
+  const watchedItems = form.watch('items');
   const total = watchedItems.reduce((acc, item) => {
       const quantity = typeof item.quantity === 'number' ? item.quantity : 0;
       const unitPrice = typeof item.unitPrice === 'number' ? item.unitPrice : 0;
