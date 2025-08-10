@@ -3,21 +3,23 @@
 
 import { useState, useEffect } from 'react';
 import withAuth from "@/components/auth/withAuth";
-import type { Proposal } from '@/lib/types';
+import type { Proposal, Quotation } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { proposals as mockProposals } from '@/lib/data';
+import { proposals as mockProposals, quotations as mockQuotations } from '@/lib/data';
 import { FileSignature } from 'lucide-react';
 import { ProposalList } from '@/components/proposals/proposal-list';
 import { ProposalActions } from '@/components/proposals/proposal-actions';
 import * as clientService from '@/lib/services/clientService';
+import { useRouter } from 'next/navigation';
 
 function ProposalsPage() {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [loading, setLoading] = useState(true);
   const { appUser } = useAuth();
   const { toast } = useToast();
+  const router = useRouter();
   
   useEffect(() => {
     async function fetchProposals() {
@@ -49,19 +51,51 @@ function ProposalsPage() {
     }
 
     try {
-      // Update the client's status to 'won'
+      // 1. Update proposal status
+      proposal.status = 'accepted';
+      setProposals([...proposals]);
+
+      // 2. Update client status
       await clientService.updateClientStatus(proposal.clientId, 'won', appUser.tenantId);
       
+      // 3. Create a new quotation from the proposal
+      const newQuotation: Quotation = {
+        id: `quo-${Date.now()}`,
+        tenantId: appUser.tenantId,
+        quotationNumber: `QUO-${Date.now().toString().slice(-5)}`,
+        clientId: proposal.clientId,
+        client: proposal.client,
+        items: proposal.items,
+        totalAmount: proposal.totalAmount,
+        status: 'draft',
+        issueDate: new Date().toISOString(),
+        dueDate: addDays(new Date(), 30).toISOString(),
+        currency: proposal.currency,
+        notes: `Converted from proposal ${proposal.proposalNumber}.`
+      };
+
+      // MOCK: Add to data store
+      mockQuotations.push(newQuotation);
+
       toast({
         title: 'Proposal Accepted!',
-        description: `Client ${proposal.client.companyName} status updated to "Won".`,
+        description: `Quotation ${newQuotation.quotationNumber} created and client status updated to "Won".`,
       });
-      // In a real app, you would also likely convert the proposal to a quotation or invoice here.
+
+      // Optional: redirect to the new quotation or the quotations list
+      router.push('/quotations');
+
     } catch (error) {
-       console.error("Failed to update client status:", error);
-       toast({ variant: 'destructive', title: 'Error', description: 'Could not update client status.' });
+       console.error("Failed to convert proposal:", error);
+       toast({ variant: 'destructive', title: 'Error', description: 'Could not convert proposal.' });
     }
   };
+
+  function addDays(date: Date, days: number): Date {
+    const result = new Date(date);
+    result.setDate(result.getDate() + days);
+    return result;
+  }
 
   return (
     <div className="flex flex-col gap-8">
