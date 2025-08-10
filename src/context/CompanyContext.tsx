@@ -72,13 +72,14 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
           isDefault: false
       }));
 
+      const currentTaxRates = companyProfile.taxRates || [];
       // Filter out existing rates with the same name to avoid duplicates
-      const existingRateNames = new Set(companyProfile.taxRates.map(r => r.name));
+      const existingRateNames = new Set(currentTaxRates.map(r => r.name));
       const filteredNewRates = newRates.filter(r => !existingRateNames.has(r.name));
       
       const updatedProfile = {
           ...companyProfile,
-          taxRates: [...companyProfile.taxRates, ...filteredNewRates]
+          taxRates: [...currentTaxRates, ...filteredNewRates]
       };
       setCompanyProfile(updatedProfile);
   };
