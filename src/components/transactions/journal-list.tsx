@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -36,9 +37,16 @@ export function JournalList({ entries, accounts }: JournalListProps) {
   const [selectedEntry, setSelectedEntry] = React.useState<JournalEntry | null>(null);
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
     
+  if (!accounts || accounts.length === 0) {
+      return (
+        <Card className="flex items-center justify-center h-48 text-muted-foreground">
+          Loading accounts...
+        </Card>
+      );
+  }
   const accountMap = new Map(accounts.map(acc => [acc.id, acc]));
 
-  if (entries.length === 0) {
+  if (!entries || entries.length === 0) {
       return (
         <Card className="flex items-center justify-center h-48 text-muted-foreground">
           No journal entries found.

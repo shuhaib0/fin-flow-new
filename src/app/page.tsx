@@ -60,6 +60,10 @@ function DashboardPage() {
       monthlyBurn,
       pendingInvoicesCount
   } = useMemo(() => {
+    if (loading) {
+      return { cashAvailable: 0, accountsReceivable: 0, accountsPayable: 0, runway: 0, monthlyBurn: 0, pendingInvoicesCount: 0 };
+    }
+      
     const getAccountBalance = (accountSubtype: string, accountType?: string): number => {
         const account = accounts.find(a =>
           a.subtype.toLowerCase() === accountSubtype.toLowerCase() &&
@@ -86,7 +90,7 @@ function DashboardPage() {
     const pendingInvoicesCount = invoices.filter(inv => inv.status === 'sent' || inv.status === 'overdue').length;
     
     return { cashAvailable, accountsReceivable, accountsPayable, runway, monthlyBurn, pendingInvoicesCount };
-  }, [accounts, journalEntries, invoices]);
+  }, [accounts, journalEntries, invoices, loading]);
 
   if (loading) {
       return (
