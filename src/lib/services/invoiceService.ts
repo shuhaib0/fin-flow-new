@@ -1,169 +1,191 @@
 
-
 'use client';
 
+import { db } from '@/lib/firebase/config';
 import type { Invoice, InvoiceFormData, InvoicePayment } from '@/lib/types';
-import { invoices as mockInvoices, clients as mockClients, accounts as mockAccounts } from '@/lib/data';
+import { collection, query, getDocs, addDoc, doc, getDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, runTransaction } from 'firebase/firestore';
 import * as journalService from './journalService';
 import * as accountService from './accountService';
 import * as clientService from './clientService';
 
 
-// MOCK SERVICE
-let invoices = [...mockInvoices];
+const getInvoicesCollection = (tenantId: string) => collection(db!, 'tenants', tenantId, 'invoices');
+const getClientsCollection = (tenantId: string) => collection(db!, 'tenants', tenantId, 'clients');
 
 export async function getAllInvoices(tenantId: string): Promise<Invoice[]> {
-  return Promise.resolve(invoices);
+  if (!db) throw new Error("Firestore is not initialized");
+  const q = query(getInvoicesCollection(tenantId));
+  const querySnapshot = await getDocs(q);
+  return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Invoice));
 }
 
 export async function getInvoiceById(invoiceId: string, tenantId: string): Promise<Invoice | null> {
-    const invoice = invoices.find(inv => inv.id === invoiceId && inv.tenantId === tenantId);
-    return Promise.resolve(invoice || null);
+    if (!db) throw new Error("Firestore is not initialized");
+    const docRef = doc(getInvoicesCollection(tenantId), invoiceId);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+        return { id: docSnap.id, ...docSnap.data() } as Invoice;
+    }
+    return null;
 }
 
 export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string): Promise<Invoice> {
-    const allClients = await clientService.getAllClients(tenantId);
-    const client = allClients.find(c => c.id === invoiceData.clientId);
+    if (!db) throw new Error("Firestore is not initialized");
+    
+    const client = await clientService.getClientById(invoiceData.clientId, tenantId);
     if (!client) {
       throw new Error('Client not found.');
     }
     
     const totalAmount = invoiceData.items.reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
-    
-    // --- Journal Entry Creation ---
-    const allAccounts = await accountService.getAllAccounts(tenantId);
-    const arAccount = allAccounts.find(a => a.type === 'asset' && a.subtype === 'Accounts Receivable');
-    const incomeAccount = allAccounts.find(a => a.type === 'income'); // Assuming a single income account for simplicity
 
-    if (!arAccount || !incomeAccount) {
-        throw new Error('Required accounts (Accounts Receivable or Income) not found.');
-    }
+    return await runTransaction(db, async (transaction) => {
+        // --- Journal Entry Creation ---
+        const allAccounts = await accountService.getAllAccounts(tenantId);
+        const arAccount = allAccounts.find(a => a.type === 'asset' && a.subtype === 'Accounts Receivable');
+        const incomeAccount = allAccounts.find(a => a.type === 'income');
 
-    const journalEntry = await journalService.addJournalEntry({
-        description: `Invoice for ${client.companyName}`,
-        lines: [
-            { accountId: arAccount.id, debit: totalAmount, credit: 0, memo: `A/R for new invoice` },
-            { accountId: incomeAccount.id, debit: 0, credit: totalAmount, memo: `Income from new invoice` }
-        ],
-        referenceType: 'invoice',
-    }, tenantId);
-    // --- End Journal Entry ---
+        if (!arAccount || !incomeAccount) {
+            throw new Error('Required accounts (Accounts Receivable or Income) not found.');
+        }
 
-    const newInvoice: Invoice = {
-      id: `inv-${Date.now()}`,
-      tenantId,
-      invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
-      clientId: client.id,
-      client: { id: client.id, companyName: client.companyName, email: client.contacts[0].email, address: client.address },
-      ...invoiceData,
-      issueDate: invoiceData.issueDate.toISOString(),
-      dueDate: invoiceData.dueDate.toISOString(),
-      totalAmount,
-      paidAmount: 0,
-      balance: totalAmount,
-      payments: [],
-      journalEntryId: journalEntry.id,
-    };
-    
-    invoices.push(newInvoice);
-    return Promise.resolve(newInvoice);
+        const journalEntry = await journalService.addJournalEntry({
+            description: `Invoice for ${client.companyName}`,
+            lines: [
+                { accountId: arAccount.id, debit: totalAmount, credit: 0, memo: `A/R for new invoice` },
+                { accountId: incomeAccount.id, debit: 0, credit: totalAmount, memo: `Income from new invoice` }
+            ],
+            referenceType: 'invoice',
+        }, tenantId); // Note: This addJournalEntry needs to be able to run inside a transaction
+        // --- End Journal Entry ---
+
+        const newInvoiceData = {
+            tenantId,
+            invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
+            clientId: client.id,
+            client: { id: client.id, companyName: client.companyName, email: client.contacts[0].email, address: client.address },
+            ...invoiceData,
+            issueDate: invoiceData.issueDate.toISOString(),
+            dueDate: invoiceData.dueDate.toISOString(),
+            totalAmount,
+            paidAmount: 0,
+            balance: totalAmount,
+            payments: [],
+            journalEntryId: journalEntry.id,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+        };
+        
+        const newInvoiceRef = doc(collection(getInvoicesCollection(tenantId)));
+        transaction.set(newInvoiceRef, newInvoiceData);
+
+        // Update client balance
+        const clientRef = doc(getClientsCollection(tenantId), client.id);
+        const newBalance = (client.balance || 0) + totalAmount;
+        const newTotalRevenue = (client.totalRevenue || 0) + totalAmount;
+        transaction.update(clientRef, { balance: newBalance, totalRevenue: newTotalRevenue });
+        
+        return { id: newInvoiceRef.id, ...newInvoiceData } as Invoice;
+    });
 }
 
-export async function updateInvoice(invoiceId: string, updatedData: Partial<InvoiceFormData> & { totalAmount?: number }, tenantId: string): Promise<Invoice> {
-    let updatedInvoice: Invoice | undefined;
-    invoices = invoices.map(inv => {
-        if (inv.id === invoiceId) {
-            updatedInvoice = { 
-                ...inv, 
-                ...updatedData,
-                issueDate: updatedData.issueDate ? updatedData.issueDate.toISOString() : inv.issueDate,
-                dueDate: updatedData.dueDate ? updatedData.dueDate.toISOString() : inv.dueDate,
-             };
-            // Note: In a real app, if totalAmount changes, we'd need to void the old journal entry and create a new one.
-            // This is simplified for the mock service.
-            return updatedInvoice;
-        }
-        return inv;
+export async function updateInvoice(invoiceId: string, updatedData: Partial<InvoiceFormData> & { totalAmount?: number }, tenantId: string): Promise<void> {
+    if (!db) throw new Error("Firestore is not initialized");
+    const docRef = doc(getInvoicesCollection(tenantId), invoiceId);
+    // Note: In a real app, if totalAmount changes, we'd need to void the old journal entry and create a new one.
+    // This requires complex logic not suitable for this mock update.
+    await updateDoc(docRef, { 
+        ...updatedData, 
+        issueDate: updatedData.issueDate ? updatedData.issueDate.toISOString() : undefined,
+        dueDate: updatedData.dueDate ? updatedData.dueDate.toISOString() : undefined,
+        updatedAt: serverTimestamp() 
     });
-
-    if (updatedInvoice) {
-        return Promise.resolve(updatedInvoice);
-    }
-    throw new Error("Invoice not found");
 }
 
 export async function deleteInvoice(invoiceId: string, tenantId: string): Promise<void> {
+    if (!db) throw new Error("Firestore is not initialized");
     // Note: In a real app, you'd also need logic to void the associated journal entry.
-    invoices = invoices.filter(inv => inv.id !== invoiceId);
-    return Promise.resolve();
+    const docRef = doc(getInvoicesCollection(tenantId), invoiceId);
+    await deleteDoc(docRef);
 }
 
 export async function addPaymentToInvoice(
   invoiceId: string, 
   paymentData: Omit<InvoicePayment, 'id' | 'invoiceId' | 'tenantId' | 'journalEntryId'>, 
   tenantId: string
-): Promise<Invoice> {
-    const invoiceIndex = invoices.findIndex(inv => inv.id === invoiceId);
-    if (invoiceIndex === -1) {
-        throw new Error("Invoice not found");
-    }
+): Promise<void> {
+    if (!db) throw new Error("Firestore is not initialized");
+    const invoiceRef = doc(getInvoicesCollection(tenantId), invoiceId);
 
-    const invoice = invoices[invoiceIndex];
-    
-    // --- Journal Entry for Payment ---
-    const allAccounts = await accountService.getAllAccounts(tenantId);
-    const cashAccount = allAccounts.find(a => a.type === 'asset' && a.subtype.toLowerCase() === 'cash');
-    const arAccount = allAccounts.find(a => a.type === 'asset' && a.subtype === 'Accounts Receivable');
+    await runTransaction(db, async (transaction) => {
+        const invoiceDoc = await transaction.get(invoiceRef);
+        if (!invoiceDoc.exists()) {
+            throw new Error("Invoice not found");
+        }
+        const invoice = invoiceDoc.data() as Invoice;
 
-    if (!cashAccount || !arAccount) {
-        throw new Error('Required accounts (Cash or Accounts Receivable) not found.');
-    }
+        // --- Journal Entry for Payment ---
+        const allAccounts = await accountService.getAllAccounts(tenantId);
+        const cashAccount = allAccounts.find(a => a.type === 'asset' && a.subtype.toLowerCase() === 'cash');
+        const arAccount = allAccounts.find(a => a.type === 'asset' && a.subtype === 'Accounts Receivable');
 
-    const paymentJournalEntry = await journalService.addJournalEntry({
-        description: `Payment for invoice ${invoice.invoiceNumber}`,
-        lines: [
-            { accountId: cashAccount.id, debit: paymentData.amount, credit: 0 },
-            { accountId: arAccount.id, debit: 0, credit: paymentData.amount }
-        ],
-        referenceType: 'payment',
-        referenceId: invoiceId,
-    }, tenantId);
-    // --- End Journal Entry ---
+        if (!cashAccount || !arAccount) {
+            throw new Error('Required accounts (Cash or Accounts Receivable) not found.');
+        }
 
-    const newPayment: InvoicePayment = {
-        id: `pay-${Date.now()}`,
-        invoiceId,
-        tenantId,
-        ...paymentData,
-        journalEntryId: paymentJournalEntry.id,
-    };
+        const paymentJournalEntry = await journalService.addJournalEntry({
+            description: `Payment for invoice ${invoice.invoiceNumber}`,
+            lines: [
+                { accountId: cashAccount.id, debit: paymentData.amount, credit: 0 },
+                { accountId: arAccount.id, debit: 0, credit: paymentData.amount }
+            ],
+            referenceType: 'payment',
+            referenceId: invoiceId,
+        }, tenantId);
+        // --- End Journal Entry ---
 
-    if (!invoice.payments) {
-        invoice.payments = [];
-    }
-    invoice.payments.push(newPayment);
+        const newPayment: InvoicePayment = {
+            id: `pay-${Date.now()}`,
+            invoiceId,
+            tenantId,
+            ...paymentData,
+            date: new Date(paymentData.date).toISOString(),
+            journalEntryId: paymentJournalEntry.id,
+        };
 
-    invoice.paidAmount += paymentData.amount;
-    invoice.balance = invoice.totalAmount - invoice.paidAmount;
+        const updatedPayments = [...(invoice.payments || []), newPayment];
+        const newPaidAmount = invoice.paidAmount + paymentData.amount;
+        const newBalance = invoice.totalAmount - newPaidAmount;
 
-    if (invoice.balance <= 0) {
-        invoice.status = 'paid';
-        invoice.balance = 0; // Ensure it doesn't go negative
-    } else if (invoice.paidAmount > 0) {
-        invoice.status = 'partial';
-    }
+        let newStatus = invoice.status;
+        if (newBalance <= 0) {
+            newStatus = 'paid';
+        } else {
+            newStatus = 'partial';
+        }
 
-    invoices[invoiceIndex] = invoice;
-
-    return Promise.resolve(invoice);
+        transaction.update(invoiceRef, {
+            payments: updatedPayments,
+            paidAmount: newPaidAmount,
+            balance: newBalance,
+            status: newStatus,
+            updatedAt: serverTimestamp(),
+        });
+        
+        // Update client balance
+        const clientRef = doc(getClientsCollection(tenantId), invoice.clientId);
+        const clientDoc = await transaction.get(clientRef);
+        if (clientDoc.exists()) {
+            const clientData = clientDoc.data();
+            const updatedClientBalance = (clientData.balance || 0) - paymentData.amount;
+            transaction.update(clientRef, { balance: updatedClientBalance });
+        }
+    });
 }
 
-export async function markInvoiceAsSent(invoiceId: string, tenantId: string): Promise<Invoice> {
-    const invoiceIndex = invoices.findIndex(inv => inv.id === invoiceId && inv.tenantId === tenantId);
-    if (invoiceIndex === -1) {
-        throw new Error("Invoice not found");
-    }
 
-    invoices[invoiceIndex].status = 'sent';
-    return Promise.resolve(invoices[invoiceIndex]);
+export async function markInvoiceAsSent(invoiceId: string, tenantId: string): Promise<void> {
+    if (!db) throw new Error("Firestore is not initialized");
+    const docRef = doc(getInvoicesCollection(tenantId), invoiceId);
+    await updateDoc(docRef, { status: 'sent', updatedAt: serverTimestamp() });
 }

@@ -1,26 +1,39 @@
 
 'use client';
 
+import { db } from '@/lib/firebase/config';
 import type { AppUser, Role } from '@/lib/types';
-import { users, roles } from '@/lib/data';
+import { doc, getDoc } from 'firebase/firestore';
 
-// MOCK SERVICE for users and roles
 
 export async function getUser(uid: string): Promise<AppUser | null> {
-    const user = users.find(u => u.uid === uid);
-    return Promise.resolve(user || null);
+    if (!db) return null;
+    const userRef = doc(db, 'users', uid);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists()) {
+        return userSnap.data() as AppUser;
+    }
+    return null;
 }
 
 export async function getRole(roleId: string, tenantId: string): Promise<Role | null> {
-    const role = roles.find(r => r.id === roleId && r.tenantId === tenantId);
-    return Promise.resolve(role || null);
+    if (!db) return null;
+    const roleRef = doc(db, 'tenants', tenantId, 'roles', roleId);
+    const roleSnap = await getDoc(roleRef);
+    if (roleSnap.exists()) {
+        return roleSnap.data() as Role;
+    }
+    return null;
 }
 
 export async function getRoleForUser(uid: string, tenantId: string): Promise<Role | null> {
     const user = await getUser(uid);
-    if (!user || user.tenantId !== tenantId) {
+    if (!user || !user.tenantId || user.tenantId !== tenantId || !user.roleId) {
         return null;
     }
+    
+    // In a more complex system, roleId might come from a 'memberships' subcollection
+    // on the user document or the tenant document.
     const role = await getRole(user.roleId, tenantId);
     return role;
 }

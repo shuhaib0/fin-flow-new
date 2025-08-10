@@ -1,23 +1,20 @@
 
 'use client';
 
+import { db } from '@/lib/firebase/config';
 import type { JournalEntry } from '@/lib/types';
-import { journalEntries as mockJournalEntries, accounts as mockAccounts } from '@/lib/data';
+import { collection, addDoc, getDoc, serverTimestamp, writeBatch, doc } from 'firebase/firestore';
+import * as accountService from './accountService';
 
-// MOCK SERVICE
-let journalEntries = [...mockJournalEntries];
-let accounts = [...mockAccounts];
 
-export async function getAllJournalEntries(tenantId: string): Promise<JournalEntry[]> {
-  // In a real app, this would query Firestore
-  return Promise.resolve(journalEntries);
-}
+const getJournalCollection = (tenantId: string) => collection(db!, 'tenants', tenantId, 'journalEntries');
 
 export async function addJournalEntry(entryData: Omit<JournalEntry, 'id' | 'date' | 'tenantId'>, tenantId: string): Promise<JournalEntry> {
+  if (!db) throw new Error("Firestore is not initialized");
+
   const totalDebits = entryData.lines.reduce((sum, line) => sum + (line.debit || 0), 0);
   const totalCredits = entryData.lines.reduce((sum, line) => sum + (line.credit || 0), 0);
 
-  // Use a small tolerance for floating point comparisons
   if (Math.abs(totalDebits - totalCredits) > 0.001) {
     throw new Error('Transaction does not balance: Debits and Credits must be equal.');
   }
@@ -26,29 +23,36 @@ export async function addJournalEntry(entryData: Omit<JournalEntry, 'id' | 'date
       throw new Error('A journal entry must have at least two lines.');
   }
 
-  const newEntry: JournalEntry = {
-    id: `je-${Date.now()}`,
+  const batch = writeBatch(db);
+
+  // Create new journal entry
+  const newEntryRef = doc(getJournalCollection(tenantId));
+  const newEntryData = {
     ...entryData,
     date: new Date().toISOString(),
     tenantId,
+    createdAt: serverTimestamp(),
   };
+  batch.set(newEntryRef, newEntryData);
   
   // Update account balances
-  // This is a simplified mock update. A real system would use transactions.
+  const allAccounts = await accountService.getAllAccounts(tenantId);
+  const accountMap = new Map(allAccounts.map(acc => [acc.id, acc]));
+  
   for (const line of entryData.lines) {
-      const accountIndex = accounts.findIndex(a => a.id === line.accountId);
-      if (accountIndex !== -1) {
-          const account = accounts[accountIndex];
-          const debitEffect = (account.type === 'asset' || account.type === 'expense') ? line.debit : -line.debit;
-          const creditEffect = (account.type === 'asset' || account.type === 'expense') ? -line.credit : line.credit;
-          
-          accounts[accountIndex] = {
-              ...account,
-              balance: account.balance + debitEffect + creditEffect,
-          };
+      const account = accountMap.get(line.accountId);
+      if (account) {
+          const accountRef = doc(db, 'tenants', tenantId, 'accounts', line.accountId);
+          const debitEffect = (account.type === 'asset' || account.type === 'expense') ? (line.debit || 0) : -(line.debit || 0);
+          const creditEffect = (account.type === 'asset' || account.type === 'expense') ? -(line.credit || 0) : (line.credit || 0);
+          const newBalance = account.balance + debitEffect + creditEffect;
+          batch.update(accountRef, { balance: newBalance });
       }
   }
 
-  journalEntries.push(newEntry);
-  return Promise.resolve(newEntry);
+  await batch.commit();
+  
+  const newDoc = await getDoc(newEntryRef);
+
+  return { id: newDoc.id, ...newDoc.data() } as JournalEntry;
 }

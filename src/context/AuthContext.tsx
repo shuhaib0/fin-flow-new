@@ -23,22 +23,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // This is a mock authentication flow
-    const mockAuth = async () => {
-        const mockFbUser = { uid: 'dev-user-1' } as FirebaseUser;
-        setUser(mockFbUser);
-
-        const fetchedAppUser = await userService.getUser(mockFbUser.uid);
+    if (!auth) {
+        setLoading(false);
+        return;
+    }
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        setUser(user);
+        const fetchedAppUser = await userService.getUser(user.uid);
         if (fetchedAppUser) {
             setAppUser(fetchedAppUser);
-            const role = await userService.getRoleForUser(fetchedAppUser.uid, fetchedAppUser.tenantId);
-            setUserRole(role);
+            if (fetchedAppUser.tenantId) {
+                const role = await userService.getRoleForUser(fetchedAppUser.uid, fetchedAppUser.tenantId);
+                setUserRole(role);
+            }
         }
-        setLoading(false);
-    };
+      } else {
+        setUser(null);
+        setAppUser(null);
+        setUserRole(null);
+      }
+      setLoading(false);
+    });
 
-    mockAuth();
-    
+    return () => unsubscribe();
   }, []);
 
   return (
