@@ -17,6 +17,7 @@ import { ChevronRight, TrendingDown, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '../ui/badge';
 import { TransactionDetailSheet } from './transaction-detail-sheet';
+import { Card } from '../ui/card';
 
 interface JournalListProps {
   entries: JournalEntry[];
@@ -39,9 +40,9 @@ export function JournalList({ entries, accounts }: JournalListProps) {
 
   if (entries.length === 0) {
       return (
-        <div className="flex items-center justify-center h-48 text-muted-foreground">
+        <Card className="flex items-center justify-center h-48 text-muted-foreground">
           No journal entries found.
-        </div>
+        </Card>
       );
   }
   
@@ -91,8 +92,8 @@ export function JournalList({ entries, accounts }: JournalListProps) {
 
   return (
     <>
-        <ScrollArea className="h-[600px] pr-4">
-            <div className="w-full space-y-2">
+        <Card>
+            <div className="w-full space-y-2 p-2">
                 {sortedEntries.map((entry) => {
                     const { amount, type, category, categoryType } = getEntryDisplayInfo(entry);
 
@@ -136,7 +137,7 @@ export function JournalList({ entries, accounts }: JournalListProps) {
                     );
                 })}
             </div>
-        </ScrollArea>
+        </Card>
         <TransactionDetailSheet 
             isOpen={isSheetOpen}
             onOpenChange={setIsSheetOpen}

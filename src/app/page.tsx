@@ -82,15 +82,11 @@ function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Recent Transactions</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <JournalList entries={journalEntries.slice(0, 5)} accounts={accounts} />
-                </CardContent>
-            </Card>
+        <div className="lg:col-span-2 space-y-6">
+           <div>
+              <h2 className="text-xl font-semibold mb-2">Recent Transactions</h2>
+              <JournalList entries={journalEntries.slice(0, 5)} accounts={accounts} />
+           </div>
         </div>
         <div className="space-y-6">
             <Card>
