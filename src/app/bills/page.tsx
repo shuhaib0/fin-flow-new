@@ -16,12 +16,16 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import withAuth from "@/components/auth/withAuth";
 import { accounts, journalEntries } from "@/lib/data";
 import { MoreHorizontal, Receipt, Upload } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { TransactionActions } from '@/components/transactions/transaction-actions';
+import type { JournalEntry, AccountType } from '@/lib/types';
+import { TransactionDetailSheet } from '@/components/transactions/transaction-detail-sheet';
 
 function BillsPage() {
+    const [selectedEntry, setSelectedEntry] = useState<JournalEntry | null>(null);
+    const [isSheetOpen, setIsSheetOpen] = useState(false);
 
     const expenseEntries = useMemo(() => {
         return journalEntries.filter(entry => {
@@ -30,17 +34,16 @@ function BillsPage() {
                 return account?.type === 'expense';
             });
         });
-    }, [journalEntries, accounts]);
+    }, []);
+
+    const accountMap = useMemo(() => new Map(accounts.map(acc => [acc.id, acc])), [accounts]);
 
     const getExpenseDetails = (entry: typeof journalEntries[0]) => {
-        const expenseLine = entry.lines.find(line => accounts.find(a => a.id === line.accountId)?.type === 'expense');
-        const paymentLine = entry.lines.find(line => accounts.find(a => a.id === line.accountId)?.type === 'asset');
-        
-        const categoryAccount = accounts.find(a => a.id === expenseLine?.accountId);
-        const paymentAccount = accounts.find(a => a.id === paymentLine?.accountId);
+        const expenseLine = entry.lines.find(line => accountMap.get(line.accountId)?.type === 'expense');
+        const categoryAccount = accountMap.get(expenseLine?.accountId || '');
 
         return {
-            vendor: entry.description.includes('Invoice') ? entry.description.split('for ')[1] : 'N/A',
+            vendor: entry.description.includes('Invoice') ? entry.description.split('for ')[1] : entry.description,
             category: categoryAccount?.subtype || 'Unknown',
             amount: expenseLine?.debit || 0,
             status: 'Paid', // Mock status
@@ -48,8 +51,27 @@ function BillsPage() {
             document: entry.referenceType === 'invoice' ? entry.referenceId : 'Expense'
         };
     };
+    
+    const getEntryDisplayInfo = (entry: JournalEntry): { amount: number; type: 'income' | 'expense' | 'transfer', category: string, categoryType: AccountType | null } => {
+        const expenseLine = entry.lines.find(line => accountMap.get(line.accountId)?.type === 'expense' && line.debit > 0);
+        if (expenseLine) {
+            const account = accountMap.get(expenseLine.accountId);
+            const category = account?.subtype || 'Expense';
+            const categoryType = 'expense';
+            return { amount: expenseLine.debit, type: 'expense', category, categoryType };
+        }
+        // Fallback for other types if needed
+        const firstDebit = entry.lines.find(line => line.debit > 0);
+        return { amount: firstDebit?.debit || 0, type: 'transfer', category: 'Transfer', categoryType: null };
+    };
+
+    const handleViewDetails = (entry: JournalEntry) => {
+        setSelectedEntry(entry);
+        setIsSheetOpen(true);
+    };
 
     return (
+        <>
         <div className="flex flex-col gap-8">
             <div className="flex items-center justify-between">
                 <div>
@@ -112,8 +134,8 @@ function BillsPage() {
                                             </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
+                                            <DropdownMenuItem onSelect={() => handleViewDetails(entry)}>View Details</DropdownMenuItem>
                                             <DropdownMenuItem>Mark as Paid</DropdownMenuItem>
-                                            <DropdownMenuItem>View Details</DropdownMenuItem>
                                         </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -133,6 +155,14 @@ function BillsPage() {
                 </CardContent>
             </Card>
         </div>
+        <TransactionDetailSheet 
+            isOpen={isSheetOpen}
+            onOpenChange={setIsSheetOpen}
+            entry={selectedEntry}
+            accounts={accounts}
+            displayInfo={selectedEntry ? getEntryDisplayInfo(selectedEntry) : undefined}
+        />
+        </>
     );
 }
 
