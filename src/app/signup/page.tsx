@@ -58,7 +58,7 @@ export default function SignupPage() {
         email: user.email,
         displayName: user.email, // Or a name field if you collect it
         tenantId: tenantId,
-        roleId: 'role-admin', // Default to admin for the creator
+        roleId: 'admin', // Default to admin for the creator
         status: 'active',
         companyName: data.companyName,
         createdAt: serverTimestamp()
