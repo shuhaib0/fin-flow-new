@@ -105,7 +105,14 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
   const total = subtotal + totalTax;
   
   const handleFormSubmit = async (data: InvoiceFormData) => {
-      await onSubmit(data);
+      const processedData = {
+          ...data,
+          items: data.items.map(item => ({
+              ...item,
+              taxId: item.taxId === 'none' ? undefined : item.taxId,
+          })),
+      };
+      await onSubmit(processedData);
       if (mode === 'add') {
           form.reset({
             clientId: '', // Reset client for new invoice
@@ -205,7 +212,7 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Tax"/></SelectTrigger></FormControl>
                                     <SelectContent>
-                                        <SelectItem value="">No tax</SelectItem>
+                                        <SelectItem value="none">No tax</SelectItem>
                                         {(companyProfile.taxRates || []).map((tax: TaxRate) => <SelectItem key={tax.id} value={tax.id}>{tax.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
