@@ -15,6 +15,7 @@ import {
 import { Card, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Button } from '../ui/button';
 import { FileDown } from 'lucide-react';
+import { handleDownload } from '@/lib/utils';
 
 interface ArAgingReportProps {
   invoices: Invoice[];
@@ -82,6 +83,43 @@ export function ArAgingReport({ invoices, clients }: ArAgingReportProps) {
       if (amount === 0) return '-';
       return `$${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
+  
+  const handleExport = () => {
+    const headers = [
+        "Client Name",
+        "Current",
+        "1-30 Days",
+        "31-60 Days",
+        "61-90 Days",
+        "90+ Days",
+        "Total Due"
+    ];
+
+    const rows = agingData.map(client => [
+        `"${client.clientName.replace(/"/g, '""')}"`, // Handle quotes in client name
+        client.current,
+        client['1-30'],
+        client['31-60'],
+        client['61-90'],
+        client['90+'],
+        client.total
+    ].join(','));
+    
+    const totalsRow = [
+        "Total",
+        totals.current,
+        totals['1-30'],
+        totals['31-60'],
+        totals['61-90'],
+        totals['90+'],
+        totals.total
+    ].join(',');
+
+    const csvContent = [headers.join(','), ...rows, totalsRow].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    
+    handleDownload(blob, 'ar-aging-report.csv');
+  };
 
   return (
     <Card>
@@ -91,7 +129,7 @@ export function ArAgingReport({ invoices, clients }: ArAgingReportProps) {
                 <CardTitle>Accounts Receivable Aging</CardTitle>
                 <CardDescription>A summary of unpaid invoices categorized by how long they have been outstanding.</CardDescription>
             </div>
-            <Button variant="outline">
+            <Button variant="outline" onClick={handleExport}>
                 <FileDown className="mr-2" />
                 Export
             </Button>
