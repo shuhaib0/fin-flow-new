@@ -6,22 +6,42 @@ import withAuth from "@/components/auth/withAuth";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Account, JournalEntry } from '@/lib/types';
 import { JournalList } from '@/components/transactions/journal-list';
-import { accounts as mockAccounts, journalEntries as mockJournalEntries } from '@/lib/data';
 import { TransactionActions } from '@/components/transactions/transaction-actions';
 import { Receipt, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/context/AuthContext';
+import * as accountService from '@/lib/services/accountService';
+import * as journalService from '@/lib/services/journalService';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function AccountingJournalPage() {
+    const { appUser } = useAuth();
     const [accounts, setAccounts] = useState<Account[]>([]);
     const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
 
     useEffect(() => {
-        setAccounts(mockAccounts);
-        setJournalEntries(mockJournalEntries);
-        setLoading(false);
-    }, []);
+        async function fetchData() {
+            if (!appUser?.tenantId) return;
+            try {
+                setLoading(true);
+                const [fetchedAccounts, fetchedJournalEntries] = await Promise.all([
+                    accountService.getAllAccounts(appUser.tenantId),
+                    journalService.getAllJournalEntries(appUser.tenantId),
+                ]);
+                setAccounts(fetchedAccounts);
+                setJournalEntries(fetchedJournalEntries);
+            } catch (error) {
+                console.error("Failed to fetch transactions data:", error);
+            } finally {
+                setLoading(false);
+            }
+        }
+        if (appUser?.tenantId) {
+            fetchData();
+        }
+    }, [appUser]);
 
     const handleAddTransaction = (data: any) => {
         console.log('Adding new transaction:', data);
@@ -34,17 +54,17 @@ function AccountingJournalPage() {
         let totalIncome = 0;
         let totalExpenses = 0;
 
-        mockJournalEntries.forEach(entry => {
+        journalEntries.forEach(entry => {
             if (new Date(entry.date) < startOfMonth) return;
 
             const incomeLine = entry.lines.find(line => {
-                const account = mockAccounts.find(a => a.id === line.accountId);
+                const account = accounts.find(a => a.id === line.accountId);
                 return account?.type === 'income' && line.credit > 0;
             });
             if (incomeLine) totalIncome += incomeLine.credit;
 
             const expenseLine = entry.lines.find(line => {
-                const account = mockAccounts.find(a => a.id === line.accountId);
+                const account = accounts.find(a => a.id === line.accountId);
                 return account?.type === 'expense' && line.debit > 0;
             });
             if (expenseLine) totalExpenses += expenseLine.debit;
@@ -52,18 +72,24 @@ function AccountingJournalPage() {
 
         const netProfit = totalIncome - totalExpenses;
         return { totalIncome, totalExpenses, netProfit };
-    }, [mockJournalEntries, mockAccounts]);
+    }, [journalEntries, accounts]);
     
     const filteredEntries = useMemo(() => {
         if (filter === 'all') return journalEntries;
         return journalEntries.filter(entry => {
-            const entryType = entry.lines.some(l => mockAccounts.find(a => a.id === l.accountId)?.type === filter) ? filter : null;
+            const entryType = entry.lines.some(l => accounts.find(a => a.id === l.accountId)?.type === filter) ? filter : null;
             return entryType === filter;
         });
-    }, [filter, journalEntries]);
+    }, [filter, journalEntries, accounts]);
 
     if (loading) {
-        return <div>Loading...</div>; // Replace with Skeleton components if preferred
+        return (
+            <div className="space-y-4">
+                <Skeleton className="h-12 w-1/3" />
+                <Skeleton className="h-20 w-full" />
+                <Skeleton className="h-96 w-full" />
+            </div>
+        )
     }
 
     return (

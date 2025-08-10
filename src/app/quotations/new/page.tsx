@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -8,12 +9,12 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { Client, Quotation } from '@/lib/types';
+import type { Client } from '@/lib/types';
 import withAuth from '@/components/auth/withAuth';
 import * as clientService from '@/lib/services/clientService';
+import * as quotationService from '@/lib/services/quotationService';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
-import { quotations } from '@/lib/data'; // MOCK
 
 function NewQuotationPage() {
   const { toast } = useToast();
@@ -50,40 +51,19 @@ function NewQuotationPage() {
     }
     setIsSaving(true);
     
-    const client = clients.find(c => c.id === data.clientId);
-    if (!client) {
-         toast({ variant: 'destructive', title: 'Error', description: 'Selected client not found.' });
-         setIsSaving(false);
-         return;
+    try {
+        const newQuotation = await quotationService.addQuotation(data, appUser.tenantId);
+        toast({
+            title: 'Quotation Created',
+            description: `Quotation ${newQuotation.quotationNumber} has been successfully created.`,
+        });
+        router.push('/quotations');
+    } catch(error: any) {
+        console.error('Failed to create quotation:', error);
+        toast({ variant: 'destructive', title: 'Error', description: error.message || 'Failed to create quotation.' });
+    } finally {
+        setIsSaving(false);
     }
-
-    const totalAmount = data.items.reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
-
-    const newQuotation: Quotation = {
-        id: `quo-${Date.now()}`,
-        tenantId: appUser.tenantId,
-        quotationNumber: `QUO-${Date.now().toString().slice(-5)}`,
-        clientId: data.clientId,
-        client: { id: client.id, companyName: client.companyName, email: client.contacts[0]?.email || '' },
-        items: data.items,
-        totalAmount,
-        status: data.status,
-        issueDate: data.issueDate.toISOString(),
-        dueDate: data.dueDate.toISOString(),
-        currency: 'USD', // Hardcoded for now
-        notes: data.notes,
-    };
-
-    // MOCK: In a real service, this would be an async call
-    quotations.push(newQuotation);
-
-    toast({
-        title: 'Quotation Created',
-        description: `Quotation ${newQuotation.quotationNumber} has been successfully created.`,
-    });
-    
-    setIsSaving(false);
-    router.push('/quotations');
   };
 
   if (isLoading) {

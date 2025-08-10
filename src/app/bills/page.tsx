@@ -14,18 +14,47 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import withAuth from "@/components/auth/withAuth";
-import { accounts, journalEntries } from "@/lib/data";
 import { MoreHorizontal, Receipt, Upload } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { TransactionActions } from '@/components/transactions/transaction-actions';
-import type { JournalEntry, AccountType } from '@/lib/types';
+import type { JournalEntry, Account, AccountType } from '@/lib/types';
 import { TransactionDetailSheet } from '@/components/transactions/transaction-detail-sheet';
+import { useAuth } from '@/context/AuthContext';
+import * as journalService from '@/lib/services/journalService';
+import * as accountService from '@/lib/services/accountService';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function BillsPage() {
+    const { appUser } = useAuth();
+    const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
+    const [accounts, setAccounts] = useState<Account[]>([]);
+    const [loading, setLoading] = useState(true);
     const [selectedEntry, setSelectedEntry] = useState<JournalEntry | null>(null);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+    useEffect(() => {
+        async function fetchData() {
+            if (!appUser?.tenantId) return;
+            try {
+                setLoading(true);
+                const [fetchedAccounts, fetchedJournalEntries] = await Promise.all([
+                    accountService.getAllAccounts(appUser.tenantId),
+                    journalService.getAllJournalEntries(appUser.tenantId),
+                ]);
+                setAccounts(fetchedAccounts);
+                setJournalEntries(fetchedJournalEntries);
+            } catch (error) {
+                console.error("Failed to fetch bills data:", error);
+            } finally {
+                setLoading(false);
+            }
+        }
+        if (appUser?.tenantId) {
+            fetchData();
+        }
+    }, [appUser]);
 
     const expenseEntries = useMemo(() => {
         return journalEntries.filter(entry => {
@@ -34,7 +63,7 @@ function BillsPage() {
                 return account?.type === 'expense';
             });
         });
-    }, []);
+    }, [journalEntries, accounts]);
 
     const accountMap = useMemo(() => new Map(accounts.map(acc => [acc.id, acc])), [accounts]);
 
@@ -92,66 +121,74 @@ function BillsPage() {
                     <CardTitle>Payables</CardTitle>
                 </CardHeader>
                 <CardContent>
-                     <div className="rounded-md border">
-                        <Table>
-                        <TableHeader>
-                            <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Vendor</TableHead>
-                            <TableHead>Doc</TableHead>
-                            <TableHead>Category</TableHead>
-                            <TableHead className="text-right">Amount</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead>Due</TableHead>
-                             <TableHead><span className="sr-only">Actions</span></TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {expenseEntries.length > 0 ? (
-                            expenseEntries.map((entry) => {
-                                const details = getExpenseDetails(entry);
-                                return (
-                                    <TableRow key={entry.id}>
-                                    <TableCell>{format(new Date(entry.date), 'PPP')}</TableCell>
-                                    <TableCell>{details.vendor}</TableCell>
-                                    <TableCell>{details.document}</TableCell>
-                                    <TableCell>
-                                        <Badge variant="outline">{details.category}</Badge>
+                     {loading ? (
+                         <div className="space-y-2">
+                             <Skeleton className="h-12 w-full" />
+                             <Skeleton className="h-12 w-full" />
+                             <Skeleton className="h-12 w-full" />
+                         </div>
+                     ) : (
+                         <div className="rounded-md border">
+                            <Table>
+                            <TableHeader>
+                                <TableRow>
+                                <TableHead>Date</TableHead>
+                                <TableHead>Vendor</TableHead>
+                                <TableHead>Doc</TableHead>
+                                <TableHead>Category</TableHead>
+                                <TableHead className="text-right">Amount</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Due</TableHead>
+                                 <TableHead><span className="sr-only">Actions</span></TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {expenseEntries.length > 0 ? (
+                                expenseEntries.map((entry) => {
+                                    const details = getExpenseDetails(entry);
+                                    return (
+                                        <TableRow key={entry.id}>
+                                        <TableCell>{format(new Date(entry.date), 'PPP')}</TableCell>
+                                        <TableCell>{details.vendor}</TableCell>
+                                        <TableCell>{details.document}</TableCell>
+                                        <TableCell>
+                                            <Badge variant="outline">{details.category}</Badge>
+                                        </TableCell>
+                                        <TableCell className="text-right font-mono">${details.amount.toFixed(2)}</TableCell>
+                                        <TableCell>
+                                            <Badge variant="outline" className={cn('bg-green-100 text-green-800 border-green-200')}>
+                                               {details.status}
+                                            </Badge>
+                                        </TableCell>
+                                        <TableCell>{details.dueDate}</TableCell>
+                                        <TableCell>
+                                            <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                                <span className="sr-only">Open menu</span>
+                                                <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuItem onSelect={() => handleViewDetails(entry)}>View Details</DropdownMenuItem>
+                                                <DropdownMenuItem>Mark as Paid</DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                        </TableRow>
+                                    )
+                                })
+                                ) : (
+                                <TableRow>
+                                    <TableCell colSpan={8} className="h-24 text-center">
+                                    No expenses recorded yet.
                                     </TableCell>
-                                    <TableCell className="text-right font-mono">${details.amount.toFixed(2)}</TableCell>
-                                    <TableCell>
-                                        <Badge variant="outline" className={cn('bg-green-100 text-green-800 border-green-200')}>
-                                           {details.status}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell>{details.dueDate}</TableCell>
-                                    <TableCell>
-                                        <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" className="h-8 w-8 p-0">
-                                            <span className="sr-only">Open menu</span>
-                                            <MoreHorizontal className="h-4 w-4" />
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <DropdownMenuItem onSelect={() => handleViewDetails(entry)}>View Details</DropdownMenuItem>
-                                            <DropdownMenuItem>Mark as Paid</DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
-                                    </TableRow>
-                                )
-                            })
-                            ) : (
-                            <TableRow>
-                                <TableCell colSpan={8} className="h-24 text-center">
-                                No expenses recorded yet.
-                                </TableCell>
-                            </TableRow>
-                            )}
-                        </TableBody>
-                        </Table>
-                    </div>
+                                </TableRow>
+                                )}
+                            </TableBody>
+                            </Table>
+                        </div>
+                     )}
                 </CardContent>
             </Card>
         </div>

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -8,12 +9,12 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { Client, Proposal } from '@/lib/types';
+import type { Client } from '@/lib/types';
 import withAuth from '@/components/auth/withAuth';
 import * as clientService from '@/lib/services/clientService';
+import * as proposalService from '@/lib/services/proposalService';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
-import { proposals } from '@/lib/data'; // MOCK
 
 function NewProposalPage() {
   const { toast } = useToast();
@@ -50,43 +51,19 @@ function NewProposalPage() {
     }
     setIsSaving(true);
     
-    const client = clients.find(c => c.id === data.clientId);
-    if (!client) {
-         toast({ variant: 'destructive', title: 'Error', description: 'Selected client not found.' });
-         setIsSaving(false);
-         return;
+    try {
+        const newProposal = await proposalService.addProposal(data, appUser.tenantId);
+        toast({
+            title: 'Proposal Created',
+            description: `Proposal ${newProposal.proposalNumber} has been successfully created.`,
+        });
+        router.push('/proposals');
+    } catch(error: any) {
+        console.error('Failed to create proposal:', error);
+        toast({ variant: 'destructive', title: 'Error', description: error.message || 'Failed to create proposal.' });
+    } finally {
+        setIsSaving(false);
     }
-
-    const totalAmount = data.items.reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
-
-    const newProposal: Proposal = {
-        id: `prop-${Date.now()}`,
-        tenantId: appUser.tenantId,
-        proposalNumber: `PROP-${Date.now().toString().slice(-5)}`,
-        clientId: data.clientId,
-        client: { id: client.id, companyName: client.companyName, email: client.contacts[0]?.email || '' },
-        title: data.title,
-        summary: data.summary || '',
-        items: data.items,
-        totalAmount,
-        status: data.status,
-        issueDate: data.issueDate.toISOString(),
-        validUntilDate: data.validUntilDate.toISOString(),
-        currency: 'USD',
-        notes: data.notes,
-        terms: data.terms,
-    };
-
-    // MOCK: In a real service, this would be an async call
-    proposals.push(newProposal);
-
-    toast({
-        title: 'Proposal Created',
-        description: `Proposal ${newProposal.proposalNumber} has been successfully created.`,
-    });
-    
-    setIsSaving(false);
-    router.push('/proposals');
   };
 
   if (isLoading) {

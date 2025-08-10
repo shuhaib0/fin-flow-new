@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -7,11 +8,11 @@ import type { Quotation } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { quotations as mockQuotations } from '@/lib/data';
 import { Target } from 'lucide-react';
 import { QuotationList } from '@/components/quotations/quotation-list';
 import { QuotationActions } from '@/components/quotations/quotation-actions';
 import * as invoiceService from '@/lib/services/invoiceService';
+import * as quotationService from '@/lib/services/quotationService';
 import { useRouter } from 'next/navigation';
 
 function QuotationsPage() {
@@ -26,8 +27,7 @@ function QuotationsPage() {
         if (!appUser?.tenantId) return;
         try {
             setLoading(true);
-            // MOCK: Replace with actual service call
-            const fetchedQuotations = mockQuotations.filter(q => q.tenantId === appUser?.tenantId);
+            const fetchedQuotations = await quotationService.getAllQuotations(appUser.tenantId);
             setQuotations(fetchedQuotations);
         } catch (error) {
             console.error("Failed to fetch quotations:", error);
@@ -51,8 +51,7 @@ function QuotationsPage() {
 
     try {
         // 1. Update quotation status
-        quotation.status = 'accepted';
-        setQuotations([...quotations]);
+        await quotationService.updateQuotation(quotation.id, { status: 'accepted' }, appUser.tenantId);
 
         // 2. Create a new invoice from the quotation
         const newInvoice = await invoiceService.addInvoice({

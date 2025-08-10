@@ -3,11 +3,19 @@
 
 import { db } from '@/lib/firebase/config';
 import type { JournalEntry } from '@/lib/types';
-import { collection, addDoc, getDoc, serverTimestamp, writeBatch, doc } from 'firebase/firestore';
+import { collection, addDoc, getDoc, serverTimestamp, writeBatch, doc, query, getDocs } from 'firebase/firestore';
 import * as accountService from './accountService';
 
 
 const getJournalCollection = (tenantId: string) => collection(db!, 'tenants', tenantId, 'journalEntries');
+
+export async function getAllJournalEntries(tenantId: string): Promise<JournalEntry[]> {
+  if (!db) throw new Error("Firestore is not initialized");
+  const q = query(getJournalCollection(tenantId));
+  const querySnapshot = await getDocs(q);
+  return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as JournalEntry));
+}
+
 
 export async function addJournalEntry(entryData: Omit<JournalEntry, 'id' | 'date' | 'tenantId'>, tenantId: string): Promise<JournalEntry> {
   if (!db) throw new Error("Firestore is not initialized");

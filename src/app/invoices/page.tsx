@@ -10,11 +10,11 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import withAuth from "@/components/auth/withAuth";
 import * as invoiceService from '@/lib/services/invoiceService';
+import * as quotationService from '@/lib/services/quotationService';
 import type { Invoice, Quotation } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { quotations as mockQuotations } from '@/lib/data';
 import { ArrowUpRight, ChevronDown, PlusCircle, Siren, Target, BarChart, FileSignature, CircleDollarSign, Scale, FileText } from 'lucide-react';
 import { SummaryCard } from '@/components/dashboard/summary-card';
 import { isThisMonth, parseISO, isPast } from 'date-fns';
@@ -42,7 +42,7 @@ function SellingPageContent() {
             setLoading(true);
             const [fetchedInvoices, fetchedQuotations] = await Promise.all([
               invoiceService.getAllInvoices(appUser.tenantId),
-              Promise.resolve(mockQuotations) // MOCK
+              quotationService.getAllQuotations(appUser.tenantId)
             ]);
             setInvoices(fetchedInvoices);
             setQuotations(fetchedQuotations);

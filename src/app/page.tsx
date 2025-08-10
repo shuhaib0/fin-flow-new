@@ -7,40 +7,106 @@ import { Wallet, CircleDollarSign, AlertTriangle, Gauge, Bot } from "lucide-reac
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import withAuth from "@/components/auth/withAuth";
-import { accounts as mockAccounts, journalEntries as mockJournalEntries, invoices as mockInvoices } from '@/lib/data';
-import type { Account, JournalEntry } from '@/lib/types';
-import { subMonths, isAfter } from 'date-fns';
 import { JournalList } from "@/components/transactions/journal-list";
+import { useEffect, useState, useMemo } from "react";
+import type { Account, JournalEntry, Invoice } from '@/lib/types';
+import { useAuth } from "@/context/AuthContext";
+import * as accountService from '@/lib/services/accountService';
+import * as journalService from '@/lib/services/journalService';
+import * as invoiceService from '@/lib/services/invoiceService';
+import { subMonths, isAfter } from 'date-fns';
+import { Skeleton } from "@/components/ui/skeleton";
 
 function DashboardPage() {
-  // Logic moved from transactions/page.tsx
-  const accounts = mockAccounts;
-  const journalEntries = mockJournalEntries;
-
-  const getAccountBalance = (accountSubtype: string, accountType?: string): number => {
-      const account = accounts.find(a =>
-        a.subtype.toLowerCase() === accountSubtype.toLowerCase() &&
-        (accountType ? a.type === accountType : true)
-      );
-      return account?.balance || 0;
-  };
-
-  const cashAvailable = getAccountBalance('cash', 'asset');
-  const accountsReceivable = getAccountBalance('accounts receivable', 'asset');
-  const accountsPayable = getAccountBalance('accounts payable', 'liability');
+  const { appUser } = useAuth();
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [loading, setLoading] = useState(true);
   
-  const oneMonthAgo = subMonths(new Date(), 1);
-  const recentExpenses = journalEntries
-      .flatMap(entry => entry.lines.map(line => ({ ...line, date: new Date(entry.date) })))
-      .filter(line => {
-          const account = accounts.find(a => a.id === line.accountId);
-          return account?.type === 'expense' && isAfter(line.date, oneMonthAgo) && line.debit > 0;
-      })
-      .reduce((sum, line) => sum + line.debit, 0);
+  useEffect(() => {
+    async function fetchData() {
+      if (!appUser?.tenantId) return;
+      try {
+        setLoading(true);
+        const [
+          fetchedAccounts,
+          fetchedJournalEntries,
+          fetchedInvoices,
+        ] = await Promise.all([
+          accountService.getAllAccounts(appUser.tenantId),
+          journalService.getAllJournalEntries(appUser.tenantId),
+          invoiceService.getAllInvoices(appUser.tenantId),
+        ]);
+        setAccounts(fetchedAccounts);
+        setJournalEntries(fetchedJournalEntries);
+        setInvoices(fetchedInvoices);
+      } catch (error) {
+        console.error("Failed to fetch dashboard data:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    if (appUser?.tenantId) {
+      fetchData();
+    }
+  }, [appUser]);
 
-  const monthlyBurn = recentExpenses > 0 ? recentExpenses : 7200; // Fallback for mock data
-  const runway = cashAvailable > 0 && monthlyBurn > 0 ? (cashAvailable / monthlyBurn) : 0;
-  const pendingInvoicesCount = mockInvoices.filter(inv => inv.status === 'sent' || inv.status === 'overdue').length;
+  const {
+      cashAvailable,
+      accountsReceivable,
+      accountsPayable,
+      runway,
+      monthlyBurn,
+      pendingInvoicesCount
+  } = useMemo(() => {
+    const getAccountBalance = (accountSubtype: string, accountType?: string): number => {
+        const account = accounts.find(a =>
+          a.subtype.toLowerCase() === accountSubtype.toLowerCase() &&
+          (accountType ? a.type === accountType : true)
+        );
+        return account?.balance || 0;
+    };
+
+    const cashAvailable = getAccountBalance('cash', 'asset');
+    const accountsReceivable = getAccountBalance('accounts receivable', 'asset');
+    const accountsPayable = getAccountBalance('accounts payable', 'liability');
+    
+    const oneMonthAgo = subMonths(new Date(), 1);
+    const recentExpenses = journalEntries
+        .flatMap(entry => entry.lines.map(line => ({ ...line, date: new Date(entry.date) })))
+        .filter(line => {
+            const account = accounts.find(a => a.id === line.accountId);
+            return account?.type === 'expense' && isAfter(new Date(line.date), oneMonthAgo) && line.debit > 0;
+        })
+        .reduce((sum, line) => sum + line.debit, 0);
+
+    const monthlyBurn = recentExpenses > 0 ? recentExpenses : 0;
+    const runway = cashAvailable > 0 && monthlyBurn > 0 ? (cashAvailable / monthlyBurn) : 0;
+    const pendingInvoicesCount = invoices.filter(inv => inv.status === 'sent' || inv.status === 'overdue').length;
+    
+    return { cashAvailable, accountsReceivable, accountsPayable, runway, monthlyBurn, pendingInvoicesCount };
+  }, [accounts, journalEntries, invoices]);
+
+  if (loading) {
+      return (
+        <div className="flex flex-col gap-6">
+            <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+                <Skeleton className="h-32" />
+                <Skeleton className="h-32" />
+                <Skeleton className="h-32" />
+                <Skeleton className="h-32" />
+            </div>
+             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <div className="lg:col-span-2"><Skeleton className="h-80" /></div>
+                <div className="space-y-6">
+                    <Skeleton className="h-40" />
+                    <Skeleton className="h-40" />
+                </div>
+            </div>
+        </div>
+      );
+  }
 
   return (
     <div className="flex flex-col gap-6">
