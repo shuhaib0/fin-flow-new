@@ -163,23 +163,28 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
             <CardContent className="p-6 space-y-4">
                 <FormLabel>Items</FormLabel>
                 <div className="space-y-2">
-                    {fields.map((field, index) => (
-                    <div key={field.id} className="grid grid-cols-12 gap-2 items-start">
-                        <div className="col-span-6">
-                            <InvoiceItemSelect form={form as any} index={index} />
+                    {fields.map((field, index) => {
+                      const quantity = form.watch(`items.${index}.quantity`) || 0;
+                      const unitPrice = form.watch(`items.${index}.unitPrice`) || 0;
+                      const lineTotal = quantity * unitPrice;
+                      return (
+                        <div key={field.id} className="grid grid-cols-12 gap-2 items-start">
+                            <div className="col-span-6">
+                                <InvoiceItemSelect form={form as any} index={index} />
+                            </div>
+                            <FormField control={form.control} name={`items.${index}.quantity`} render={({ field }) => (
+                            <FormItem className="col-span-2"><FormLabel className="sr-only">Qty</FormLabel><FormControl><Input type="number" placeholder="Qty" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name={`items.${index}.unitPrice`} render={({ field }) => (
+                            <FormItem className="col-span-2"><FormLabel className="sr-only">Price</FormLabel><FormControl><Input type="number" placeholder="Price" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <div className="col-span-1 flex items-center justify-end font-medium pt-2">
+                                ${lineTotal.toFixed(2)}
+                            </div>
+                            <Button type="button" variant="ghost" size="icon" className="col-span-1 mt-2" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
                         </div>
-                        <FormField control={form.control} name={`items.${index}.quantity`} render={({ field }) => (
-                        <FormItem className="col-span-2"><FormLabel className="sr-only">Qty</FormLabel><FormControl><Input type="number" placeholder="Qty" {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={form.control} name={`items.${index}.unitPrice`} render={({ field }) => (
-                        <FormItem className="col-span-2"><FormLabel className="sr-only">Price</FormLabel><FormControl><Input type="number" placeholder="Price" {...field} /></FormControl><FormMessage /></FormItem>
-                        )} />
-                        <div className="col-span-1 flex items-center justify-end font-medium pt-2">
-                            ${((form.watch(`items.${index}.quantity`) || 0) * (form.watch(`items.${index}.unitPrice`) || 0)).toFixed(2)}
-                        </div>
-                        <Button type="button" variant="ghost" size="icon" className="col-span-1 mt-2" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
-                    </div>
-                    ))}
+                      )
+                    })}
                 </div>
                 <Button type="button" variant="outline" size="sm" onClick={() => append({ description: '', quantity: 1, unitPrice: 0 })}>
                     <PlusCircle className="mr-2 h-4 w-4" /> Add Item
