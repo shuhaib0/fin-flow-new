@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase/config';
 import type { Invoice, InvoiceFormData, InvoicePayment } from '@/lib/types';
-import { collection, query, getDocs, addDoc, doc, getDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, runTransaction } from 'firebase/firestore';
+import { collection, query, getDocs, addDoc, doc, getDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, runTransaction, Timestamp } from 'firebase/firestore';
 import * as journalService from './journalService';
 import * as accountService from './accountService';
 import * as clientService from './clientService';
@@ -32,16 +32,20 @@ export async function getInvoiceById(invoiceId: string, tenantId: string): Promi
 export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string): Promise<Invoice> {
     if (!db) throw new Error("Firestore is not initialized");
     
+    // Perform reads outside the transaction if they don't need to be transactional.
     const client = await clientService.getClientById(invoiceData.clientId, tenantId);
     if (!client) {
       throw new Error('Client not found.');
     }
+
+    const allAccounts = await accountService.getAllAccounts(tenantId);
     
     const totalAmount = invoiceData.items.reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
 
     return await runTransaction(db, async (transaction) => {
+        // --- All READS must come before WRITES ---
+        
         // --- Journal Entry Creation ---
-        const allAccounts = await accountService.getAllAccounts(tenantId);
         const arAccount = allAccounts.find(a => a.type === 'asset' && a.subtype === 'Accounts Receivable');
         // A bit simplistic, assumes first income account is the right one.
         const incomeAccount = allAccounts.find(a => a.type === 'income'); 
@@ -49,6 +53,15 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
         if (!arAccount || !incomeAccount) {
             throw new Error('Required accounts (Accounts Receivable or Income) not found.');
         }
+        
+        const clientRef = doc(getClientsCollection(tenantId), client.id);
+        const clientDoc = await transaction.get(clientRef); // Transactional read
+        if (!clientDoc.exists()) {
+            throw new Error("Client does not exist.");
+        }
+        const clientData = clientDoc.data();
+        
+        // --- All WRITES start from here ---
 
         const journalEntryData = {
             description: `Invoice for ${client.companyName}`,
@@ -62,6 +75,7 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
         const journalEntry = await journalService.addJournalEntry(journalEntryData, tenantId, db, transaction);
         // --- End Journal Entry ---
 
+        const newInvoiceRef = doc(getInvoicesCollection(tenantId));
         const newInvoiceData = {
             tenantId,
             invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
@@ -79,17 +93,21 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
             updatedAt: serverTimestamp(),
         };
         
-        const newInvoiceRef = doc(getInvoicesCollection(tenantId));
         transaction.set(newInvoiceRef, newInvoiceData);
 
         // Update client balance
-        const clientRef = doc(getClientsCollection(tenantId), client.id);
-        const newBalance = (client.balance || 0) + totalAmount;
-        const newTotalRevenue = (client.totalRevenue || 0) + totalAmount;
+        const newBalance = (clientData.balance || 0) + totalAmount;
+        const newTotalRevenue = (clientData.totalRevenue || 0) + totalAmount;
         transaction.update(clientRef, { balance: newBalance, totalRevenue: newTotalRevenue });
         
-        const newDocSnap = await transaction.get(newInvoiceRef);
-        return { id: newDocSnap.id, ...newDocSnap.data() } as Invoice;
+        // Return the data from memory, DON'T re-read from the transaction
+        return {
+             id: newInvoiceRef.id,
+             ...newInvoiceData,
+             createdAt: new Date().toISOString(), // Approximate timestamp
+             updatedAt: new Date().toISOString(),
+             // We can't get serverTimestamp value on the client, so we use client time
+        } as Invoice;
     });
 }
 
