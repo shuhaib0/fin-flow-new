@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase/config';
 import type { Account } from '@/lib/types';
-import { collection, query, getDocs, addDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { collection, query, getDocs, addDoc, serverTimestamp, writeBatch, doc } from 'firebase/firestore';
 
 const getAccountsCollection = (tenantId: string) => collection(db!, 'tenants', tenantId, 'accounts');
 
@@ -54,7 +54,7 @@ export async function createDefaultChartOfAccounts(tenantId: string): Promise<vo
     const accountsCollection = getAccountsCollection(tenantId);
     
     defaultAccounts.forEach(accountData => {
-        const docRef = collection(accountsCollection).doc();
+        const docRef = doc(accountsCollection); // Corrected line
         batch.set(docRef, { ...accountData, balance: 0, createdAt: serverTimestamp() });
     });
 
