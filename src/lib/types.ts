@@ -1,16 +1,4 @@
 
-
-
-
-
-
-
-
-
-
-
-
-
 export type ClientStatus =
   | 'lead'
   | 'contacted'
@@ -219,11 +207,41 @@ export interface CompanyProfile {
   logo: string | null;
 }
 
+export type ModuleScope =
+  | 'dashboard'
+  | 'clients'
+  | 'sales.invoices'
+  | 'sales.quotations'
+  | 'sales.proposals'
+  | 'accounting.overview'
+  | 'accounting.journal'
+  | 'accounting.bills'
+  | 'reports'
+  | 'ai';
+
+export type Action = 'read' | 'create' | 'update' | 'delete' | 'admin';
+
+export type PermissionSet = {
+  [K in ModuleScope]?: Action[];
+};
+
+export interface Role {
+    id: string;
+    tenantId: string;
+    name: string;
+    description?: string;
+    permissions: PermissionSet;
+    isSystemRole: boolean;
+}
+
 export interface AppUser {
     uid: string; // Matches Auth UID
     email: string;
-    tenantId: string;
-    role: 'admin' | 'member' | 'accountant' | 'approver' | 'viewer';
+    displayName: string;
+    status: 'active' | 'invited' | 'disabled';
+    roleId: string;
+    tenantId: string; // The currently active tenant
+    memberships: { [tenantId: string]: { roleId: string, status: string } };
 }
 
 export interface ClientFormData {

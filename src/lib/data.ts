@@ -1,16 +1,42 @@
 
-
-import type { Client, Invoice, Quotation, Proposal, Account, AppUser, JournalEntry, CatalogItem } from './types';
+import type { Client, Invoice, Quotation, Proposal, Account, AppUser, JournalEntry, CatalogItem, Role } from './types';
 import { subDays, addDays } from 'date-fns';
 
 const now = new Date();
+
+export const roles: Role[] = [
+    {
+        id: 'role-admin',
+        tenantId: 'tenant-1',
+        name: 'Admin',
+        description: 'Full access to all modules and settings.',
+        permissions: { 
+            dashboard: ['admin'],
+            clients: ['admin'],
+            'sales.invoices': ['admin'],
+            'sales.quotations': ['admin'],
+            'sales.proposals': ['admin'],
+            'accounting.overview': ['admin'],
+            'accounting.journal': ['admin'],
+            'accounting.bills': ['admin'],
+            reports: ['admin'],
+            ai: ['admin'],
+        },
+        isSystemRole: true,
+    }
+];
 
 export const users: AppUser[] = [
     {
         uid: 'dev-user-1',
         email: 'user@example.com',
+        displayName: 'Dev User',
+        status: 'active',
+        roleId: 'role-admin',
         tenantId: 'tenant-1',
-        role: 'admin',
+        memberships: {
+            'tenant-1': { roleId: 'role-admin', status: 'active' }
+        }
     }
 ];
 
