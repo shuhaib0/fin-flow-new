@@ -132,33 +132,26 @@ export function SidebarNav() {
           item.children ? (
              <Collapsible key={item.label} asChild defaultOpen={isSubItemActive(item) || pathname.startsWith(item.href)}>
                 <SidebarMenuItem>
-                    <div className="relative">
+                    <CollapsibleTrigger asChild>
                        <SidebarMenuButton
-                            asChild
                             isActive={isLinkActive(item)}
                             tooltip={item.label}
-                            className="w-full justify-between pr-2"
+                            className="w-full justify-between"
                         >
-                             <Link href={getTopLevelHref(item)}>
-                                <div className="flex items-center gap-2">
-                                    {item.icon}
-                                    <span>{item.label}</span>
-                                </div>
-                             </Link>
+                            <div className="flex items-center gap-2">
+                                {item.icon}
+                                <span>{item.label}</span>
+                            </div>
+                            <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:-rotate-180" />
                         </SidebarMenuButton>
-                         <CollapsibleTrigger asChild>
-                            <Button variant="ghost" size="icon" className="absolute right-1 top-[5px] h-6 w-6 shrink-0">
-                                <ChevronDown className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:-rotate-180" />
-                            </Button>
-                        </CollapsibleTrigger>
-                    </div>
+                    </CollapsibleTrigger>
                     <CollapsibleContent>
                         <SidebarMenuSub>
                             {item.children.map(child => (
                                 <SidebarMenuSubItem key={child.href}>
                                     <SidebarMenuSubButton asChild isActive={
                                         child.href.includes('?') 
-                                        ? pathname === child.href.split('?')[0] && new URLSearchParams(window.location.search).get('view') === new URLSearchParams(child.href.split('?')[1]).get('view')
+                                        ? pathname === child.href.split('?')[0] && (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === new URLSearchParams(child.href.split('?')[1]).get('view'))
                                         : pathname === child.href
                                     }>
                                         <Link href={child.href}>
