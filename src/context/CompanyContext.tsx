@@ -1,3 +1,4 @@
+
 'use client';
 
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
@@ -7,6 +8,7 @@ interface CompanyContextType {
   companyProfile: CompanyProfile;
   setCompanyProfile: (profile: CompanyProfile) => void;
   addTaxRate: (taxRate: Omit<TaxRate, 'id'>) => void;
+  loadTaxPreset: (country: 'ca') => void;
 }
 
 const CompanyContext = createContext<CompanyContextType | undefined>(undefined);
@@ -18,6 +20,14 @@ const defaultProfile: CompanyProfile = {
   baseCurrency: 'USD',
   taxRates: [],
 };
+
+const taxPresets = {
+    ca: [
+        { name: 'GST', rate: 5 },
+        { name: 'PST (BC)', rate: 7 },
+        { name: 'HST (ON)', rate: 13 },
+    ]
+}
 
 export function CompanyProvider({ children }: { children: ReactNode }) {
   const [companyProfile, setProfile] = useState<CompanyProfile>(defaultProfile);
@@ -53,13 +63,32 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
       };
       setCompanyProfile(updatedProfile);
   };
+  
+  const loadTaxPreset = (country: 'ca') => {
+      const presetRates = taxPresets[country];
+      const newRates = presetRates.map(rate => ({
+          ...rate,
+          id: `tax-preset-${country}-${rate.name.toLowerCase()}-${Date.now()}`,
+          isDefault: false
+      }));
+
+      // Filter out existing rates with the same name to avoid duplicates
+      const existingRateNames = new Set(companyProfile.taxRates.map(r => r.name));
+      const filteredNewRates = newRates.filter(r => !existingRateNames.has(r.name));
+      
+      const updatedProfile = {
+          ...companyProfile,
+          taxRates: [...companyProfile.taxRates, ...filteredNewRates]
+      };
+      setCompanyProfile(updatedProfile);
+  };
 
   if (!isLoaded) {
     return null; // or a loading spinner, but null avoids flash of default content
   }
 
   return (
-    <CompanyContext.Provider value={{ companyProfile, setCompanyProfile, addTaxRate }}>
+    <CompanyContext.Provider value={{ companyProfile, setCompanyProfile, addTaxRate, loadTaxPreset }}>
       {children}
     </CompanyContext.Provider>
   );

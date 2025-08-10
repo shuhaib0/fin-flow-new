@@ -13,18 +13,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, PlusCircle, Trash2, Save, Loader2 } from 'lucide-react';
-import type { Client, CatalogItem } from '@/lib/types';
+import type { Client, CatalogItem, TaxRate } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import type { Invoice, InvoiceStatus } from '@/lib/types';
 import { Card, CardContent } from '../ui/card';
 import { catalogItems } from '@/lib/data';
 import { InvoiceItemSelect } from './invoice-item-select';
+import { useCompany } from '@/context/CompanyContext';
+import { useEffect } from 'react';
 
 const invoiceItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
   quantity: z.coerce.number().min(0.1, "Quantity must be positive"),
   unitPrice: z.coerce.number().min(0.01, "Price must be positive"),
+  taxId: z.string().optional(),
 });
 
 const invoiceSchema = z.object({
@@ -50,6 +53,7 @@ interface InvoiceFormProps {
 
 export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSaving = false }: InvoiceFormProps) {
   const isEdit = mode === 'edit';
+  const { companyProfile } = useCompany();
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
@@ -64,11 +68,17 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
         status: 'draft' as const,
         issueDate: new Date(),
         dueDate: new Date(new Date().setDate(new Date().getDate() + 30)),
-        items: [{ description: '', quantity: 1, unitPrice: 0 }],
-        currency: 'USD' as const,
+        items: [{ description: '', quantity: 1, unitPrice: 0, taxId: '' }],
+        currency: companyProfile.baseCurrency as 'USD',
         notes: '',
     }
   });
+  
+  useEffect(() => {
+    if (mode === 'add') {
+      form.setValue('currency', companyProfile.baseCurrency as 'USD');
+    }
+  }, [companyProfile.baseCurrency, form, mode]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -76,11 +86,22 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
   });
 
   const watchedItems = form.watch('items') || [];
-  const total = watchedItems.reduce((acc, item) => {
+  
+  const subtotal = watchedItems.reduce((acc, item) => {
       const quantity = typeof item.quantity === 'number' ? item.quantity : 0;
       const unitPrice = typeof item.unitPrice === 'number' ? item.unitPrice : 0;
       return acc + (quantity * unitPrice);
   }, 0);
+
+  const totalTax = watchedItems.reduce((acc, item) => {
+    const quantity = item.quantity || 0;
+    const unitPrice = item.unitPrice || 0;
+    const lineTotal = quantity * unitPrice;
+    const taxRate = companyProfile.taxRates.find(t => t.id === item.taxId)?.rate || 0;
+    return acc + (lineTotal * (taxRate / 100));
+  }, 0);
+
+  const total = subtotal + totalTax;
   
   const handleFormSubmit = async (data: InvoiceFormData) => {
       await onSubmit(data);
@@ -91,7 +112,7 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
             issueDate: new Date(),
             dueDate: new Date(new Date().setDate(new Date().getDate() + 30)),
             items: [{ description: '', quantity: 1, unitPrice: 0 }],
-            currency: 'USD' as const,
+            currency: companyProfile.baseCurrency as 'USD',
             notes: '',
           });
       }
@@ -169,35 +190,46 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
                       const lineTotal = quantity * unitPrice;
                       return (
                         <div key={field.id} className="grid grid-cols-12 gap-2 items-start">
-                            <div className="col-span-6">
+                            <div className="col-span-5">
                                 <InvoiceItemSelect form={form as any} index={index} />
                             </div>
                             <FormField control={form.control} name={`items.${index}.quantity`} render={({ field }) => (
-                            <FormItem className="col-span-2"><FormLabel className="sr-only">Qty</FormLabel><FormControl><Input type="number" placeholder="Qty" {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem className="col-span-1"><FormLabel className="sr-only">Qty</FormLabel><FormControl><Input type="number" placeholder="Qty" {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name={`items.${index}.unitPrice`} render={({ field }) => (
                             <FormItem className="col-span-2"><FormLabel className="sr-only">Price</FormLabel><FormControl><Input type="number" placeholder="Price" {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
+                            <FormField control={form.control} name={`items.${index}.taxId`} render={({field}) => (
+                                <FormItem className="col-span-2"><FormLabel className="sr-only">Tax</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Tax"/></SelectTrigger></FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="">No tax</SelectItem>
+                                        {companyProfile.taxRates.map((tax: TaxRate) => <SelectItem key={tax.id} value={tax.id}>{tax.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                </FormItem>
+                            )}/>
                             <div className="col-span-1 flex items-center justify-end font-medium pt-2">
                                 ${lineTotal.toFixed(2)}
                             </div>
-                            <Button type="button" variant="ghost" size="icon" className="col-span-1 mt-2" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
+                            <Button type="button" variant="ghost" size="icon" className="col-span-1" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
                         </div>
                       )
                     })}
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={() => append({ description: '', quantity: 1, unitPrice: 0 })}>
+                <Button type="button" variant="outline" size="sm" onClick={() => append({ description: '', quantity: 1, unitPrice: 0, taxId: '' })}>
                     <PlusCircle className="mr-2 h-4 w-4" /> Add Item
                 </Button>
                 <div className="flex justify-end">
                     <div className="w-full max-w-xs space-y-2">
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Subtotal</span>
-                            <span>${total.toFixed(2)}</span>
+                            <span>${subtotal.toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between">
-                            <span className="text-muted-foreground">Tax (0%)</span>
-                            <span>$0.00</span>
+                            <span className="text-muted-foreground">Tax</span>
+                            <span>${totalTax.toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between font-bold text-lg">
                             <span>Total</span>

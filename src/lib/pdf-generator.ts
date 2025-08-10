@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import jsPDF from 'jspdf';
@@ -82,9 +83,16 @@ function drawPageNumbers(doc: jsPDF) {
     }
 }
 
+const CURRENCY_SYMBOLS: Record<string, string> = {
+    USD: '$',
+    EUR: '€',
+    GBP: '£',
+    INR: '₹',
+};
 
 export const generateInvoicePdf = (invoice: Invoice, companyProfile: CompanyProfile): Blob => {
   const doc = new jsPDF();
+  const currencySymbol = CURRENCY_SYMBOLS[invoice.currency] || '$';
   
   addHeader(doc, companyProfile, 'INVOICE');
   addClientInfo(doc, companyProfile, invoice.client);
@@ -111,8 +119,8 @@ export const generateInvoicePdf = (invoice: Invoice, companyProfile: CompanyProf
   const tableRows: any[][] = invoice.items.map(item => [
     item.description,
     item.quantity,
-    `$${item.unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-    `$${(item.quantity * item.unitPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    `${currencySymbol}${item.unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    `${currencySymbol}${(item.quantity * item.unitPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   ]);
 
   autoTable(doc, {
@@ -131,22 +139,29 @@ export const generateInvoicePdf = (invoice: Invoice, companyProfile: CompanyProf
   const valueX = doc.internal.pageSize.getWidth() - 20;
   let currentY = finalY + 15;
 
+  const subtotal = invoice.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+  const totalTax = invoice.items.reduce((sum, item) => {
+    const taxRate = companyProfile.taxRates?.find(t => t.id === item.taxId)?.rate || 0;
+    return sum + (item.quantity * item.unitPrice * (taxRate / 100));
+  }, 0);
+
+
   doc.setFont(bodyFont, 'normal');
   doc.setFontSize(10);
   doc.setTextColor(textColor);
   
   doc.text('Subtotal:', totalsX, currentY);
-  doc.text(`$${invoice.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, valueX, currentY, { align: 'right' });
+  doc.text(`${currencySymbol}${subtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, valueX, currentY, { align: 'right' });
   currentY += 7;
   
-  doc.text('Tax (0%):', totalsX, currentY);
-  doc.text('$0.00', valueX, currentY, { align: 'right' });
+  doc.text('Tax:', totalsX, currentY);
+  doc.text(`${currencySymbol}${totalTax.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, valueX, currentY, { align: 'right' });
   currentY += 10;
 
   doc.setFontSize(12);
   doc.setFont(bodyFont, 'bold');
   doc.text('Amount Due:', totalsX, currentY);
-  doc.text(`$${invoice.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, valueX, currentY, { align: 'right' });
+  doc.text(`${currencySymbol}${invoice.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, valueX, currentY, { align: 'right' });
 
 
   addFooter(doc, invoice.notes);
@@ -157,6 +172,7 @@ export const generateInvoicePdf = (invoice: Invoice, companyProfile: CompanyProf
 
 export const generateQuotationPdf = (quotation: Quotation, companyProfile: CompanyProfile): Blob => {
   const doc = new jsPDF();
+  const currencySymbol = CURRENCY_SYMBOLS[quotation.currency] || '$';
 
   addHeader(doc, companyProfile, 'QUOTATION');
   addClientInfo(doc, companyProfile, quotation.client);
@@ -180,8 +196,8 @@ export const generateQuotationPdf = (quotation: Quotation, companyProfile: Compa
   const tableRows: any[][] = quotation.items.map(item => [
     item.description,
     item.quantity,
-    `$${item.unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-    `$${(item.quantity * item.unitPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    `${currencySymbol}${item.unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    `${currencySymbol}${(item.quantity * item.unitPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   ]);
 
   autoTable(doc, {
@@ -202,7 +218,7 @@ export const generateQuotationPdf = (quotation: Quotation, companyProfile: Compa
   doc.setFontSize(12);
   doc.setFont(bodyFont, 'bold');
   doc.text('Total:', totalsX, currentY);
-  doc.text(`$${quotation.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, valueX, currentY, { align: 'right' });
+  doc.text(`${currencySymbol}${quotation.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, valueX, currentY, { align: 'right' });
 
   addFooter(doc, quotation.notes);
   drawPageNumbers(doc);
@@ -212,6 +228,7 @@ export const generateQuotationPdf = (quotation: Quotation, companyProfile: Compa
 
 export const generateProposalPdf = (proposal: Proposal, companyProfile: CompanyProfile): Blob => {
   const doc = new jsPDF();
+  const currencySymbol = CURRENCY_SYMBOLS[proposal.currency] || '$';
 
   addHeader(doc, companyProfile, 'PROPOSAL');
   addClientInfo(doc, companyProfile, proposal.client);
@@ -236,8 +253,8 @@ export const generateProposalPdf = (proposal: Proposal, companyProfile: CompanyP
   const tableRows: any[][] = proposal.items.map(item => [
     item.description,
     item.quantity,
-    `$${item.unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-    `$${(item.quantity * item.unitPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    `${currencySymbol}${item.unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    `${currencySymbol}${(item.quantity * item.unitPrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   ]);
 
   autoTable(doc, {
@@ -258,7 +275,7 @@ export const generateProposalPdf = (proposal: Proposal, companyProfile: CompanyP
   doc.setFontSize(12);
   doc.setFont(bodyFont, 'bold');
   doc.text('Total Value:', totalsX, totalsY);
-  doc.text(`$${proposal.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, valueX, totalsY, { align: 'right' });
+  doc.text(`${currencySymbol}${proposal.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, valueX, totalsY, { align: 'right' });
 
 
   addFooter(doc, undefined, proposal.terms);

@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useCompany } from '@/context/CompanyContext';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
-import { Edit, Save, Bell, Mail, Users, PlusCircle, Pencil, Banknote, Percent } from 'lucide-react';
+import { Edit, Save, Bell, Mail, Users, PlusCircle, Pencil, Banknote, Percent, Library } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -68,13 +68,19 @@ const taxRateSchema = z.object({
 });
 type TaxRateFormData = z.infer<typeof taxRateSchema>;
 
+const taxPresetSchema = z.object({
+    country: z.enum(['ca']),
+});
+type TaxPresetFormData = z.infer<typeof taxPresetSchema>;
+
 function SettingsPage() {
-  const { companyProfile, setCompanyProfile, addTaxRate } = useCompany();
+  const { companyProfile, setCompanyProfile, addTaxRate, loadTaxPreset } = useCompany();
   const { toast } = useToast();
   const [logoPreview, setLogoPreview] = useState<string | null>(companyProfile.logo || null);
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isAddRoleOpen, setIsAddRoleOpen] = useState(false);
   const [isAddTaxOpen, setIsAddTaxOpen] = useState(false);
+  const [isLoadPresetOpen, setIsLoadPresetOpen] = useState(false);
   const { users, roles, addUser, addRole } = useUsers('tenant-1');
 
   const profileForm = useForm<CompanyProfileFormData>({
@@ -108,6 +114,13 @@ function SettingsPage() {
       defaultValues: {
           name: '',
           rate: 0,
+      }
+  });
+
+  const taxPresetForm = useForm<TaxPresetFormData>({
+      resolver: zodResolver(taxPresetSchema),
+      defaultValues: {
+          country: 'ca',
       }
   });
 
@@ -190,6 +203,15 @@ function SettingsPage() {
     setIsAddTaxOpen(false);
     addTaxForm.reset();
   };
+
+  const onLoadPresetSubmit = (values: TaxPresetFormData) => {
+    loadTaxPreset(values.country);
+    toast({
+        title: 'Tax Preset Loaded',
+        description: `Tax rates for ${values.country.toUpperCase()} have been added.`,
+    });
+    setIsLoadPresetOpen(false);
+  }
   
   const handleAdminCheck = (module: ModuleScope, checked: boolean) => {
       if (checked) {
@@ -351,28 +373,54 @@ function SettingsPage() {
                                <CardTitle className="flex items-center gap-2"><Percent /> Tax Rates</CardTitle>
                                <CardDescription>Manage tax rates for your invoices and bills.</CardDescription>
                             </div>
-                            <Dialog open={isAddTaxOpen} onOpenChange={setIsAddTaxOpen}>
-                                <DialogTrigger asChild>
-                                     <Button><PlusCircle className="mr-2" /> Add Tax Rate</Button>
-                                </DialogTrigger>
-                                <DialogContent>
-                                    <DialogHeader><DialogTitle>Add New Tax Rate</DialogTitle></DialogHeader>
-                                    <Form {...addTaxForm}>
-                                        <form onSubmit={addTaxForm.handleSubmit(onAddTaxSubmit)} className="space-y-4">
-                                             <FormField control={addTaxForm.control} name="name" render={({field}) => (
-                                                <FormItem><FormLabel>Tax Name</FormLabel><FormControl><Input placeholder="e.g., VAT, GST" {...field} /></FormControl><FormMessage /></FormItem>
-                                             )} />
-                                             <FormField control={addTaxForm.control} name="rate" render={({field}) => (
-                                                <FormItem><FormLabel>Rate (%)</FormLabel><FormControl><Input type="number" placeholder="20" {...field} /></FormControl><FormMessage /></FormItem>
-                                             )} />
-                                             <DialogFooter>
-                                                <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
-                                                <Button type="submit">Add Rate</Button>
-                                            </DialogFooter>
-                                        </form>
-                                    </Form>
-                                </DialogContent>
-                            </Dialog>
+                            <div className="flex gap-2">
+                                <Dialog open={isLoadPresetOpen} onOpenChange={setIsLoadPresetOpen}>
+                                    <DialogTrigger asChild><Button variant="outline"><Library className="mr-2"/>Load Preset</Button></DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader><DialogTitle>Load Tax Preset</DialogTitle></DialogHeader>
+                                        <Form {...taxPresetForm}>
+                                            <form onSubmit={taxPresetForm.handleSubmit(onLoadPresetSubmit)} className="space-y-4">
+                                                <FormField control={taxPresetForm.control} name="country" render={({field}) => (
+                                                    <FormItem><FormLabel>Country</FormLabel>
+                                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                        <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                                                        <SelectContent>
+                                                            <SelectItem value="ca">Canada</SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <FormMessage/></FormItem>
+                                                )}/>
+                                                <DialogFooter>
+                                                    <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+                                                    <Button type="submit">Load</Button>
+                                                </DialogFooter>
+                                            </form>
+                                        </Form>
+                                    </DialogContent>
+                                </Dialog>
+                                <Dialog open={isAddTaxOpen} onOpenChange={setIsAddTaxOpen}>
+                                    <DialogTrigger asChild>
+                                        <Button><PlusCircle className="mr-2" /> Add Tax Rate</Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader><DialogTitle>Add New Tax Rate</DialogTitle></DialogHeader>
+                                        <Form {...addTaxForm}>
+                                            <form onSubmit={addTaxForm.handleSubmit(onAddTaxSubmit)} className="space-y-4">
+                                                <FormField control={addTaxForm.control} name="name" render={({field}) => (
+                                                    <FormItem><FormLabel>Tax Name</FormLabel><FormControl><Input placeholder="e.g., VAT, GST" {...field} /></FormControl><FormMessage /></FormItem>
+                                                )} />
+                                                <FormField control={addTaxForm.control} name="rate" render={({field}) => (
+                                                    <FormItem><FormLabel>Rate (%)</FormLabel><FormControl><Input type="number" placeholder="20" {...field} /></FormControl><FormMessage /></FormItem>
+                                                )} />
+                                                <DialogFooter>
+                                                    <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
+                                                    <Button type="submit">Add Rate</Button>
+                                                </DialogFooter>
+                                            </form>
+                                        </Form>
+                                    </DialogContent>
+                                </Dialog>
+                            </div>
                          </CardHeader>
                          <CardContent>
                             <div className="rounded-md border">
