@@ -116,7 +116,7 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
                             </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                            {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                            {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.companyName}</SelectItem>)}
                         </SelectContent>
                         </Select>
                         <FormMessage />
@@ -166,10 +166,7 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
                     {fields.map((field, index) => (
                     <div key={field.id} className="grid grid-cols-12 gap-2 items-start">
                         <div className="col-span-6">
-                            {/* The InvoiceItemSelect is not compatible with the Proposal form data type, so we use a simple input for now */}
-                            <FormField control={form.control} name={`items.${index}.description`} render={({ field }) => (
-                                <FormItem className="sr-only"><FormLabel>Description</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
+                            <InvoiceItemSelect form={form as any} index={index} />
                         </div>
                         <FormField control={form.control} name={`items.${index}.quantity`} render={({ field }) => (
                         <FormItem className="col-span-2"><FormLabel className="sr-only">Qty</FormLabel><FormControl><Input type="number" placeholder="Qty" {...field} /></FormControl><FormMessage /></FormItem>

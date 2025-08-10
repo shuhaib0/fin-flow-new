@@ -74,7 +74,7 @@ export function ProposalList({ proposals, onConvertToQuotation }: ProposalListPr
               proposals.map((proposal) => (
                 <TableRow key={proposal.id}>
                   <TableCell className="font-medium">{proposal.proposalNumber}</TableCell>
-                  <TableCell>{proposal.client.name}</TableCell>
+                  <TableCell>{proposal.client.companyName}</TableCell>
                   <TableCell>{proposal.title}</TableCell>
                   <TableCell>{format(new Date(proposal.issueDate), 'PPP')}</TableCell>
                   <TableCell>{format(new Date(proposal.validUntilDate), 'PPP')}</TableCell>

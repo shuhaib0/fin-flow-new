@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -56,7 +57,7 @@ export function InvoiceList({ invoices: initialInvoices, onDeleteInvoice }: Invo
   }, [initialInvoices]);
 
   const filteredInvoices = invoices.filter((invoice) => {
-    const searchMatch = invoice.client.name.toLowerCase().includes(searchTerm.toLowerCase()) || invoice.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase());
+    const searchMatch = invoice.client.companyName.toLowerCase().includes(searchTerm.toLowerCase()) || invoice.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase());
     const statusMatch = statusFilter === 'all' || invoice.status === statusFilter;
     return searchMatch && statusMatch;
   });
@@ -139,7 +140,7 @@ export function InvoiceList({ invoices: initialInvoices, onDeleteInvoice }: Invo
                         {invoice.invoiceNumber}
                      </Button>
                   </TableCell>
-                  <TableCell>{invoice.client.name}</TableCell>
+                  <TableCell>{invoice.client.companyName}</TableCell>
                   <TableCell>{format(new Date(invoice.issueDate), 'PPP')}</TableCell>
                   <TableCell>{format(new Date(invoice.dueDate), 'PPP')}</TableCell>
                   <TableCell className="text-right font-mono">${invoice.balance.toFixed(2)}</TableCell>

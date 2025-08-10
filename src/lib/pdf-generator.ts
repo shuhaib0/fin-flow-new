@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import jsPDF from 'jspdf';
@@ -36,7 +37,7 @@ function addHeader(doc: jsPDF, companyProfile: CompanyProfile, documentType: 'IN
   doc.text(documentType, doc.internal.pageSize.getWidth() - 20, 30, { align: 'right' });
 }
 
-function addClientInfo(doc: jsPDF, companyProfile: CompanyProfile, client: { name: string; address?: string }) {
+function addClientInfo(doc: jsPDF, companyProfile: CompanyProfile, client: { companyName: string; address?: string }) {
     const addressY = 60;
     doc.setFont(bodyFont, 'bold');
     doc.setFontSize(11);
@@ -51,7 +52,7 @@ function addClientInfo(doc: jsPDF, companyProfile: CompanyProfile, client: { nam
     const fromAddressLines = doc.splitTextToSize(companyProfile.details || companyProfile.name, 80);
     doc.text(fromAddressLines, 20, addressY + 7);
     
-    const toAddress = `${client.name}\n${client.address || ''}`;
+    const toAddress = `${client.companyName}\n${client.address || ''}`;
     const toAddressLines = doc.splitTextToSize(toAddress, 80);
     doc.text(toAddressLines, 110, addressY + 7);
 }

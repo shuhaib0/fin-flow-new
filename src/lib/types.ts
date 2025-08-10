@@ -71,7 +71,7 @@ export interface Invoice {
   tenantId: string;
   invoiceNumber: string;
   clientId: string;
-  client: { id: string; name: string; email: string; address?: string };
+  client: { id: string; companyName: string; email: string; address?: string };
   items: InvoiceItem[];
   totalAmount: number;
   paidAmount: number;
@@ -139,7 +139,7 @@ export interface Quotation {
   tenantId: string;
   quotationNumber: string;
   clientId: string;
-  client: { id: string; name: string; email: string; address?: string; }; // Denormalized for convenience
+  client: { id: string; companyName: string; email: string; address?: string; }; // Denormalized for convenience
   items: InvoiceItem[];
   totalAmount: number;
   status: QuotationStatus;
@@ -156,7 +156,7 @@ export interface Proposal {
   tenantId: string;
   proposalNumber: string;
   clientId: string;
-  client: { id: string; name: string; email: string; address?: string; }; // Denormalized
+  client: { id: string; companyName: string; email: string; address?: string; }; // Denormalized
   title: string;
   summary: string;
   items: InvoiceItem[];

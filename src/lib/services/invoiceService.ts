@@ -54,7 +54,7 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
       tenantId,
       invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
       clientId: client.id,
-      client: { id: client.id, name: client.companyName, email: client.contacts[0].email, address: client.address },
+      client: { id: client.id, companyName: client.companyName, email: client.contacts[0].email, address: client.address },
       ...invoiceData,
       issueDate: invoiceData.issueDate.toISOString(),
       dueDate: invoiceData.dueDate.toISOString(),

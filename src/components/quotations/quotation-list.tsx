@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -52,7 +53,7 @@ export function QuotationList({ quotations: initialQuotations, onConvertToInvoic
   }, [initialQuotations]);
 
   const filteredQuotations = quotations.filter((quotation) => {
-    const searchMatch = quotation.client.name.toLowerCase().includes(searchTerm.toLowerCase()) || quotation.quotationNumber.toLowerCase().includes(searchTerm.toLowerCase());
+    const searchMatch = quotation.client.companyName.toLowerCase().includes(searchTerm.toLowerCase()) || quotation.quotationNumber.toLowerCase().includes(searchTerm.toLowerCase());
     const statusMatch = statusFilter === 'all' || quotation.status === statusFilter;
     return searchMatch && statusMatch;
   });
@@ -110,7 +111,7 @@ export function QuotationList({ quotations: initialQuotations, onConvertToInvoic
               filteredQuotations.map((quotation) => (
                 <TableRow key={quotation.id}>
                   <TableCell className="font-medium">{quotation.quotationNumber}</TableCell>
-                  <TableCell>{quotation.client.name}</TableCell>
+                  <TableCell>{quotation.client.companyName}</TableCell>
                   <TableCell>{format(new Date(quotation.issueDate), 'PPP')}</TableCell>
                   <TableCell>{format(new Date(quotation.dueDate), 'PPP')}</TableCell>
                   <TableCell className="text-right font-mono">${quotation.totalAmount.toFixed(2)}</TableCell>
