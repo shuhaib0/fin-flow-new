@@ -12,6 +12,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { SummaryCard } from '@/components/dashboard/summary-card';
 import { Target, Users, TrendingUp, AlertTriangle } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ClientPipeline } from '@/components/clients/client-pipeline';
 
 function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
@@ -103,15 +105,35 @@ function ClientsPage() {
           />
       </div>
 
-      {loading ? (
-        <div className="space-y-2">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-        </div>
-      ) : (
-        <ClientList clients={clients} onDeleteClient={handleDeleteClient} />
-      )}
+      <Tabs defaultValue="list" className="w-full">
+        <TabsList>
+            <TabsTrigger value="list">List</TabsTrigger>
+            <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
+        </TabsList>
+        <TabsContent value="list">
+             {loading ? (
+                <div className="space-y-2 mt-4">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                </div>
+            ) : (
+                <ClientList clients={clients} onDeleteClient={handleDeleteClient} />
+            )}
+        </TabsContent>
+        <TabsContent value="pipeline">
+             {loading ? (
+                <div className="flex gap-4 mt-4">
+                    <Skeleton className="h-96 w-1/4" />
+                    <Skeleton className="h-96 w-1/4" />
+                    <Skeleton className="h-96 w-1/4" />
+                    <Skeleton className="h-96 w-1/4" />
+                </div>
+            ) : (
+                <ClientPipeline clients={clients} />
+            )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
