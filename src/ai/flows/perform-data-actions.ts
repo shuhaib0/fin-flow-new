@@ -107,14 +107,17 @@ const addTransactionTool = ai.defineTool(
     );
     
     if (!categoryAccount) {
+        // Fallback to a more generic account like "Other Expense" or "Other Income"
+        const fallbackSubtype = `other ${input.type}`;
         categoryAccount = allAccounts.find(a => 
             a.type === input.type && 
-            (a.subtype.toLowerCase().includes('other') || a.subtype.toLowerCase().includes(input.type ?? ''))
+            a.subtype.toLowerCase() === fallbackSubtype
         );
     }
-
+    
     if (!categoryAccount) {
-        return `Error: Could not find an appropriate account for category '${input.category}'. Please ensure an account of type '${input.type}' and subtype '${input.category}' or 'Other ${input.type}' exists.`;
+        const fallbackSubtype = `other ${input.type}`;
+        return `Error: Could not find an appropriate account for category '${input.category}'. Please ensure an account of type '${input.type}' and subtype '${input.category}' or '${fallbackSubtype}' exists.`;
     }
     
     // 4. Find payment account
@@ -302,3 +305,5 @@ const performDataActionFlow = ai.defineFlow(
     return await prompt(input, context);
   }
 );
+
+    
