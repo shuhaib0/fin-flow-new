@@ -1,11 +1,12 @@
 'use client';
 
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import type { CompanyProfile } from '@/lib/types';
+import type { CompanyProfile, TaxRate } from '@/lib/types';
 
 interface CompanyContextType {
   companyProfile: CompanyProfile;
   setCompanyProfile: (profile: CompanyProfile) => void;
+  addTaxRate: (taxRate: Omit<TaxRate, 'id'>) => void;
 }
 
 const CompanyContext = createContext<CompanyContextType | undefined>(undefined);
@@ -14,6 +15,8 @@ const defaultProfile: CompanyProfile = {
   name: 'Ailutions',
   logo: null,
   details: '123 AI Lane, San Francisco, CA 94107',
+  baseCurrency: 'USD',
+  taxRates: [],
 };
 
 export function CompanyProvider({ children }: { children: ReactNode }) {
@@ -41,13 +44,22 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
       console.error("Failed to save company profile to localStorage", error);
     }
   };
+  
+  const addTaxRate = (taxRate: Omit<TaxRate, 'id'>) => {
+      const newTaxRate = { ...taxRate, id: `tax-${Date.now()}` };
+      const updatedProfile = {
+          ...companyProfile,
+          taxRates: [...(companyProfile.taxRates || []), newTaxRate]
+      };
+      setCompanyProfile(updatedProfile);
+  };
 
   if (!isLoaded) {
     return null; // or a loading spinner, but null avoids flash of default content
   }
 
   return (
-    <CompanyContext.Provider value={{ companyProfile, setCompanyProfile }}>
+    <CompanyContext.Provider value={{ companyProfile, setCompanyProfile, addTaxRate }}>
       {children}
     </CompanyContext.Provider>
   );

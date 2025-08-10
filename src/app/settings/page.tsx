@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useCompany } from '@/context/CompanyContext';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
-import { Edit, Save, Bell, Mail, Users, PlusCircle, Pencil } from 'lucide-react';
+import { Edit, Save, Bell, Mail, Users, PlusCircle, Pencil, Banknote, Percent } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -30,7 +30,7 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useUsers } from '@/hooks/use-users';
-import type { AppUser, Role, PermissionSet, ModuleScope, Action } from '@/lib/types';
+import type { AppUser, Role, PermissionSet, ModuleScope, Action, TaxRate } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -62,13 +62,19 @@ const addRoleSchema = z.object({
 
 type AddRoleFormData = z.infer<typeof addRoleSchema>;
 
+const taxRateSchema = z.object({
+    name: z.string().min(1, 'Tax rate name is required'),
+    rate: z.coerce.number().min(0, 'Rate must be positive').max(100, 'Rate cannot exceed 100'),
+});
+type TaxRateFormData = z.infer<typeof taxRateSchema>;
 
 function SettingsPage() {
-  const { companyProfile, setCompanyProfile } = useCompany();
+  const { companyProfile, setCompanyProfile, addTaxRate } = useCompany();
   const { toast } = useToast();
   const [logoPreview, setLogoPreview] = useState<string | null>(companyProfile.logo || null);
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isAddRoleOpen, setIsAddRoleOpen] = useState(false);
+  const [isAddTaxOpen, setIsAddTaxOpen] = useState(false);
   const { users, roles, addUser, addRole } = useUsers('tenant-1');
 
   const profileForm = useForm<CompanyProfileFormData>({
@@ -96,6 +102,14 @@ function SettingsPage() {
         permissions: {},
     }
   });
+  
+  const addTaxForm = useForm<TaxRateFormData>({
+      resolver: zodResolver(taxRateSchema),
+      defaultValues: {
+          name: '',
+          rate: 0,
+      }
+  });
 
   useEffect(() => {
     profileForm.reset({
@@ -118,12 +132,12 @@ function SettingsPage() {
   };
 
   const onProfileSubmit = (values: CompanyProfileFormData) => {
-    const newProfile = {
+    setCompanyProfile({
+        ...companyProfile,
         name: values.name,
         details: values.details,
         logo: logoPreview,
-    };
-    setCompanyProfile(newProfile);
+    });
     toast({
       title: 'Settings Saved',
       description: 'Your company profile has been updated.',
@@ -161,6 +175,21 @@ function SettingsPage() {
     addRoleForm.reset();
   }
   
+  const onAddTaxSubmit = (values: TaxRateFormData) => {
+    const newTaxRate: Omit<TaxRate, 'id'> = {
+        name: values.name,
+        rate: values.rate,
+        isDefault: false, // Defaulting to false for now
+    };
+    addTaxRate(newTaxRate);
+    toast({
+        title: 'Tax Rate Added',
+        description: `Tax rate "${values.name}" at ${values.rate}% has been added.`,
+    });
+    setIsAddTaxOpen(false);
+    addTaxForm.reset();
+  };
+  
   const handleAdminCheck = (module: ModuleScope, checked: boolean) => {
       if (checked) {
           addRoleForm.setValue(`permissions.${module}`, ['admin', 'read', 'create', 'update', 'delete']);
@@ -179,6 +208,7 @@ function SettingsPage() {
       <Tabs defaultValue="general">
         <TabsList className="mb-4">
             <TabsTrigger value="general">General</TabsTrigger>
+            <TabsTrigger value="financials">Financials</TabsTrigger>
             <TabsTrigger value="team">Team & Access</TabsTrigger>
         </TabsList>
         <TabsContent value="general">
@@ -287,6 +317,96 @@ function SettingsPage() {
                             </p>
                             <Button variant="outline" className="w-full" disabled><Mail className="mr-2"/>Configure Email Templates</Button>
                         </CardContent>
+                    </Card>
+                </div>
+            </div>
+        </TabsContent>
+        <TabsContent value="financials">
+             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="lg:col-span-1">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><Banknote /> Base Currency</CardTitle>
+                            <CardDescription>Set the default currency for all transactions and reports.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Select defaultValue={companyProfile.baseCurrency} onValueChange={(value) => setCompanyProfile({...companyProfile, baseCurrency: value as 'USD' | 'EUR' | 'GBP'})}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select currency" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="USD">USD - United States Dollar</SelectItem>
+                                    <SelectItem value="EUR">EUR - Euro</SelectItem>
+                                    <SelectItem value="GBP">GBP - British Pound</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </CardContent>
+                    </Card>
+                </div>
+                <div className="lg:col-span-2">
+                    <Card>
+                         <CardHeader className="flex flex-row items-center justify-between">
+                            <div>
+                               <CardTitle className="flex items-center gap-2"><Percent /> Tax Rates</CardTitle>
+                               <CardDescription>Manage tax rates for your invoices and bills.</CardDescription>
+                            </div>
+                            <Dialog open={isAddTaxOpen} onOpenChange={setIsAddTaxOpen}>
+                                <DialogTrigger asChild>
+                                     <Button><PlusCircle className="mr-2" /> Add Tax Rate</Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader><DialogTitle>Add New Tax Rate</DialogTitle></DialogHeader>
+                                    <Form {...addTaxForm}>
+                                        <form onSubmit={addTaxForm.handleSubmit(onAddTaxSubmit)} className="space-y-4">
+                                             <FormField control={addTaxForm.control} name="name" render={({field}) => (
+                                                <FormItem><FormLabel>Tax Name</FormLabel><FormControl><Input placeholder="e.g., VAT, GST" {...field} /></FormControl><FormMessage /></FormItem>
+                                             )} />
+                                             <FormField control={addTaxForm.control} name="rate" render={({field}) => (
+                                                <FormItem><FormLabel>Rate (%)</FormLabel><FormControl><Input type="number" placeholder="20" {...field} /></FormControl><FormMessage /></FormItem>
+                                             )} />
+                                             <DialogFooter>
+                                                <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
+                                                <Button type="submit">Add Rate</Button>
+                                            </DialogFooter>
+                                        </form>
+                                    </Form>
+                                </DialogContent>
+                            </Dialog>
+                         </CardHeader>
+                         <CardContent>
+                            <div className="rounded-md border">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Name</TableHead>
+                                            <TableHead>Rate</TableHead>
+                                            <TableHead>Default</TableHead>
+                                            <TableHead><span className="sr-only">Actions</span></TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {companyProfile.taxRates && companyProfile.taxRates.length > 0 ? (
+                                            companyProfile.taxRates.map(tax => (
+                                               <TableRow key={tax.id}>
+                                                    <TableCell className="font-medium">{tax.name}</TableCell>
+                                                    <TableCell>{tax.rate}%</TableCell>
+                                                    <TableCell><Checkbox checked={tax.isDefault} disabled /></TableCell>
+                                                    <TableCell className="text-right">
+                                                        <Button variant="ghost" size="icon" disabled><Pencil className="h-4 w-4" /></Button>
+                                                    </TableCell>
+                                               </TableRow>
+                                            ))
+                                        ) : (
+                                           <TableRow>
+                                                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                                                    No tax rates defined.
+                                                </TableCell>
+                                           </TableRow>
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                         </CardContent>
                     </Card>
                 </div>
             </div>

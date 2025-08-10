@@ -202,10 +202,19 @@ export interface JournalEntry {
   referenceId?: string;
 }
 
+export interface TaxRate {
+    id: string;
+    name: string;
+    rate: number;
+    isDefault: boolean;
+}
+
 export interface CompanyProfile {
   name: string;
   details?: string;
   logo: string | null;
+  baseCurrency: 'USD' | 'EUR' | 'GBP';
+  taxRates: TaxRate[];
 }
 
 export type ModuleScope =
