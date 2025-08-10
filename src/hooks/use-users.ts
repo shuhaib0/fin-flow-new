@@ -30,5 +30,18 @@ export function useUsers(tenantId: string) {
         mockUsers.push(newUser);
     };
 
-    return { users, roles, loading, addUser };
+    const addRole = (roleData: Omit<Role, 'id' | 'tenantId' | 'permissions' | 'isSystemRole'>) => {
+        const newRole: Role = {
+            ...roleData,
+            id: `role-${Date.now()}`,
+            tenantId,
+            permissions: {}, // Start with empty permissions
+            isSystemRole: false,
+        };
+        setRoles(prev => [...prev, newRole]);
+        mockRoles.push(newRole);
+    };
+
+
+    return { users, roles, loading, addUser, addRole };
 }

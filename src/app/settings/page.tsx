@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useCompany } from '@/context/CompanyContext';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
-import { Edit, Save, Bell, Mail, Users, PlusCircle } from 'lucide-react';
+import { Edit, Save, Bell, Mail, Users, PlusCircle, Pencil } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -30,8 +30,9 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useUsers } from '@/hooks/use-users';
-import type { AppUser } from '@/lib/types';
+import type { AppUser, Role } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 
 const companyProfileSchema = z.object({
   name: z.string().min(1, 'Company name is required'),
@@ -49,13 +50,21 @@ const addUserSchema = z.object({
 
 type AddUserFormData = z.infer<typeof addUserSchema>;
 
+const addRoleSchema = z.object({
+    name: z.string().min(1, 'Role name is required'),
+    description: z.string().optional(),
+});
+
+type AddRoleFormData = z.infer<typeof addRoleSchema>;
+
 
 function SettingsPage() {
   const { companyProfile, setCompanyProfile } = useCompany();
   const { toast } = useToast();
   const [logoPreview, setLogoPreview] = useState<string | null>(companyProfile.logo || null);
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
-  const { users, roles, addUser } = useUsers('tenant-1');
+  const [isAddRoleOpen, setIsAddRoleOpen] = useState(false);
+  const { users, roles, addUser, addRole } = useUsers('tenant-1');
 
   const profileForm = useForm<CompanyProfileFormData>({
     resolver: zodResolver(companyProfileSchema),
@@ -71,6 +80,14 @@ function SettingsPage() {
         name: '',
         email: '',
         roleId: '',
+    }
+  });
+
+  const addRoleForm = useForm<AddRoleFormData>({
+    resolver: zodResolver(addRoleSchema),
+    defaultValues: {
+        name: '',
+        description: '',
     }
   });
 
@@ -123,6 +140,20 @@ function SettingsPage() {
     setIsAddUserOpen(false);
     addUserForm.reset();
   };
+  
+  const onAddRoleSubmit = (values: AddRoleFormData) => {
+    const newRole: Omit<Role, 'id' | 'tenantId' | 'permissions' | 'isSystemRole'> = {
+        name: values.name,
+        description: values.description,
+    };
+    addRole(newRole);
+    toast({
+        title: 'Role Created',
+        description: `The role "${values.name}" has been successfully created.`,
+    });
+    setIsAddRoleOpen(false);
+    addRoleForm.reset();
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -340,14 +371,56 @@ function SettingsPage() {
                 </div>
                  <div className="lg:col-span-1">
                      <Card>
-                        <CardHeader>
-                            <CardTitle>Roles & Permissions</CardTitle>
-                            <CardDescription>Define what each team member can see and do.</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                                Role builder coming soon.
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <div>
+                               <CardTitle>Roles & Permissions</CardTitle>
+                               <CardDescription>Define what each team member can see and do.</CardDescription>
                             </div>
+                            <Dialog open={isAddRoleOpen} onOpenChange={setIsAddRoleOpen}>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" size="sm"><PlusCircle className="mr-2" /> Add Role</Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader><DialogTitle>Create a New Role</DialogTitle></DialogHeader>
+                                    <Form {...addRoleForm}>
+                                        <form onSubmit={addRoleForm.handleSubmit(onAddRoleSubmit)} className="space-y-4">
+                                            <FormField control={addRoleForm.control} name="name" render={({field}) => (
+                                                <FormItem><FormLabel>Role Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                            )} />
+                                            <FormField control={addRoleForm.control} name="description" render={({field}) => (
+                                                <FormItem><FormLabel>Description</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                                            )} />
+                                            <div>
+                                                <Label>Permissions</Label>
+                                                <div className="p-4 mt-2 text-sm text-center border-2 border-dashed rounded-lg text-muted-foreground">
+                                                    Permission toggles coming soon.
+                                                </div>
+                                            </div>
+                                            <DialogFooter>
+                                                <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
+                                                <Button type="submit">Create Role</Button>
+                                            </DialogFooter>
+                                        </form>
+                                    </Form>
+                                </DialogContent>
+                            </Dialog>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                           {roles.map((role, index) => (
+                               <div key={role.id}>
+                                    <div className="flex items-start justify-between">
+                                        <div className="space-y-0.5">
+                                            <p className="font-medium">{role.name}</p>
+                                            <p className="text-xs text-muted-foreground">{role.description}</p>
+                                        </div>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+                                            <Pencil className="h-4 w-4"/>
+                                            <span className="sr-only">Edit Role</span>
+                                        </Button>
+                                    </div>
+                                    {index < roles.length -1 && <Separator className="mt-2" />}
+                               </div>
+                           ))}
                         </CardContent>
                      </Card>
                 </div>
