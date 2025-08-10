@@ -57,18 +57,21 @@ function DashboardPage() {
               value={`$${cashAvailable.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
               icon={<Wallet className="size-5 text-muted-foreground" />}
               change="Your current cash balance"
+              href="/transactions"
           />
            <SummaryCard
               title="Payments Coming In (AR)"
               value={`$${accountsReceivable.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
               icon={<CircleDollarSign className="size-5 text-muted-foreground" />}
               change={`From ${pendingInvoicesCount} clients`}
+              href="/accounting/ar"
           />
            <SummaryCard
               title="Bills to Pay (AP)"
               value={`$${accountsPayable.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
               icon={<AlertTriangle className="size-5 text-muted-foreground" />}
               change="Total amount you owe"
+              href="/bills"
           />
           <SummaryCard
               title="Runway"

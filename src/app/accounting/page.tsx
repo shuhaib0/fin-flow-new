@@ -110,7 +110,7 @@ function AccountingOverviewPage() {
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                    <Button variant="outline" className="h-auto justify-start p-4 flex gap-4 items-start" asChild>
-                     <Link href="/invoices">
+                     <Link href="/invoices?view=invoices">
                         <div className="p-2 bg-red-100 rounded-lg"><AlertTriangle className="size-5 text-red-500" /></div>
                         <div>
                             <p className="font-semibold text-base">{overdueInvoices.length} Overdue Invoices</p>
