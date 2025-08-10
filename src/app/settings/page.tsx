@@ -377,7 +377,9 @@ function SettingsPage() {
                                 <Dialog open={isLoadPresetOpen} onOpenChange={setIsLoadPresetOpen}>
                                     <DialogTrigger asChild><Button variant="outline"><Library className="mr-2"/>Load Preset</Button></DialogTrigger>
                                     <DialogContent>
-                                        <DialogHeader><DialogTitle>Load Tax Preset</DialogTitle></DialogHeader>
+                                        <DialogHeader>
+                                            <DialogTitle>Load Tax Preset</DialogTitle>
+                                        </DialogHeader>
                                         <Form {...taxPresetForm}>
                                             <form onSubmit={taxPresetForm.handleSubmit(onLoadPresetSubmit)} className="space-y-4">
                                                 <FormField control={taxPresetForm.control} name="country" render={({field}) => (
