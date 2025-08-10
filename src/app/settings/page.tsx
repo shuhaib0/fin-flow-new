@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import withAuth from "@/components/auth/withAuth";
@@ -30,9 +30,10 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useUsers } from '@/hooks/use-users';
-import type { AppUser, Role } from '@/lib/types';
+import type { AppUser, Role, PermissionSet, ModuleScope, Action } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const companyProfileSchema = z.object({
   name: z.string().min(1, 'Company name is required'),
@@ -50,9 +51,13 @@ const addUserSchema = z.object({
 
 type AddUserFormData = z.infer<typeof addUserSchema>;
 
+const ALL_MODULES: ModuleScope[] = ['dashboard', 'clients', 'sales.invoices', 'sales.quotations', 'sales.proposals', 'accounting.overview', 'accounting.journal', 'accounting.bills', 'reports', 'ai'];
+const ALL_ACTIONS: Action[] = ['read', 'create', 'update', 'delete', 'admin'];
+
 const addRoleSchema = z.object({
     name: z.string().min(1, 'Role name is required'),
     description: z.string().optional(),
+    permissions: z.record(z.nativeEnum(ALL_MODULES), z.array(z.nativeEnum(ALL_ACTIONS)).optional())
 });
 
 type AddRoleFormData = z.infer<typeof addRoleSchema>;
@@ -88,6 +93,7 @@ function SettingsPage() {
     defaultValues: {
         name: '',
         description: '',
+        permissions: {},
     }
   });
 
@@ -125,10 +131,9 @@ function SettingsPage() {
   };
   
   const onAddUserSubmit = (values: AddUserFormData) => {
-    const newUser: Omit<AppUser, 'uid' | 'tenantId' | 'memberships'> = {
-        name: values.name,
-        email: values.email,
+    const newUser: Omit<AppUser, 'uid' | 'tenantId' | 'memberships' | 'name'> = {
         displayName: values.name,
+        email: values.email,
         roleId: values.roleId,
         status: 'invited',
     }
@@ -142,9 +147,10 @@ function SettingsPage() {
   };
   
   const onAddRoleSubmit = (values: AddRoleFormData) => {
-    const newRole: Omit<Role, 'id' | 'tenantId' | 'permissions' | 'isSystemRole'> = {
+    const newRole: Omit<Role, 'id' | 'tenantId' | 'isSystemRole'> = {
         name: values.name,
         description: values.description,
+        permissions: values.permissions,
     };
     addRole(newRole);
     toast({
@@ -153,6 +159,14 @@ function SettingsPage() {
     });
     setIsAddRoleOpen(false);
     addRoleForm.reset();
+  }
+  
+  const handleAdminCheck = (module: ModuleScope, checked: boolean) => {
+      if (checked) {
+          addRoleForm.setValue(`permissions.${module}`, ['admin', 'read', 'create', 'update', 'delete']);
+      } else {
+          addRoleForm.setValue(`permissions.${module}`, []);
+      }
   }
 
   return (
@@ -349,7 +363,7 @@ function SettingsPage() {
                                 <TableBody>
                                     {users.length > 0 ? users.map(user => (
                                        <TableRow key={user.uid}>
-                                            <TableCell className="font-medium">{user.name}</TableCell>
+                                            <TableCell className="font-medium">{user.displayName}</TableCell>
                                             <TableCell>{user.email}</TableCell>
                                             <TableCell>{roles.find(r => r.id === user.roleId)?.name || 'N/A'}</TableCell>
                                             <TableCell>
@@ -380,20 +394,68 @@ function SettingsPage() {
                                 <DialogTrigger asChild>
                                     <Button variant="outline" size="sm"><PlusCircle className="mr-2" /> Add Role</Button>
                                 </DialogTrigger>
-                                <DialogContent>
+                                <DialogContent className="sm:max-w-2xl">
                                     <DialogHeader><DialogTitle>Create a New Role</DialogTitle></DialogHeader>
                                     <Form {...addRoleForm}>
                                         <form onSubmit={addRoleForm.handleSubmit(onAddRoleSubmit)} className="space-y-4">
-                                            <FormField control={addRoleForm.control} name="name" render={({field}) => (
-                                                <FormItem><FormLabel>Role Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                            )} />
-                                            <FormField control={addRoleForm.control} name="description" render={({field}) => (
-                                                <FormItem><FormLabel>Description</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
-                                            )} />
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <FormField control={addRoleForm.control} name="name" render={({field}) => (
+                                                    <FormItem><FormLabel>Role Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                                )} />
+                                                <FormField control={addRoleForm.control} name="description" render={({field}) => (
+                                                    <FormItem><FormLabel>Description</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                                )} />
+                                            </div>
                                             <div>
                                                 <Label>Permissions</Label>
-                                                <div className="p-4 mt-2 text-sm text-center border-2 border-dashed rounded-lg text-muted-foreground">
-                                                    Permission toggles coming soon.
+                                                <div className="mt-2 rounded-md border max-h-60 overflow-y-auto">
+                                                    <Table>
+                                                        <TableHeader>
+                                                            <TableRow>
+                                                                <TableHead>Module</TableHead>
+                                                                <TableHead>Read</TableHead>
+                                                                <TableHead>Create</TableHead>
+                                                                <TableHead>Update</TableHead>
+                                                                <TableHead>Delete</TableHead>
+                                                                <TableHead>Admin</TableHead>
+                                                            </TableRow>
+                                                        </TableHeader>
+                                                        <TableBody>
+                                                            {ALL_MODULES.map((module) => (
+                                                                <TableRow key={module}>
+                                                                    <TableCell className="font-medium capitalize">{module.replace('.', ' ')}</TableCell>
+                                                                    {ALL_ACTIONS.filter(a => a !== 'admin').map((action) => (
+                                                                        <TableCell key={action}>
+                                                                            <FormField
+                                                                                control={addRoleForm.control}
+                                                                                name={`permissions.${module}`}
+                                                                                render={({ field }) => (
+                                                                                    <FormItem>
+                                                                                        <FormControl>
+                                                                                            <Checkbox
+                                                                                                checked={field.value?.includes(action)}
+                                                                                                onCheckedChange={(checked) => {
+                                                                                                    const current = field.value || [];
+                                                                                                    if (checked) {
+                                                                                                        field.onChange([...current, action]);
+                                                                                                    } else {
+                                                                                                        field.onChange(current.filter(value => value !== action));
+                                                                                                    }
+                                                                                                }}
+                                                                                            />
+                                                                                        </FormControl>
+                                                                                    </FormItem>
+                                                                                )}
+                                                                            />
+                                                                        </TableCell>
+                                                                    ))}
+                                                                    <TableCell>
+                                                                        <Checkbox onCheckedChange={(checked) => handleAdminCheck(module, checked === true)} />
+                                                                    </TableCell>
+                                                                </TableRow>
+                                                            ))}
+                                                        </TableBody>
+                                                    </Table>
                                                 </div>
                                             </div>
                                             <DialogFooter>
