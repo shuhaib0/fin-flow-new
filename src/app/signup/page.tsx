@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
+import { createDefaultChartOfAccounts } from '@/lib/services/accountService';
 
 const signupSchema = z.object({
   companyName: z.string().min(1, 'Company name is required'),
@@ -44,30 +45,34 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
       const user = userCredential.user;
 
-      // 2. In a real app, you'd create a 'tenant' document and link the user.
-      // For this simplified version, we'll just create the user doc.
-      const tenantId = `tenant_${user.uid}`; // Simple tenant ID for now
+      // 2. Create a tenant ID. In a real app, this might be a separate collection.
+      const tenantId = `tenant_${user.uid}`;
 
-      // 3. Create a corresponding user document in Firestore
+      // 3. Create the default chart of accounts for the new tenant
+      await createDefaultChartOfAccounts(tenantId);
+      
+      // 4. Create a corresponding user document in Firestore
       const userRef = doc(db, 'users', user.uid);
       await setDoc(userRef, {
         uid: user.uid,
         email: user.email,
+        displayName: user.email, // Or a name field if you collect it
         tenantId: tenantId,
-        role: 'admin',
+        roleId: 'role-admin', // Default to admin for the creator
+        status: 'active',
         companyName: data.companyName,
+        createdAt: serverTimestamp()
       });
       
       // IMPORTANT: In a real production app, you would now trigger a backend function
-      // (e.g., a Cloud Function) to set a custom claim on the user's auth token.
-      // This is crucial for security rules.
+      // (e.g., a Cloud Function) to set a custom claim on the user's auth token for security.
       
       toast({
         title: 'Account Created!',
         description: "You've been successfully signed up.",
       });
 
-      // 4. Redirect to dashboard
+      // 5. Redirect to dashboard
       router.push('/');
 
     } catch (err: any) {
