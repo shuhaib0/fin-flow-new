@@ -97,7 +97,8 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
     const quantity = item.quantity || 0;
     const unitPrice = item.unitPrice || 0;
     const lineTotal = quantity * unitPrice;
-    const taxRate = companyProfile.taxRates.find(t => t.id === item.taxId)?.rate || 0;
+    const taxRates = companyProfile.taxRates || [];
+    const taxRate = taxRates.find(t => t.id === item.taxId)?.rate || 0;
     return acc + (lineTotal * (taxRate / 100));
   }, 0);
 
@@ -205,7 +206,7 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
                                     <FormControl><SelectTrigger><SelectValue placeholder="Tax"/></SelectTrigger></FormControl>
                                     <SelectContent>
                                         <SelectItem value="">No tax</SelectItem>
-                                        {companyProfile.taxRates.map((tax: TaxRate) => <SelectItem key={tax.id} value={tax.id}>{tax.name}</SelectItem>)}
+                                        {(companyProfile.taxRates || []).map((tax: TaxRate) => <SelectItem key={tax.id} value={tax.id}>{tax.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                                 </FormItem>
