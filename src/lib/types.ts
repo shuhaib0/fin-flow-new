@@ -31,7 +31,7 @@ export interface Client {
   notes?: string;
   createdAt: string; // ISO String
   updatedAt: string; // ISO String
-  lastActivity?: string; // ISO String
+  lastActivity: string; // ISO String
   totalRevenue?: number;
   balance?: number; // For AR tracking
 }
