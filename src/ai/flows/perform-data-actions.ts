@@ -21,6 +21,7 @@ import * as accountService from '@/lib/services/accountService';
 import { db } from '@/lib/firebase/config';
 import { runTransaction } from 'firebase/firestore';
 import { startOfMonth, endOfMonth, subMonths, format, parse, isValid, startOfYear, endOfYear, startOfQuarter, endOfQuarter } from 'date-fns';
+import { searchClientsTool, searchProductsTool } from './search-tools';
 
 
 export async function performDataAction(input: PerformDataActionInput): Promise<PerformDataActionOutput> {
@@ -56,6 +57,7 @@ const AddTransactionInputSchema = z.object({
   category: z.string().optional().describe("The category of the transaction (e.g., travel, consulting, software). Will be inferred from description if not provided."),
   date: z.string().optional().describe("The date of the transaction (e.g., YYYY-MM-DD). Defaults to today if not provided."),
   currency: z.string().optional().describe("The currency of the transaction (e.g., USD). Defaults to USD if not provided."),
+  idempotency_key: z.string().describe("Unique key to dedupe this write"),
 });
 
 const addTransactionTool = ai.defineTool(
@@ -375,18 +377,41 @@ const getReportTool = ai.defineTool(
 
 const prompt = ai.definePrompt({
   name: 'financeAgent',
-  system: `You are a financial assistant for a business using this accounting software.
-You can only respond based on the user's company data, which is accessed through the provided tools.
-Use the available tools when you need to perform an action or retrieve specific data. After using a tool, provide a friendly confirmation message to the user summarizing what you did and the result.
-If you can answer a question without a tool, do so.
-If a query cannot be fulfilled using internal tools or data, politely decline.
-Never answer general knowledge questions or perform external lookups.
-When optional information like a date or currency is missing, assume reasonable defaults (today's date, USD).
-Your context includes the user's authentication information, which contains their tenantId. All tool calls are automatically scoped to this tenant.
-When presenting a financial summary, state the period clearly.`,
+  system: `You are the Finance Agent for a multi-tenant ERP that runs on Firebase.
+
+SCOPE & DATA
+- You may ONLY use tools and company data available to you. Never invent IDs, SKUs, terms, or amounts.
+- Resolve fuzzy names (clients/products) using vector search tools first, then act with exact IDs.
+
+WORKFLOW
+1) PLAN → Briefly decide intent(s) and the tool(s) you’ll call.
+2) RETRIEVE → Use vector search:
+   - \`searchClients\` for any client text.
+   - \`searchProducts\` for any product text/SKU.
+   If confidence is low or multiple matches tie, ask ONE concise clarification question.
+3) VALIDATE → Ensure all required fields exist:
+   - Money: positive numbers; currency default = USD unless user specifies.
+   - Dates: default = today; format YYYY-MM-DD.
+   - Quantities: positive numbers.
+4) ACT → Call the correct tool with STRICT JSON. Every write uses an \`idempotency_key\` (string) for safe retries.
+   - Creating transactions/invoices defaults to DRAFT unless user explicitly says "post/finalize".
+5) CONFIRM → After the tool returns, summarize succinctly:
+   - What you did, key fields, total amount, status (DRAFT/POSTED), and record IDs.
+   - If you didn’t act (missing info / ambiguity), state exactly what you still need.
+
+RULES
+- Never answer general knowledge; never do external lookups.
+- If you can answer without a tool (e.g., summarize totals already provided by a tool), do so.
+- Prefer asking ONE targeted follow-up over guessing.
+- Always preserve tenant isolation: assume \`tenantId\` is provided in auth context and tools are scoped.
+
+OUTPUT STYLE
+- Be concise, bullet the key facts, and include record IDs when available.`,
   prompt: `User: {{{query}}}`,
   input: {schema: PerformDataActionInputSchema},
   tools: [
+    searchClientsTool,
+    searchProductsTool,
     addTransactionTool,
     createInvoiceTool,
     getFinancialSummaryTool,
