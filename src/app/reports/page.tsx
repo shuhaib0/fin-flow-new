@@ -9,13 +9,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProposalAnalytics } from "@/components/analytics/proposal-analytics";
 import { SalesAnalyticsDashboard } from "@/components/analytics/sales-analytics-dashboard";
 import { ClientAnalytics } from "@/components/analytics/client-analytics";
+import { BalanceSheetReport } from "@/components/analytics/balance-sheet-report";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import type { Proposal, Invoice, Quotation, Client } from "@/lib/types";
+import type { Proposal, Invoice, Quotation, Client, Account } from "@/lib/types";
 import * as proposalService from "@/lib/services/proposalService";
 import * as invoiceService from "@/lib/services/invoiceService";
 import * as quotationService from "@/lib/services/quotationService";
 import * as clientService from "@/lib/services/clientService";
+import * as accountService from "@/lib/services/accountService";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function ReportsPage() {
@@ -24,6 +26,7 @@ function ReportsPage() {
     const [invoices, setInvoices] = useState<Invoice[]>([]);
     const [quotations, setQuotations] = useState<Quotation[]>([]);
     const [clients, setClients] = useState<Client[]>([]);
+    const [accounts, setAccounts] = useState<Account[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -36,16 +39,19 @@ function ReportsPage() {
                     fetchedInvoices,
                     fetchedQuotations,
                     fetchedClients,
+                    fetchedAccounts,
                 ] = await Promise.all([
                     proposalService.getAllProposals(appUser.tenantId),
                     invoiceService.getAllInvoices(appUser.tenantId),
                     quotationService.getAllQuotations(appUser.tenantId),
                     clientService.getAllClients(appUser.tenantId),
+                    accountService.getAllAccounts(appUser.tenantId),
                 ]);
                 setProposals(fetchedProposals);
                 setInvoices(fetchedInvoices);
                 setQuotations(fetchedQuotations);
                 setClients(fetchedClients);
+                setAccounts(fetchedAccounts);
             } catch (error) {
                 console.error("Failed to fetch report data:", error);
             } finally {
@@ -80,6 +86,7 @@ function ReportsPage() {
           <TabsTrigger value="sales">Sales</TabsTrigger>
           <TabsTrigger value="clients">Clients</TabsTrigger>
           <TabsTrigger value="pnl">Profit & Loss</TabsTrigger>
+          <TabsTrigger value="balancesheet">Balance Sheet</TabsTrigger>
         </TabsList>
         <TabsContent value="proposals" className="mt-4">
            <ProposalAnalytics proposals={proposals} />
@@ -100,6 +107,9 @@ function ReportsPage() {
                   <ProfitLossChart />
               </CardContent>
           </Card>
+        </TabsContent>
+         <TabsContent value="balancesheet" className="mt-4">
+            <BalanceSheetReport accounts={accounts} />
         </TabsContent>
       </Tabs>
     </div>
