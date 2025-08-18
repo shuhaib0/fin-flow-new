@@ -13,10 +13,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, PlusCircle, Trash2, Save, Loader2, UserPlus, ChevronsUpDown, Check } from 'lucide-react';
-import type { Client, CatalogItem, TaxRate } from '@/lib/types';
+import type { Client, CatalogItem, TaxRate, Invoice } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import type { Invoice, InvoiceStatus } from '@/lib/types';
+import type { InvoiceStatus } from '@/lib/types';
 import { Card, CardContent } from '../ui/card';
 import { catalogItems } from '@/lib/data';
 import { InvoiceItemSelect } from './invoice-item-select';
@@ -195,9 +195,12 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                     <CommandItem
                                       value={client.companyName}
                                       key={client.id}
-                                      onSelect={() => {
-                                        form.setValue("clientId", client.id)
-                                        setClientPopoverOpen(false)
+                                      onSelect={(currentValue) => {
+                                        const selectedClient = clients.find(c => c.companyName.toLowerCase() === currentValue.toLowerCase());
+                                        if (selectedClient) {
+                                            form.setValue("clientId", selectedClient.id);
+                                        }
+                                        setClientPopoverOpen(false);
                                       }}
                                     >
                                       <Check
