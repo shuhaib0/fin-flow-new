@@ -3,11 +3,12 @@
 'use client';
 
 import { db } from '@/lib/firebase/config';
-import type { Invoice, InvoiceFormData, InvoicePayment } from '@/lib/types';
+import type { Invoice, InvoiceFormData, InvoicePayment, Recurrence } from '@/lib/types';
 import { collection, query, getDocs, addDoc, doc, getDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, runTransaction, Timestamp } from 'firebase/firestore';
 import * as journalService from './journalService';
 import * as accountService from './accountService';
 import * as clientService from './clientService';
+import { addDays, addMonths, addWeeks, addYears } from 'date-fns';
 
 const getInvoicesCollection = (tenantId: string) => collection(db!, 'tenants', tenantId, 'invoices');
 const getClientsCollection = (tenantId: string) => collection(db!, 'tenants', tenantId, 'clients');
@@ -27,6 +28,16 @@ export async function getInvoiceById(invoiceId: string, tenantId: string): Promi
         return { id: docSnap.id, ...docSnap.data() } as Invoice;
     }
     return null;
+}
+
+const getNextInvoiceDate = (startDate: Date, frequency: Recurrence['frequency']): Date => {
+    switch (frequency) {
+        case 'daily': return addDays(startDate, 1);
+        case 'weekly': return addWeeks(startDate, 1);
+        case 'monthly': return addMonths(startDate, 1);
+        case 'yearly': return addYears(startDate, 1);
+        default: return addMonths(startDate, 1);
+    }
 }
 
 export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string): Promise<Invoice> {
@@ -79,6 +90,16 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
         // --- End Journal Entry ---
 
         const newInvoiceRef = doc(getInvoicesCollection(tenantId));
+        
+        let recurrence: Recurrence | undefined = undefined;
+        if (invoiceData.isRecurring && invoiceData.recurrenceFrequency) {
+            recurrence = {
+                frequency: invoiceData.recurrenceFrequency,
+                endDate: invoiceData.recurrenceEndDate?.toISOString(),
+                nextInvoiceDate: getNextInvoiceDate(invoiceData.issueDate, invoiceData.recurrenceFrequency).toISOString(),
+            }
+        }
+
 
         const newInvoiceData: any = {
             tenantId,
@@ -88,6 +109,7 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
             ...invoiceData,
             issueDate: invoiceData.issueDate.toISOString(),
             dueDate: invoiceData.dueDate.toISOString(),
+            recurrence,
             totalAmount,
             paidAmount: 0,
             balance: totalAmount,
@@ -97,6 +119,11 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
             updatedAt: serverTimestamp(),
         };
         
+        // Remove transient fields
+        delete newInvoiceData.isRecurring;
+        delete newInvoiceData.recurrenceFrequency;
+        delete newInvoiceData.recurrenceEndDate;
+
         transaction.set(newInvoiceRef, newInvoiceData);
 
         // Update client balance
@@ -119,7 +146,21 @@ export async function updateInvoice(invoiceId: string, updatedData: Partial<Invo
     if (!db) throw new Error("Firestore is not initialized");
     const docRef = doc(getInvoicesCollection(tenantId), invoiceId);
     
-    const dataToUpdate: any = { ...updatedData };
+    let recurrence: Recurrence | undefined | null = undefined; // Use null to delete the field
+    if (updatedData.isRecurring && updatedData.recurrenceFrequency && updatedData.issueDate) {
+        recurrence = {
+            frequency: updatedData.recurrenceFrequency,
+            endDate: updatedData.recurrenceEndDate?.toISOString(),
+            nextInvoiceDate: getNextInvoiceDate(updatedData.issueDate, updatedData.recurrenceFrequency).toISOString(),
+        }
+    } else if (updatedData.isRecurring === false) {
+        recurrence = null; // Sentinel to delete the field
+    }
+
+    const dataToUpdate: any = { ...updatedData, recurrence };
+    delete dataToUpdate.isRecurring;
+    delete dataToUpdate.recurrenceFrequency;
+    delete dataToUpdate.recurrenceEndDate;
     
     // Note: In a real app, if totalAmount changes, we'd need to void the old journal entry and create a new one.
     // This requires complex logic not suitable for this mock update.

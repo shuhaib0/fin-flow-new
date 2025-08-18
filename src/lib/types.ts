@@ -65,6 +65,12 @@ export interface DunningEvent {
     details?: string;
 }
 
+export interface Recurrence {
+  frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  endDate?: string; // ISO string
+  nextInvoiceDate: string; // ISO string
+}
+
 export interface Invoice {
   id:string;
   tenantId: string;
@@ -85,6 +91,7 @@ export interface Invoice {
   journalEntryId?: string;
   payments?: InvoicePayment[];
   dunningHistory?: DunningEvent[];
+  recurrence?: Recurrence;
 }
 
 export interface InvoicePayment {
@@ -278,6 +285,9 @@ export interface InvoiceFormData {
   notes?: string;
   items: InvoiceItem[];
   taxRate?: number;
+  isRecurring: boolean;
+  recurrenceFrequency?: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  recurrenceEndDate?: Date;
 }
 
 export interface QuotationFormData {

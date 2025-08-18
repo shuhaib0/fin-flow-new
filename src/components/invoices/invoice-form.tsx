@@ -15,17 +15,19 @@ import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, PlusCircle, Trash2, Save, Loader2, ChevronsUpDown, Check, Percent } from 'lucide-react';
 import type { Client, Invoice, InvoiceStatus, TaxRate } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, addDays, addMonths, addYears, addWeeks } from 'date-fns';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { InvoiceItemSelect } from './invoice-item-select';
 import { useCompany } from '@/context/CompanyContext';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { ClientActions } from '../clients/client-actions';
 import * as clientService from '@/lib/services/clientService';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command';
 import { Separator } from '../ui/separator';
+import { Switch } from '../ui/switch';
+import { Label } from '../ui/label';
 
 const invoiceItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
@@ -42,6 +44,17 @@ const invoiceSchema = z.object({
   notes: z.string().optional(),
   items: z.array(invoiceItemSchema).min(1, "At least one item is required"),
   taxRate: z.coerce.number().optional(),
+  isRecurring: z.boolean().default(false),
+  recurrenceFrequency: z.enum(['daily', 'weekly', 'monthly', 'yearly']).optional(),
+  recurrenceEndDate: z.date().optional(),
+}).superRefine((data, ctx) => {
+    if (data.isRecurring && !data.recurrenceFrequency) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['recurrenceFrequency'],
+            message: 'Frequency is required for recurring invoices.',
+        });
+    }
 });
 
 export type InvoiceFormData = z.infer<typeof invoiceSchema>;
@@ -76,6 +89,9 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         dueDate: new Date(invoice.dueDate),
         notes: invoice.notes || '',
         taxRate: invoice.taxRate || 0,
+        isRecurring: !!invoice.recurrence,
+        recurrenceFrequency: invoice.recurrence?.frequency,
+        recurrenceEndDate: invoice.recurrence?.endDate ? new Date(invoice.recurrence.endDate) : undefined,
     } : {
         clientId: '',
         status: 'draft' as const,
@@ -85,10 +101,12 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         currency: companyProfile.baseCurrency as 'USD',
         notes: '',
         taxRate: 0,
+        isRecurring: false,
     }
   });
 
   const selectedClientId = form.watch('clientId');
+  const isRecurring = form.watch('isRecurring');
 
   useEffect(() => {
     if (selectedClientId) {
@@ -96,6 +114,8 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
       if (selectedClient) {
         setClientSearch(selectedClient.companyName);
       }
+    } else {
+        setClientSearch('');
     }
   }, [selectedClientId, clients]);
 
@@ -148,6 +168,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
             currency: companyProfile.baseCurrency as 'USD',
             notes: '',
             taxRate: 0,
+            isRecurring: false,
           });
           setClientSearch('');
       }
@@ -364,8 +385,72 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         </Card>
         
         <Card>
-            <CardContent className="p-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CardHeader><CardTitle>Options</CardTitle></CardHeader>
+            <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                 <div>
+                    <FormField
+                        control={form.control}
+                        name="isRecurring"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                <div className="space-y-0.5">
+                                    <FormLabel>Recurring Invoice</FormLabel>
+                                    <FormMessage />
+                                </div>
+                                <FormControl>
+                                    <Switch
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                    />
+                                </FormControl>
+                            </FormItem>
+                        )}
+                    />
+                    {isRecurring && (
+                        <div className="grid grid-cols-1 gap-4 pt-4">
+                             <FormField
+                                control={form.control}
+                                name="recurrenceFrequency"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Frequency</FormLabel>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder="Select frequency" /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="daily">Daily</SelectItem>
+                                            <SelectItem value="weekly">Weekly</SelectItem>
+                                            <SelectItem value="monthly">Monthly</SelectItem>
+                                            <SelectItem value="yearly">Yearly</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="recurrenceEndDate"
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-col">
+                                        <FormLabel>End Date (Optional)</FormLabel>
+                                        <Popover><PopoverTrigger asChild>
+                                            <FormControl>
+                                            <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                {field.value ? format(field.value, "PPP") : <span>Never</span>}
+                                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                            </Button>
+                                            </FormControl>
+                                        </PopoverTrigger><PopoverContent className="w-auto p-0" align="start">
+                                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                                        </PopoverContent></Popover>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
+                    )}
+                 </div>
+                 <div className="space-y-4">
                     <FormField
                         control={form.control}
                         name="notes"
