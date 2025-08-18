@@ -91,14 +91,14 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
 
   useEffect(() => {
     if (selectedClientId) {
-        const selectedClient = clients.find(c => c.id === selectedClientId);
-        if (selectedClient) {
-            setSearchQuery(selectedClient.companyName);
-        }
-    } else {
+      const selectedClient = clients.find(c => c.id === selectedClientId);
+      if (selectedClient) {
+        setSearchQuery(selectedClient.companyName);
+      }
+    } else if (!isClientPopoverOpen) { // Don't clear search query if popover is open and user is searching
         setSearchQuery('');
     }
-  }, [selectedClientId, clients]);
+  }, [selectedClientId, clients, isClientPopoverOpen]);
 
   
   const { fields, append, remove } = useFieldArray({
@@ -153,6 +153,12 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
           });
       }
   };
+  
+  const handleClientSelect = (client: Client) => {
+    form.setValue('clientId', client.id);
+    setSearchQuery(client.companyName);
+    setClientPopoverOpen(false);
+  };
 
   const filteredClients =
     searchQuery === ''
@@ -189,13 +195,9 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                        <Input
                                           placeholder="Select or create a client..."
                                           value={searchQuery}
-                                          onChange={(e) => {
-                                            setSearchQuery(e.target.value);
-                                            if (e.target.value === '') {
-                                                field.onChange('');
-                                            }
-                                            setClientPopoverOpen(true);
-                                          }}
+                                          onChange={(e) => setSearchQuery(e.target.value)}
+                                          onFocus={() => setClientPopoverOpen(true)}
+                                          onBlur={() => setTimeout(() => setClientPopoverOpen(false), 150)}
                                           className="pr-10"
                                         />
                                         <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
@@ -210,9 +212,9 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                                 <CommandItem
                                                     value={client.id}
                                                     key={client.id}
-                                                    onSelect={() => {
-                                                        field.onChange(client.id);
-                                                        setClientPopoverOpen(false);
+                                                    onMouseDown={(e) => {
+                                                        e.preventDefault();
+                                                        handleClientSelect(client);
                                                     }}
                                                 >
                                                     <Check
@@ -229,7 +231,8 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                         </CommandGroup>
                                         {filteredClients.length === 0 && searchQuery !== '' && (
                                              <CommandItem
-                                                onSelect={() => {
+                                                onMouseDown={(e) => {
+                                                    e.preventDefault();
                                                     setClientPopoverOpen(false);
                                                     setIsAddClientOpen(true);
                                                 }}
