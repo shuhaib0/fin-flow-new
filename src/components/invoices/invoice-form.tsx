@@ -90,15 +90,13 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
   const selectedClientId = form.watch('clientId');
 
   useEffect(() => {
-    if (selectedClientId) {
-      const selectedClient = clients.find(c => c.id === selectedClientId);
-      if (selectedClient) {
-        setSearchQuery(selectedClient.companyName);
-      }
-    } else if (!isClientPopoverOpen) { // Don't clear search query if popover is open and user is searching
-        setSearchQuery('');
+    const selectedClient = clients.find(c => c.id === selectedClientId);
+    if (selectedClient) {
+      setSearchQuery(selectedClient.companyName);
+    } else {
+      setSearchQuery('');
     }
-  }, [selectedClientId, clients, isClientPopoverOpen]);
+  }, [selectedClientId, clients]);
 
   
   const { fields, append, remove } = useFieldArray({
@@ -161,7 +159,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
   };
 
   const filteredClients =
-    searchQuery === ''
+    searchQuery === '' || clients.find(c => c.companyName === searchQuery)
       ? clients
       : clients.filter((client) =>
           client.companyName
@@ -195,7 +193,12 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                        <Input
                                           placeholder="Select or create a client..."
                                           value={searchQuery}
-                                          onChange={(e) => setSearchQuery(e.target.value)}
+                                          onChange={(e) => {
+                                            setSearchQuery(e.target.value);
+                                            if (e.target.value === '') {
+                                                form.setValue('clientId', '');
+                                            }
+                                          }}
                                           onFocus={() => setClientPopoverOpen(true)}
                                           onBlur={() => setTimeout(() => setClientPopoverOpen(false), 150)}
                                           className="pr-10"
