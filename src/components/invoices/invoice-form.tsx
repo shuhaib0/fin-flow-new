@@ -221,7 +221,13 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         
         <Card>
             <CardContent className="p-6 space-y-4">
-                <FormLabel>Items</FormLabel>
+                 <div className="grid grid-cols-12 gap-2 text-sm font-medium text-muted-foreground px-1">
+                    <div className="col-span-5">Item</div>
+                    <div className="col-span-1">Qty</div>
+                    <div className="col-span-2">Price</div>
+                    <div className="col-span-2">Tax</div>
+                    <div className="col-span-1 text-right">Total</div>
+                </div>
                 <div className="space-y-2">
                     {fields.map((field, index) => {
                       const quantity = form.watch(`items.${index}.quantity`) || 0;
@@ -233,13 +239,13 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                 <InvoiceItemSelect form={form as any} index={index} />
                             </div>
                             <FormField control={form.control} name={`items.${index}.quantity`} render={({ field }) => (
-                            <FormItem className="col-span-1"><FormLabel className="sr-only">Qty</FormLabel><FormControl><Input type="number" placeholder="Qty" {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem className="col-span-1"><FormControl><Input type="number" placeholder="Qty" {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name={`items.${index}.unitPrice`} render={({ field }) => (
-                            <FormItem className="col-span-2"><FormLabel className="sr-only">Price</FormLabel><FormControl><Input type="number" placeholder="Price" {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem className="col-span-2"><FormControl><Input type="number" placeholder="Price" {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name={`items.${index}.taxId`} render={({field}) => (
-                                <FormItem className="col-span-2"><FormLabel className="sr-only">Tax</FormLabel>
+                                <FormItem className="col-span-2">
                                 <Select onValueChange={field.onChange} value={field.value}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Tax"/></SelectTrigger></FormControl>
                                     <SelectContent>
