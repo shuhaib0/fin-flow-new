@@ -13,11 +13,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, PlusCircle, Trash2, Save, Loader2, UserPlus, ChevronsUpDown, Check } from 'lucide-react';
-import type { Client, CatalogItem, TaxRate, Invoice } from '@/lib/types';
+import type { Client, CatalogItem, Invoice } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import type { InvoiceStatus } from '@/lib/types';
-import { Card, CardContent } from '../ui/card';
+import type { InvoiceStatus, InvoiceFormData as InvoiceFormDataType, TaxRate } from '@/lib/types';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { catalogItems } from '@/lib/data';
 import { InvoiceItemSelect } from './invoice-item-select';
 import { useCompany } from '@/context/CompanyContext';
@@ -53,7 +53,7 @@ interface InvoiceFormProps {
   clients: Client[];
   onClientsUpdate: (clients: Client[]) => void;
   mode: 'add' | 'edit';
-  onSubmit: (data: InvoiceFormData) => Promise<void>;
+  onSubmit: (data: InvoiceFormDataType) => Promise<void>;
   onCancel: () => void;
   isSaving?: boolean;
 }
@@ -65,7 +65,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
   const { toast } = useToast();
   const [isClientPopoverOpen, setClientPopoverOpen] = useState(false);
 
-  const form = useForm<InvoiceFormData>({
+  const form = useForm<InvoiceFormDataType>({
     resolver: zodResolver(invoiceSchema),
     defaultValues: isEdit && invoice ? {
         ...invoice,
@@ -126,10 +126,9 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
     }
   };
 
-  const handleFormSubmit = async (data: InvoiceFormData) => {
+  const handleFormSubmit = async (data: InvoiceFormDataType) => {
       const processedData = {
           ...data,
-          taxId: data.taxId === 'none' ? undefined : data.taxId,
       };
       await onSubmit(processedData);
       if (mode === 'add') {
@@ -178,13 +177,13 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                               </Button>
                             </FormControl>
                           </PopoverTrigger>
-                          <PopoverContent className="w-full p-0">
+                          <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                             <Command>
                               <CommandInput placeholder="Search client..." />
                               <CommandList>
                                 <CommandEmpty>
                                     <ClientActions onAddClient={handleAddClient} asDialogTrigger>
-                                        <Button variant="ghost" className="w-full">
+                                        <Button variant="ghost" className="w-full justify-start p-2 font-normal">
                                             <PlusCircle className="mr-2" />
                                             Create Client
                                         </Button>
@@ -193,13 +192,10 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                 <CommandGroup>
                                   {clients.map((client) => (
                                     <CommandItem
-                                      value={client.companyName}
+                                      value={client.id}
                                       key={client.id}
                                       onSelect={(currentValue) => {
-                                        const selectedClient = clients.find(c => c.companyName.toLowerCase() === currentValue.toLowerCase());
-                                        if (selectedClient) {
-                                            form.setValue("clientId", selectedClient.id);
-                                        }
+                                        form.setValue("clientId", currentValue);
                                         setClientPopoverOpen(false);
                                       }}
                                     >
@@ -261,10 +257,11 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         
         <Card>
             <CardContent className="p-6 space-y-4">
-                 <div className="grid grid-cols-11 gap-2 text-sm font-medium text-muted-foreground px-1">
+                 <div className="grid grid-cols-12 gap-2 text-sm font-medium text-muted-foreground px-1">
                     <div className="col-span-6">Item</div>
                     <div className="col-span-2 text-center">Qty</div>
                     <div className="col-span-3 text-right">Price</div>
+                    <div className="col-span-1"></div>
                 </div>
                 <div className="space-y-2">
                     {fields.map((field, index) => {
@@ -284,7 +281,9 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                             <div className="col-span-1 flex items-center justify-end font-medium pt-2 text-right">
                                 ${(quantity * unitPrice).toFixed(2)}
                             </div>
-                            <Button type="button" variant="ghost" size="icon" className="col-span-1" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
+                            <div className="col-span-12 flex justify-end">
+                                <Button type="button" variant="ghost" size="icon" className="col-span-1" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
+                            </div>
                         </div>
                       )
                     })}
