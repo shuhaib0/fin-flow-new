@@ -1,8 +1,7 @@
 
-
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { AlertTriangle, Briefcase, CalendarCheck2, CircleDollarSign, Gauge, TrendingDown, TrendingUp, Wallet } from "lucide-react";
@@ -26,29 +25,30 @@ function AccountingOverviewPage() {
     const [invoices, setInvoices] = useState<Invoice[]>([]);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        async function fetchData() {
-            if (!appUser?.tenantId) return;
-            try {
-                setLoading(true);
-                const [fetchedAccounts, fetchedJournalEntries, fetchedInvoices] = await Promise.all([
-                    accountService.getAllAccounts(appUser.tenantId),
-                    journalService.getAllJournalEntries(appUser.tenantId),
-                    invoiceService.getAllInvoices(appUser.tenantId),
-                ]);
-                setAccounts(fetchedAccounts);
-                setJournalEntries(fetchedJournalEntries);
-                setInvoices(fetchedInvoices);
-            } catch (error) {
-                console.error("Failed to fetch accounting data:", error);
-            } finally {
-                setLoading(false);
-            }
+    const fetchData = useCallback(async () => {
+        if (!appUser?.tenantId) return;
+        try {
+            setLoading(true);
+            const [fetchedAccounts, fetchedJournalEntries, fetchedInvoices] = await Promise.all([
+                accountService.getAllAccounts(appUser.tenantId),
+                journalService.getAllJournalEntries(appUser.tenantId),
+                invoiceService.getAllInvoices(appUser.tenantId),
+            ]);
+            setAccounts(fetchedAccounts);
+            setJournalEntries(fetchedJournalEntries);
+            setInvoices(fetchedInvoices);
+        } catch (error) {
+            console.error("Failed to fetch accounting data:", error);
+        } finally {
+            setLoading(false);
         }
+    }, [appUser]);
+
+    useEffect(() => {
         if (appUser?.tenantId) {
             fetchData();
         }
-    }, [appUser]);
+    }, [appUser, fetchData]);
 
 
     const { cashAvailable, monthlyIncome, monthlyExpenses, runway, monthlyBurn, overdueInvoices, upcomingBills, taxDue } = useMemo(() => {
@@ -120,7 +120,7 @@ function AccountingOverviewPage() {
                     </h1>
                     <p className="text-muted-foreground">A one-screen financial health check of your business.</p>
                 </div>
-                <TransactionActions accounts={accounts} onAddTransaction={() => {}} />
+                <TransactionActions accounts={accounts} onTransactionAdded={fetchData} />
             </div>
 
             <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">

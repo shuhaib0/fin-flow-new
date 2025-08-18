@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import withAuth from "@/components/auth/withAuth";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Account, JournalEntry } from '@/lib/types';
@@ -21,31 +21,28 @@ function AccountingJournalPage() {
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
 
-    useEffect(() => {
-        async function fetchData() {
-            if (!appUser?.tenantId) return;
-            try {
-                setLoading(true);
-                const [fetchedAccounts, fetchedJournalEntries] = await Promise.all([
-                    accountService.getAllAccounts(appUser.tenantId),
-                    journalService.getAllJournalEntries(appUser.tenantId),
-                ]);
-                setAccounts(fetchedAccounts);
-                setJournalEntries(fetchedJournalEntries);
-            } catch (error) {
-                console.error("Failed to fetch transactions data:", error);
-            } finally {
-                setLoading(false);
-            }
-        }
-        if (appUser?.tenantId) {
-            fetchData();
+    const fetchData = useCallback(async () => {
+        if (!appUser?.tenantId) return;
+        try {
+            setLoading(true);
+            const [fetchedAccounts, fetchedJournalEntries] = await Promise.all([
+                accountService.getAllAccounts(appUser.tenantId),
+                journalService.getAllJournalEntries(appUser.tenantId),
+            ]);
+            setAccounts(fetchedAccounts);
+            setJournalEntries(fetchedJournalEntries);
+        } catch (error) {
+            console.error("Failed to fetch transactions data:", error);
+        } finally {
+            setLoading(false);
         }
     }, [appUser]);
 
-    const handleAddTransaction = (data: any) => {
-        console.log('Adding new transaction:', data);
-    };
+    useEffect(() => {
+        if (appUser?.tenantId) {
+            fetchData();
+        }
+    }, [appUser, fetchData]);
 
     const { totalIncome, totalExpenses, netProfit } = useMemo(() => {
         const now = new Date();
@@ -102,7 +99,7 @@ function AccountingJournalPage() {
                     </h1>
                     <p className="text-muted-foreground">Review and manage all financial transactions.</p>
                 </div>
-                <TransactionActions accounts={accounts} onAddTransaction={handleAddTransaction} />
+                <TransactionActions accounts={accounts} onTransactionAdded={fetchData} />
             </div>
             
             <Card>

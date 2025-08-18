@@ -31,7 +31,12 @@ import { CalendarIcon, PlusCircle, ChevronDown } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import type { Account, Transaction } from '@/lib/types';
+import type { Account } from '@/lib/types';
+import { useAuth } from '@/context/AuthContext';
+import * as journalService from '@/lib/services/journalService';
+import { db } from '@/lib/firebase/config';
+import { runTransaction } from 'firebase/firestore';
+
 
 const expenseSchema = z.object({
   description: z.string().min(1, 'Description is required'),
@@ -56,13 +61,14 @@ type IncomeFormData = z.infer<typeof incomeSchema>;
 
 interface TransactionActionsProps {
     accounts: Account[];
-    onAddTransaction: (data: Omit<Transaction, 'id' | 'tenantId'>) => void;
+    onTransactionAdded: () => void;
 }
 
-export function TransactionActions({ accounts, onAddTransaction }: TransactionActionsProps) {
+export function TransactionActions({ accounts, onTransactionAdded }: TransactionActionsProps) {
   const [isExpenseOpen, setIsExpenseOpen] = useState(false);
   const [isIncomeOpen, setIsIncomeOpen] = useState(false);
   const { toast } = useToast();
+  const { appUser } = useAuth();
 
   const expenseForm = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseSchema),
@@ -86,46 +92,62 @@ export function TransactionActions({ accounts, onAddTransaction }: TransactionAc
     },
   });
 
-  const onExpenseSubmit = (values: ExpenseFormData) => {
-    onAddTransaction({
-        ...values,
-        date: values.date.toISOString(),
-    });
-    toast({
-      title: 'Expense Added',
-      description: `The expense has been successfully recorded.`,
-    });
-    setIsExpenseOpen(false);
-    expenseForm.reset({
-      description: '',
-      amount: 0,
-      accountId: '',
-      paymentAccountId: '',
-      date: new Date(),
-    });
+  const onExpenseSubmit = async (values: ExpenseFormData) => {
+    if (!appUser?.tenantId || !db) return;
+
+    const expenseEntry = {
+        description: values.description,
+        lines: [
+            { accountId: values.accountId, debit: values.amount, credit: 0 },
+            { accountId: values.paymentAccountId, debit: 0, credit: values.amount }
+        ]
+    };
+    
+    try {
+        await runTransaction(db, async (transaction) => {
+            await journalService.addJournalEntry(expenseEntry, appUser.tenantId!, db, transaction);
+        });
+        toast({
+            title: 'Expense Added',
+            description: `The expense has been successfully recorded.`,
+        });
+        setIsExpenseOpen(false);
+        expenseForm.reset({
+            description: '', amount: 0, accountId: '', paymentAccountId: '', date: new Date(),
+        });
+        onTransactionAdded();
+    } catch(error: any) {
+        toast({ variant: 'destructive', title: 'Error', description: error.message });
+    }
   };
 
-  const onIncomeSubmit = (values: IncomeFormData) => {
-    // We can reuse onAddTransaction by mapping the fields
-    onAddTransaction({
+  const onIncomeSubmit = async (values: IncomeFormData) => {
+    if (!appUser?.tenantId || !db) return;
+
+    const incomeEntry = {
         description: values.description,
-        amount: values.amount,
-        accountId: values.accountId,
-        paymentAccountId: values.receivedInAccountId, // In this context, it's where the money came into
-        date: values.date.toISOString(),
-    });
-    toast({
-        title: 'Income Added',
-        description: 'The income has been successfully recorded.',
-    });
-    setIsIncomeOpen(false);
-    incomeForm.reset({
-        description: '',
-        amount: 0,
-        accountId: '',
-        receivedInAccountId: '',
-        date: new Date(),
-    });
+        lines: [
+            { accountId: values.receivedInAccountId, debit: values.amount, credit: 0 },
+            { accountId: values.accountId, debit: 0, credit: values.amount }
+        ]
+    };
+
+    try {
+        await runTransaction(db, async (transaction) => {
+            await journalService.addJournalEntry(incomeEntry, appUser.tenantId!, db, transaction);
+        });
+        toast({
+            title: 'Income Added',
+            description: 'The income has been successfully recorded.',
+        });
+        setIsIncomeOpen(false);
+        incomeForm.reset({
+            description: '', amount: 0, accountId: '', receivedInAccountId: '', date: new Date(),
+        });
+        onTransactionAdded();
+    } catch (error: any) {
+        toast({ variant: 'destructive', title: 'Error', description: error.message });
+    }
   };
 
   const expenseAccounts = accounts.filter(a => a.type === 'expense');
