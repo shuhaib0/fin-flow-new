@@ -71,13 +71,22 @@ const addTransactionTool = ai.defineTool(
         return 'Error: Could not determine tenant ID or database connection.';
     }
 
-    // 1. Infer Category from Description/Vendor if not provided
+    // 1. Validate Input
+    if (input.amount <= 0) {
+        return 'Error: Transaction amount must be positive.';
+    }
+    if (input.currency && input.currency !== 'USD') {
+        return 'Error: Only USD currency is supported at this time.';
+    }
+
+    // 2. Infer Category from Description/Vendor if not provided
     if (!input.category) {
         const lowerDesc = input.description.toLowerCase();
         const categoryMap: { [key: string]: string } = {
             'figma': 'software',
             'aws': 'software',
-            'google': 'marketing',
+            'google workspace': 'software',
+            'google ads': 'marketing',
             'facebook': 'marketing',
             'adobe': 'software',
             'notion': 'software',
@@ -92,9 +101,9 @@ const addTransactionTool = ai.defineTool(
     }
 
 
-    // 2. Infer Type from Category
+    // 3. Infer Type from Category
     if (!input.type) {
-      const expenseCategories = ['software', 'travel', 'office', 'marketing', 'salaries', 'miscellaneous'];
+      const expenseCategories = ['software', 'travel', 'office', 'marketing', 'salaries', 'miscellaneous', 'other expense'];
       const incomeCategories = ['consulting', 'sales', 'other income'];
       
       const lowerCategory = input.category.toLowerCase();
@@ -112,7 +121,7 @@ const addTransactionTool = ai.defineTool(
         const resultMessage = await runTransaction(db, async (transaction) => {
             const allAccounts = await accountService.getAllAccounts(tenantId);
     
-            // 3. Find the specific category account
+            // 4. Find the specific category account
             let categoryAccount = allAccounts.find(a => 
                 a.type === input.type && 
                 a.subtype.toLowerCase() === input.category?.toLowerCase()
@@ -121,7 +130,7 @@ const addTransactionTool = ai.defineTool(
             // Fallback for expenses
             if (!categoryAccount && input.type === 'expense') {
                 categoryAccount = allAccounts.find(a => 
-                    a.type === 'expense' && a.subtype.toLowerCase() === 'other expense'
+                    a.type === 'expense' && (a.subtype.toLowerCase() === 'other expense' || a.subtype.toLowerCase() === 'miscellaneous')
                 );
             }
              // Fallback for income
@@ -135,7 +144,7 @@ const addTransactionTool = ai.defineTool(
                  throw new Error(`Could not find an appropriate account for category '${input.category}'. Please ensure an account of type '${input.type}' and subtype '${input.category}' or a fallback ('Other Expense'/'Other Income') exists.`);
             }
             
-            // 4. Find payment account (cash or bank)
+            // 5. Find payment account (cash or bank)
             let paymentAccount = allAccounts.find(a => a.type === 'asset' && (a.subtype.toLowerCase() === 'cash' || a.subtype.toLowerCase() === 'bank'));
             
             if (!paymentAccount) {
@@ -149,7 +158,7 @@ const addTransactionTool = ai.defineTool(
             
             const isExpense = input.type === 'expense';
 
-            // 5. Create Journal Entry
+            // 6. Create Journal Entry
             const journalLines = [
                 { 
                     accountId: categoryAccount.id,
@@ -398,7 +407,3 @@ const performDataActionFlow = ai.defineFlow(
     return await prompt(input, context);
   }
 );
-
-      
-
-      
