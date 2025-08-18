@@ -76,12 +76,23 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
         // --- End Journal Entry ---
 
         const newInvoiceRef = doc(getInvoicesCollection(tenantId));
+
+        // Sanitize items before saving
+        const sanitizedItems = invoiceData.items.map(item => {
+            const newItem: any = { ...item };
+            if (item.taxId === 'none' || !item.taxId) {
+                delete newItem.taxId;
+            }
+            return newItem;
+        });
+
         const newInvoiceData = {
             tenantId,
             invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
             clientId: client.id,
             client: { id: client.id, companyName: client.companyName, email: client.contacts[0].email, address: client.address },
             ...invoiceData,
+            items: sanitizedItems, // Use sanitized items
             issueDate: invoiceData.issueDate.toISOString(),
             dueDate: invoiceData.dueDate.toISOString(),
             totalAmount,
