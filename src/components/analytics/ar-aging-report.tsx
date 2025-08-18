@@ -11,6 +11,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFooter,
 } from '@/components/ui/table';
 import { Card, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Button } from '../ui/button';
@@ -161,7 +162,8 @@ export function ArAgingReport({ invoices, clients }: ArAgingReportProps) {
               </TableRow>
             ))}
           </TableBody>
-           <TableRow className="bg-muted/50 font-bold hover:bg-muted/50">
+          <TableFooter>
+            <TableRow className="bg-muted/50 font-bold hover:bg-muted/50">
                 <TableCell>Total</TableCell>
                 <TableCell className="text-right font-mono">{formatCurrency(totals.current)}</TableCell>
                 <TableCell className="text-right font-mono">{formatCurrency(totals['1-30'])}</TableCell>
@@ -169,7 +171,8 @@ export function ArAgingReport({ invoices, clients }: ArAgingReportProps) {
                 <TableCell className="text-right font-mono">{formatCurrency(totals['61-90'])}</TableCell>
                 <TableCell className="text-right font-mono">{formatCurrency(totals['90+'])}</TableCell>
                 <TableCell className="text-right font-mono">{formatCurrency(totals.total)}</TableCell>
-           </TableRow>
+            </TableRow>
+          </TableFooter>
         </Table>
       </div>
     </Card>
