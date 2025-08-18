@@ -21,7 +21,7 @@ export async function addJournalEntry(
     entryData: Omit<JournalEntry, 'id' | 'date' | 'tenantId'>, 
     tenantId: string,
     firestore: Firestore,
-    transaction?: Transaction
+    transaction: Transaction
 ): Promise<{id: string} & Omit<JournalEntry, 'id' | 'date' | 'tenantId'>> {
   
   const totalDebits = entryData.lines.reduce((sum, line) => sum + (line.debit || 0), 0);
@@ -44,26 +44,29 @@ export async function addJournalEntry(
     createdAt: serverTimestamp(),
   };
 
-  if (transaction) {
-      transaction.set(newEntryRef, newEntryData);
-  } else {
-      const batch = writeBatch(firestore);
-      batch.set(newEntryRef, newEntryData);
-       // This standalone path should also update account balances
-      const allAccounts = await accountService.getAllAccounts(tenantId);
-      const accountMap = new Map(allAccounts.map(acc => [acc.id, acc]));
-       for (const line of entryData.lines) {
-          const account = accountMap.get(line.accountId);
-          if (account) {
-              const accountRef = doc(firestore, 'tenants', tenantId, 'accounts', line.accountId);
-              const debitEffect = (account.type === 'asset' || account.type === 'expense') ? (line.debit || 0) : -(line.debit || 0);
-              const creditEffect = (account.type === 'asset' || account.type === 'expense') ? -(line.credit || 0) : (line.credit || 0);
-              const newBalance = account.balance + debitEffect + creditEffect;
-              batch.update(accountRef, { balance: newBalance });
-          }
-      }
-      await batch.commit();
-  }
+  transaction.set(newEntryRef, newEntryData);
   
+  // This is the crucial part: update account balances within the same transaction
+  const accountRefs = entryData.lines.map(line => doc(firestore, 'tenants', tenantId, 'accounts', line.accountId));
+  const accountDocs = await Promise.all(accountRefs.map(ref => transaction.get(ref)));
+
+  for (let i = 0; i < entryData.lines.length; i++) {
+    const line = entryData.lines[i];
+    const accountDoc = accountDocs[i];
+
+    if (!accountDoc.exists()) {
+      throw new Error(`Account with ID ${line.accountId} not found.`);
+    }
+
+    const account = accountDoc.data();
+    const accountRef = accountRefs[i];
+
+    const debitEffect = (account.type === 'asset' || account.type === 'expense') ? (line.debit || 0) : -(line.debit || 0);
+    const creditEffect = (account.type === 'asset' || account.type === 'expense') ? -(line.credit || 0) : (line.credit || 0);
+    const newBalance = account.balance + debitEffect + creditEffect;
+    
+    transaction.update(accountRef, { balance: newBalance });
+  }
+
   return { id: newEntryRef.id, ...entryData };
 }

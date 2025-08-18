@@ -18,6 +18,8 @@ import {
 } from './perform-data-actions.types';
 import * as journalService from '@/lib/services/journalService';
 import * as accountService from '@/lib/services/accountService';
+import { db } from '@/lib/firebase/config';
+import { runTransaction } from 'firebase/firestore';
 
 
 export async function performDataAction(input: PerformDataActionInput): Promise<PerformDataActionOutput> {
@@ -63,8 +65,8 @@ const addTransactionTool = ai.defineTool(
   },
   async (input, context) => {
     const tenantId = context.auth?.app.tenantId;
-    if (!tenantId) {
-        return 'Error: Could not determine tenant ID from authenticated user.';
+    if (!tenantId || !db) {
+        return 'Error: Could not determine tenant ID or database connection.';
     }
 
     // 1. Infer Category from Description/Vendor if not provided
@@ -98,65 +100,69 @@ const addTransactionTool = ai.defineTool(
       input.type = expenseCategories.includes(input.category.toLowerCase()) ? 'expense' : 'income';
     }
     
-    const allAccounts = await accountService.getAllAccounts(tenantId);
-
-    // 3. Find the specific category account
-    let categoryAccount = allAccounts.find(a => 
-        a.type === input.type && 
-        a.subtype.toLowerCase() === input.category?.toLowerCase()
-    );
-    
-    if (!categoryAccount) {
-        // Fallback to a more generic account like "Other Expense" or "Other Income"
-        const fallbackSubtype = `other ${input.type}`;
-        categoryAccount = allAccounts.find(a => 
-            a.type === input.type && 
-            a.subtype.toLowerCase() === fallbackSubtype
-        );
-    }
-    
-    if (!categoryAccount) {
-        const fallbackSubtype = `other ${input.type}`;
-        return `Error: Could not find an appropriate account for category '${input.category}'. Please ensure an account of type '${input.type}' and subtype '${input.category}' or '${fallbackSubtype}' exists.`;
-    }
-    
-    // 4. Find payment account
-    let paymentAccount = allAccounts.find(a => a.type === 'asset' && (a.subtype.toLowerCase() === 'cash' || a.subtype.toLowerCase() === 'bank'));
-    
-    if (!paymentAccount) {
-         paymentAccount = allAccounts.find(a => a.type === 'asset');
-    }
-
-    if (!paymentAccount) {
-      return `Error: Could not find a payment account (e.g., Cash or Bank) to complete the transaction. Please create an asset account.`;
-    }
-    
-    const isExpense = input.type === 'expense';
-
-    // 5. Create Journal Entry
-    const journalLines = [
-        { 
-            accountId: categoryAccount.id,
-            debit: isExpense ? input.amount : 0,
-            credit: !isExpense ? input.amount : 0,
-            memo: `Transaction for ${input.category}`
-        },
-        { 
-            accountId: paymentAccount.id,
-            debit: !isExpense ? input.amount : 0,
-            credit: isExpense ? input.amount : 0,
-            memo: `Payment from/to ${paymentAccount.name}`
-        }
-    ];
-
+    // We need to run this as a transaction
     try {
-        await journalService.addJournalEntry({
-            description: input.description,
-            lines: journalLines,
-        }, tenantId);
-        
-        return `Successfully added ${input.type} transaction for $${input.amount} in category '${input.category}'.`;
+        const resultMessage = await runTransaction(db, async (transaction) => {
+            const allAccounts = await accountService.getAllAccounts(tenantId);
+    
+            // 3. Find the specific category account
+            let categoryAccount = allAccounts.find(a => 
+                a.type === input.type && 
+                a.subtype.toLowerCase() === input.category?.toLowerCase()
+            );
+            
+            if (!categoryAccount) {
+                const fallbackSubtype = `other ${input.type}`;
+                categoryAccount = allAccounts.find(a => 
+                    a.type === input.type && 
+                    a.subtype.toLowerCase() === fallbackSubtype
+                );
+            }
+            
+            if (!categoryAccount) {
+                const fallbackSubtype = `other ${input.type}`;
+                throw new Error(`Could not find an appropriate account for category '${input.category}'. Please ensure an account of type '${input.type}' and subtype '${input.category}' or '${fallbackSubtype}' exists.`);
+            }
+            
+            // 4. Find payment account
+            let paymentAccount = allAccounts.find(a => a.type === 'asset' && (a.subtype.toLowerCase() === 'cash' || a.subtype.toLowerCase() === 'bank'));
+            
+            if (!paymentAccount) {
+                paymentAccount = allAccounts.find(a => a.type === 'asset');
+            }
+
+            if (!paymentAccount) {
+              throw new Error(`Could not find a payment account (e.g., Cash or Bank) to complete the transaction. Please create an asset account.`);
+            }
+            
+            const isExpense = input.type === 'expense';
+
+            // 5. Create Journal Entry
+            const journalLines = [
+                { 
+                    accountId: categoryAccount.id,
+                    debit: isExpense ? input.amount : 0,
+                    credit: !isExpense ? input.amount : 0,
+                    memo: `Transaction for ${input.category}`
+                },
+                { 
+                    accountId: paymentAccount.id,
+                    debit: !isExpense ? input.amount : 0,
+                    credit: isExpense ? input.amount : 0,
+                    memo: `Payment from/to ${paymentAccount.name}`
+                }
+            ];
+
+            await journalService.addJournalEntry({
+                description: input.description,
+                lines: journalLines,
+            }, tenantId, db, transaction);
+            
+            return `Successfully added ${input.type} transaction for $${input.amount} in category '${input.category}'.`;
+        });
+        return resultMessage;
     } catch(error: any) {
+        console.error("Add transaction tool error:", error);
         return `Error: ${error.message}`;
     }
   }
