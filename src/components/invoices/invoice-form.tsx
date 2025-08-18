@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, PlusCircle, Trash2, Save, Loader2, UserPlus } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, Save, Loader2, UserPlus, ChevronsUpDown, Check } from 'lucide-react';
 import type { Client, CatalogItem, TaxRate } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -26,6 +26,7 @@ import { ClientActions } from '../clients/client-actions';
 import * as clientService from '@/lib/services/clientService';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command';
 
 const invoiceItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
@@ -61,6 +62,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
   const { companyProfile } = useCompany();
   const { appUser } = useAuth();
   const { toast } = useToast();
+  const [isClientPopoverOpen, setClientPopoverOpen] = useState(false);
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
@@ -159,26 +161,66 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                     control={form.control}
                     name="clientId"
                     render={({ field }) => (
-                    <FormItem className="md:col-span-2">
+                    <FormItem className="md:col-span-2 flex flex-col">
                         <FormLabel>Client</FormLabel>
-                        <div className="flex gap-2">
-                          <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                              <SelectTrigger>
-                              <SelectValue placeholder="Select a client" />
-                              </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                              {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.companyName}</SelectItem>)}
-                          </SelectContent>
-                          </Select>
-                           <ClientActions onAddClient={handleAddClient} asDialogTrigger>
-                             <Button type="button" variant="outline" size="icon" className="shrink-0">
-                                <UserPlus className="h-4 w-4"/>
-                                <span className="sr-only">Add New Client</span>
-                             </Button>
-                           </ClientActions>
-                        </div>
+                        <Popover open={isClientPopoverOpen} onOpenChange={setClientPopoverOpen}>
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                className={cn(
+                                  "w-full justify-between",
+                                  !field.value && "text-muted-foreground"
+                                )}
+                              >
+                                {field.value
+                                  ? clients.find(
+                                      (client) => client.id === field.value
+                                    )?.companyName
+                                  : "Select a client"}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-full p-0">
+                            <Command>
+                              <CommandInput placeholder="Search client..." />
+                              <CommandList>
+                                <CommandEmpty>
+                                    <ClientActions onAddClient={handleAddClient} asDialogTrigger>
+                                        <Button variant="ghost" className="w-full">
+                                            <PlusCircle className="mr-2" />
+                                            Create Client
+                                        </Button>
+                                    </ClientActions>
+                                </CommandEmpty>
+                                <CommandGroup>
+                                  {clients.map((client) => (
+                                    <CommandItem
+                                      value={client.companyName}
+                                      key={client.id}
+                                      onSelect={() => {
+                                        form.setValue("clientId", client.id)
+                                        setClientPopoverOpen(false)
+                                      }}
+                                    >
+                                      <Check
+                                        className={cn(
+                                          "mr-2 h-4 w-4",
+                                          client.id === field.value
+                                            ? "opacity-100"
+                                            : "opacity-0"
+                                        )}
+                                      />
+                                      {client.companyName}
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
                         <FormMessage />
                     </FormItem>
                     )}
@@ -223,10 +265,10 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
             <CardContent className="p-6 space-y-4">
                  <div className="grid grid-cols-12 gap-2 text-sm font-medium text-muted-foreground px-1">
                     <div className="col-span-5">Item</div>
-                    <div className="col-span-1">Qty</div>
-                    <div className="col-span-2">Price</div>
-                    <div className="col-span-2">Tax</div>
-                    <div className="col-span-1 text-right">Total</div>
+                    <div className="col-span-1 text-center">Qty</div>
+                    <div className="col-span-2 text-right">Price</div>
+                    <div className="col-span-2 text-center">Tax</div>
+                    <div className="col-span-2 text-right">Total</div>
                 </div>
                 <div className="space-y-2">
                     {fields.map((field, index) => {
@@ -239,14 +281,14 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                 <InvoiceItemSelect form={form as any} index={index} />
                             </div>
                             <FormField control={form.control} name={`items.${index}.quantity`} render={({ field }) => (
-                            <FormItem className="col-span-1"><FormControl><Input type="number" placeholder="Qty" {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem className="col-span-1"><FormControl><Input type="number" placeholder="Qty" {...field} className="text-center" /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name={`items.${index}.unitPrice`} render={({ field }) => (
-                            <FormItem className="col-span-2"><FormControl><Input type="number" placeholder="Price" {...field} /></FormControl><FormMessage /></FormItem>
+                            <FormItem className="col-span-2"><FormControl><Input type="number" placeholder="Price" {...field} className="text-right" /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name={`items.${index}.taxId`} render={({field}) => (
                                 <FormItem className="col-span-2">
-                                <Select onValueChange={field.onChange} value={field.value}>
+                                <Select onValueChange={field.onChange} value={field.value ?? 'none'}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Tax"/></SelectTrigger></FormControl>
                                     <SelectContent>
                                         <SelectItem value="none">No tax</SelectItem>
@@ -255,7 +297,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                 </Select>
                                 </FormItem>
                             )}/>
-                            <div className="col-span-1 flex items-center justify-end font-medium pt-2">
+                            <div className="col-span-1 flex items-center justify-end font-medium pt-2 text-right">
                                 ${lineTotal.toFixed(2)}
                             </div>
                             <Button type="button" variant="ghost" size="icon" className="col-span-1" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
