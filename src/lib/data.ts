@@ -1,5 +1,5 @@
 
-import type { Client, Invoice, Quotation, Proposal, Account, AppUser, JournalEntry, CatalogItem, Role } from './types';
+import type { Client, Invoice, Quotation, Proposal, Account, AppUser, JournalEntry, CatalogItem, Role, Vendor } from './types';
 import { subDays, addDays } from 'date-fns';
 
 const now = new Date();
@@ -10,6 +10,24 @@ const now = new Date();
 export let roles: Role[] = [];
 export let users: AppUser[] = [];
 export let clients: Client[] = [];
+export let vendors: Vendor[] = [
+    {
+        id: 'vendor-1',
+        tenantId: 'tenant-1',
+        name: 'AWS',
+        email: 'aws-billing@amazon.com',
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+    },
+    {
+        id: 'vendor-2',
+        tenantId: 'tenant-1',
+        name: 'Figma',
+        email: 'billing@figma.com',
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+    }
+];
 export let accounts: Account[] = [];
 export let invoices: Invoice[] = [];
 export let journalEntries: JournalEntry[] = [];

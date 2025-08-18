@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,6 +14,7 @@ import {
   DialogTrigger,
   DialogFooter,
   DialogClose,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -31,9 +32,10 @@ import { CalendarIcon, PlusCircle, ChevronDown } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import type { Account } from '@/lib/types';
+import type { Account, Vendor } from '@/lib/types';
 import { useAuth } from '@/context/AuthContext';
 import * as journalService from '@/lib/services/journalService';
+import * as vendorService from '@/lib/services/vendorService';
 import { db } from '@/lib/firebase/config';
 import { runTransaction } from 'firebase/firestore';
 
@@ -58,6 +60,15 @@ const incomeSchema = z.object({
 
 type IncomeFormData = z.infer<typeof incomeSchema>;
 
+const billPaymentSchema = z.object({
+    vendorId: z.string().min(1, 'Vendor is required'),
+    amount: z.coerce.number().positive("Amount must be positive"),
+    paymentAccountId: z.string().min(1, 'Payment account is required'),
+    date: z.date({ required_error: 'Date is required' }),
+    memo: z.string().optional(),
+});
+type BillPaymentFormData = z.infer<typeof billPaymentSchema>;
+
 
 interface TransactionActionsProps {
     accounts: Account[];
@@ -67,8 +78,26 @@ interface TransactionActionsProps {
 export function TransactionActions({ accounts, onTransactionAdded }: TransactionActionsProps) {
   const [isExpenseOpen, setIsExpenseOpen] = useState(false);
   const [isIncomeOpen, setIsIncomeOpen] = useState(false);
+  const [isPayBillOpen, setIsPayBillOpen] = useState(false);
+  const [vendors, setVendors] = useState<Vendor[]>([]);
+
   const { toast } = useToast();
   const { appUser } = useAuth();
+
+  useEffect(() => {
+    async function fetchVendors() {
+        if (!appUser?.tenantId) return;
+        try {
+            const fetchedVendors = await vendorService.getAllVendors(appUser.tenantId);
+            setVendors(fetchedVendors);
+        } catch (error) {
+            console.error("Failed to fetch vendors:", error);
+        }
+    }
+    if(isPayBillOpen) {
+        fetchVendors();
+    }
+  }, [isPayBillOpen, appUser]);
 
   const expenseForm = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseSchema),
@@ -90,6 +119,17 @@ export function TransactionActions({ accounts, onTransactionAdded }: Transaction
         receivedInAccountId: '',
         date: new Date(),
     },
+  });
+  
+  const payBillForm = useForm<BillPaymentFormData>({
+    resolver: zodResolver(billPaymentSchema),
+    defaultValues: {
+        vendorId: '',
+        amount: 0,
+        paymentAccountId: '',
+        date: new Date(),
+        memo: ''
+    }
   });
 
   const onExpenseSubmit = async (values: ExpenseFormData) => {
@@ -149,6 +189,47 @@ export function TransactionActions({ accounts, onTransactionAdded }: Transaction
         toast({ variant: 'destructive', title: 'Error', description: error.message });
     }
   };
+  
+  const onPayBillSubmit = async (values: BillPaymentFormData) => {
+    if (!appUser?.tenantId || !db) return;
+
+    const vendor = vendors.find(v => v.id === values.vendorId);
+    if(!vendor) {
+        toast({ variant: 'destructive', title: 'Error', description: "Vendor not found." });
+        return;
+    }
+    
+    const apAccount = accounts.find(a => a.subtype === 'Accounts Payable');
+    if (!apAccount) {
+         toast({ variant: 'destructive', title: 'Error', description: "Accounts Payable account not found." });
+         return;
+    }
+
+    const paymentEntry = {
+        description: values.memo || `Payment to ${vendor.name}`,
+        lines: [
+            { accountId: apAccount.id, debit: values.amount, credit: 0, memo: `Payment for bill from ${vendor.name}` },
+            { accountId: values.paymentAccountId, debit: 0, credit: values.amount, memo: `Payment from account` }
+        ]
+    };
+
+    try {
+        await runTransaction(db, async (transaction) => {
+            await journalService.addJournalEntry(paymentEntry, appUser.tenantId!, db, transaction);
+        });
+        toast({
+            title: 'Bill Payment Recorded',
+            description: `Payment to ${vendor.name} has been successfully recorded.`,
+        });
+        setIsPayBillOpen(false);
+        payBillForm.reset({
+            vendorId: '', amount: 0, paymentAccountId: '', date: new Date(), memo: ''
+        });
+        onTransactionAdded();
+    } catch(error: any) {
+        toast({ variant: 'destructive', title: 'Error', description: error.message });
+    }
+  };
 
   const expenseAccounts = accounts.filter(a => a.type === 'expense');
   const incomeAccounts = accounts.filter(a => a.type === 'income');
@@ -167,9 +248,9 @@ export function TransactionActions({ accounts, onTransactionAdded }: Transaction
         <DropdownMenuContent>
           <DropdownMenuItem onSelect={() => setIsIncomeOpen(true)}>Add Income</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setIsExpenseOpen(true)}>Add Expense</DropdownMenuItem>
-           <DropdownMenuItem onSelect={() => alert('Record Payment clicked')}>Record Payment</DropdownMenuItem>
+           <DropdownMenuItem onSelect={() => setIsPayBillOpen(true)}>Record Bill Payment</DropdownMenuItem>
            <DropdownMenuSeparator />
-           <DropdownMenuItem onSelect={() => alert('Upload clicked')}>Upload Bill/Receipt</DropdownMenuItem>
+           <DropdownMenuItem onSelect={() => alert('This would open a file upload dialog.')}>Upload Bill/Receipt</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -332,6 +413,71 @@ export function TransactionActions({ accounts, onTransactionAdded }: Transaction
               </DialogFooter>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isPayBillOpen} onOpenChange={setIsPayBillOpen}>
+        <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+                <DialogTitle>Record Bill Payment</DialogTitle>
+                <DialogDescription>
+                    Record a payment made to a vendor for a bill. This will decrease Accounts Payable.
+                </DialogDescription>
+            </DialogHeader>
+             <Form {...payBillForm}>
+                <form onSubmit={payBillForm.handleSubmit(onPayBillSubmit)} className="space-y-4">
+                    <FormField control={payBillForm.control} name="vendorId" render={({ field }) => (
+                        <FormItem><FormLabel>Vendor</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger></FormControl>
+                            <SelectContent>
+                                {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
+                            </SelectContent>
+                            </Select>
+                        <FormMessage /></FormItem>
+                    )} />
+                    <div className="grid grid-cols-2 gap-4">
+                        <FormField control={payBillForm.control} name="amount" render={({ field }) => (
+                            <FormItem><FormLabel>Amount Paid</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                        <FormField control={payBillForm.control} name="date" render={({ field }) => (
+                            <FormItem className="flex flex-col"><FormLabel>Payment Date</FormLabel>
+                                <Popover><PopoverTrigger asChild>
+                                    <FormControl>
+                                        <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                        {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                        </Button>
+                                    </FormControl>
+                                </PopoverTrigger><PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                                </PopoverContent></Popover>
+                            <FormMessage /></FormItem>
+                        )} />
+                    </div>
+                     <FormField control={payBillForm.control} name="paymentAccountId" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Paid From</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger></FormControl>
+                            <SelectContent>
+                                {assetAccounts.map(acc => (
+                                    <SelectItem key={acc.id} value={acc.id}>{acc.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                     <FormField control={payBillForm.control} name="memo" render={({ field }) => (
+                        <FormItem><FormLabel>Memo (Optional)</FormLabel><FormControl><Input placeholder="e.g., Bill #12345" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <DialogFooter>
+                        <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
+                        <Button type="submit">Record Payment</Button>
+                    </DialogFooter>
+                </form>
+             </Form>
         </DialogContent>
       </Dialog>
     </>
