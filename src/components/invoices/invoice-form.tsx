@@ -94,7 +94,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
     if (selectedClient) {
       setSearchQuery(selectedClient.companyName);
     } else {
-      setSearchQuery('');
+        setSearchQuery('');
     }
   }, [selectedClientId, clients]);
 
@@ -159,7 +159,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
   };
 
   const filteredClients =
-    searchQuery === '' || clients.find(c => c.companyName === searchQuery)
+    searchQuery === '' || clients.find(c => c.companyName.toLowerCase() === searchQuery.toLowerCase())
       ? clients
       : clients.filter((client) =>
           client.companyName
@@ -189,35 +189,36 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                         <Popover open={isClientPopoverOpen} onOpenChange={setClientPopoverOpen}>
                             <PopoverTrigger asChild>
                                 <FormControl>
-                                    <div className="relative">
-                                       <Input
-                                          placeholder="Select or create a client..."
-                                          value={searchQuery}
-                                          onChange={(e) => {
-                                            setSearchQuery(e.target.value);
-                                            if (e.target.value === '') {
-                                                form.setValue('clientId', '');
-                                            }
-                                          }}
-                                          onFocus={() => setClientPopoverOpen(true)}
-                                          onBlur={() => setTimeout(() => setClientPopoverOpen(false), 150)}
-                                          className="pr-10"
-                                        />
-                                        <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
-                                    </div>
+                                    <Button
+                                      variant="outline"
+                                      role="combobox"
+                                      className={cn(
+                                        "w-full justify-between",
+                                        !field.value && "text-muted-foreground"
+                                      )}
+                                    >
+                                      {field.value
+                                        ? clients.find(
+                                            (client) => client.id === field.value
+                                          )?.companyName
+                                        : "Select a client"}
+                                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                    </Button>
                                 </FormControl>
                             </PopoverTrigger>
                             <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                                 <Command>
+                                    <CommandInput placeholder="Search client..." onValueChange={setSearchQuery}/>
                                      <CommandList>
+                                        <CommandEmpty>No client found.</CommandEmpty>
                                         <CommandGroup>
                                             {filteredClients.map((client) => (
                                                 <CommandItem
-                                                    value={client.id}
+                                                    value={client.companyName}
                                                     key={client.id}
-                                                    onMouseDown={(e) => {
-                                                        e.preventDefault();
-                                                        handleClientSelect(client);
+                                                    onSelect={() => {
+                                                        form.setValue("clientId", client.id)
+                                                        setClientPopoverOpen(false)
                                                     }}
                                                 >
                                                     <Check
@@ -231,11 +232,9 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                                     {client.companyName}
                                                 </CommandItem>
                                             ))}
-                                        </CommandGroup>
-                                        {filteredClients.length === 0 && searchQuery !== '' && (
+                                            {filteredClients.length === 0 && searchQuery !== '' && (
                                              <CommandItem
-                                                onMouseDown={(e) => {
-                                                    e.preventDefault();
+                                                onSelect={() => {
                                                     setClientPopoverOpen(false);
                                                     setIsAddClientOpen(true);
                                                 }}
@@ -243,7 +242,8 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                                 <PlusCircle className="mr-2 h-4 w-4" />
                                                 Create "{searchQuery}"
                                              </CommandItem>
-                                        )}
+                                            )}
+                                        </CommandGroup>
                                      </CommandList>
                                 </Command>
                             </PopoverContent>
