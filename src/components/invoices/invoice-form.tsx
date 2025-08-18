@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, PlusCircle, Trash2, Save, Loader2 } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, Save, Loader2, UserPlus } from 'lucide-react';
 import type { Client, CatalogItem, TaxRate } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -21,7 +21,11 @@ import { Card, CardContent } from '../ui/card';
 import { catalogItems } from '@/lib/data';
 import { InvoiceItemSelect } from './invoice-item-select';
 import { useCompany } from '@/context/CompanyContext';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { ClientActions } from '../clients/client-actions';
+import * as clientService from '@/lib/services/clientService';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/hooks/use-toast';
 
 const invoiceItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
@@ -45,15 +49,18 @@ export type InvoiceFormData = z.infer<typeof invoiceSchema>;
 interface InvoiceFormProps {
   invoice?: Invoice | null;
   clients: Client[];
+  onClientsUpdate: (clients: Client[]) => void;
   mode: 'add' | 'edit';
   onSubmit: (data: InvoiceFormData) => Promise<void>;
   onCancel: () => void;
   isSaving?: boolean;
 }
 
-export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSaving = false }: InvoiceFormProps) {
+export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit, onCancel, isSaving = false }: InvoiceFormProps) {
   const isEdit = mode === 'edit';
   const { companyProfile } = useCompany();
+  const { appUser } = useAuth();
+  const { toast } = useToast();
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
@@ -68,7 +75,7 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
         status: 'draft' as const,
         issueDate: new Date(),
         dueDate: new Date(new Date().setDate(new Date().getDate() + 30)),
-        items: [{ description: '', quantity: 1, unitPrice: 0, taxId: '' }],
+        items: [{ description: '', quantity: 1, unitPrice: 0, taxId: 'none' }],
         currency: companyProfile.baseCurrency as 'USD',
         notes: '',
     }
@@ -104,6 +111,22 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
 
   const total = subtotal + totalTax;
   
+  const handleAddClient = async (newClientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity' | 'tenantId'>) => {
+    if (!appUser?.tenantId) return;
+    try {
+        const newClient = await clientService.addClient(newClientData, appUser.tenantId);
+        const updatedClients = [...clients, newClient];
+        onClientsUpdate(updatedClients); // Update parent state
+        form.setValue('clientId', newClient.id, { shouldValidate: true });
+        toast({ title: 'Client Added', description: `${newClient.companyName} has been added.` });
+        return true; // Indicate success
+    } catch(error) {
+        console.error("Failed to add client:", error);
+        toast({ variant: 'destructive', title: 'Error', description: 'Failed to add new client.' });
+        return false; // Indicate failure
+    }
+  };
+
   const handleFormSubmit = async (data: InvoiceFormData) => {
       const processedData = {
           ...data,
@@ -119,7 +142,7 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
             status: 'draft' as const,
             issueDate: new Date(),
             dueDate: new Date(new Date().setDate(new Date().getDate() + 30)),
-            items: [{ description: '', quantity: 1, unitPrice: 0 }],
+            items: [{ description: '', quantity: 1, unitPrice: 0, taxId: 'none' }],
             currency: companyProfile.baseCurrency as 'USD',
             notes: '',
           });
@@ -131,23 +154,31 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
       <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
         <Card>
             <CardContent className="p-6">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <FormField
                     control={form.control}
                     name="clientId"
                     render={({ field }) => (
                     <FormItem className="md:col-span-2">
                         <FormLabel>Client</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                            <SelectTrigger>
-                            <SelectValue placeholder="Select a client" />
-                            </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                            {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.companyName}</SelectItem>)}
-                        </SelectContent>
-                        </Select>
+                        <div className="flex gap-2">
+                          <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                              <SelectTrigger>
+                              <SelectValue placeholder="Select a client" />
+                              </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                              {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.companyName}</SelectItem>)}
+                          </SelectContent>
+                          </Select>
+                           <ClientActions onAddClient={handleAddClient} asDialogTrigger>
+                             <Button type="button" variant="outline" size="icon" className="shrink-0">
+                                <UserPlus className="h-4 w-4"/>
+                                <span className="sr-only">Add New Client</span>
+                             </Button>
+                           </ClientActions>
+                        </div>
                         <FormMessage />
                     </FormItem>
                     )}
@@ -209,7 +240,7 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
                             )} />
                             <FormField control={form.control} name={`items.${index}.taxId`} render={({field}) => (
                                 <FormItem className="col-span-2"><FormLabel className="sr-only">Tax</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <Select onValueChange={field.onChange} value={field.value}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Tax"/></SelectTrigger></FormControl>
                                     <SelectContent>
                                         <SelectItem value="none">No tax</SelectItem>
@@ -226,7 +257,7 @@ export function InvoiceForm({ invoice, clients, mode, onSubmit, onCancel, isSavi
                       )
                     })}
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={() => append({ description: '', quantity: 1, unitPrice: 0, taxId: '' })}>
+                <Button type="button" variant="outline" size="sm" onClick={() => append({ description: '', quantity: 1, unitPrice: 0, taxId: 'none' })}>
                     <PlusCircle className="mr-2 h-4 w-4" /> Add Item
                 </Button>
                 <div className="flex justify-end">

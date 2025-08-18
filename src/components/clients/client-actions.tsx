@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,7 +20,6 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { PlusCircle } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import type { Client, ClientFormData } from '@/lib/types';
 
 const clientFormSchema = z.object({
@@ -39,13 +38,14 @@ const clientFormSchema = z.object({
 interface ClientActionsProps {
   client?: Client;
   mode?: 'add' | 'edit';
-  onAddClient?: (data: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity' | 'tenantId'>) => void;
+  onAddClient?: (data: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity' | 'tenantId'>) => Promise<boolean | void> | void;
   onEditClient?: (data: ClientFormData) => void;
+  asDialogTrigger?: boolean;
+  children?: React.ReactNode;
 }
 
-export function ClientActions({ client, mode = 'add', onAddClient, onEditClient }: ClientActionsProps) {
+export function ClientActions({ client, mode = 'add', onAddClient, onEditClient, asDialogTrigger = false, children }: ClientActionsProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const { toast } = useToast();
   const isEdit = mode === 'edit';
 
   const form = useForm<ClientFormData>({
@@ -75,7 +75,7 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient 
     },
   });
 
-  const onSubmit = (values: ClientFormData) => {
+  const onSubmit = async (values: ClientFormData) => {
     
     const submissionData = {
         companyName: values.companyName,
@@ -93,31 +93,34 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient 
         notes: values.notes,
     };
 
+    let success = false;
     if(isEdit) {
-        // The onEditClient function will be passed from the client profile page
-        // For now, this is just for adding
-    } else {
-        onAddClient?.(submissionData);
+        // Not implemented for this use case yet
+    } else if (onAddClient) {
+        const result = await onAddClient(submissionData);
+        success = typeof result === 'boolean' ? result : true;
     }
     
-    toast({
-      title: isEdit ? 'Client Updated' : 'Lead Added',
-      description: `${values.companyName} has been successfully ${isEdit ? 'updated' : 'added'}.`,
-    });
-    setIsOpen(false);
-    if (!isEdit) {
+    if (success) {
+      setIsOpen(false);
       form.reset();
     }
   };
 
+  const trigger = asDialogTrigger ? (
+    <DialogTrigger asChild>{children}</DialogTrigger>
+  ) : (
+    <DialogTrigger asChild>
+      <Button>
+        <PlusCircle className="mr-2 h-4 w-4" />
+        {isEdit ? 'Edit Client' : 'Add New Lead'}
+      </Button>
+    </DialogTrigger>
+  );
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          {isEdit ? 'Edit Client' : 'Add New Lead'}
-        </Button>
-      </DialogTrigger>
+      {trigger}
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Client' : 'Add New Lead'}</DialogTitle>

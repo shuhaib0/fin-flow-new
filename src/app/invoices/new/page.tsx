@@ -121,6 +121,7 @@ function NewInvoicePage() {
         key={lastCreatedInvoice?.id} // This resets the form after a successful creation
         mode="add"
         clients={clients}
+        onClientsUpdate={setClients}
         onSubmit={handleCreateInvoice}
         onCancel={() => router.push('/invoices')}
         isSaving={isSaving}

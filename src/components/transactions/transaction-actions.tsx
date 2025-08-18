@@ -28,7 +28,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, PlusCircle, ChevronDown } from 'lucide-react';
+import { CalendarIcon, PlusCircle, ChevronDown, UserPlus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -38,6 +38,7 @@ import * as journalService from '@/lib/services/journalService';
 import * as vendorService from '@/lib/services/vendorService';
 import { db } from '@/lib/firebase/config';
 import { runTransaction } from 'firebase/firestore';
+import { VendorActions } from '../vendors/vendor-actions';
 
 
 const expenseSchema = z.object({
@@ -84,16 +85,17 @@ export function TransactionActions({ accounts, onTransactionAdded }: Transaction
   const { toast } = useToast();
   const { appUser } = useAuth();
 
-  useEffect(() => {
-    async function fetchVendors() {
-        if (!appUser?.tenantId) return;
-        try {
-            const fetchedVendors = await vendorService.getAllVendors(appUser.tenantId);
-            setVendors(fetchedVendors);
-        } catch (error) {
-            console.error("Failed to fetch vendors:", error);
-        }
+  const fetchVendors = async () => {
+    if (!appUser?.tenantId) return;
+    try {
+        const fetchedVendors = await vendorService.getAllVendors(appUser.tenantId);
+        setVendors(fetchedVendors);
+    } catch (error) {
+        console.error("Failed to fetch vendors:", error);
     }
+  }
+
+  useEffect(() => {
     if(isPayBillOpen) {
         fetchVendors();
     }
@@ -230,6 +232,20 @@ export function TransactionActions({ accounts, onTransactionAdded }: Transaction
         toast({ variant: 'destructive', title: 'Error', description: error.message });
     }
   };
+  
+  const handleAddVendor = async (vendorData: Omit<Vendor, 'id' | 'tenantId' | 'createdAt' | 'updatedAt'>) => {
+      if(!appUser?.tenantId) return false;
+      try {
+          const newVendor = await vendorService.addVendor(vendorData, appUser.tenantId);
+          await fetchVendors(); // Refresh vendor list
+          payBillForm.setValue('vendorId', newVendor.id, { shouldValidate: true });
+          toast({ title: 'Vendor Added', description: `${newVendor.name} has been added.` });
+          return true;
+      } catch(e) {
+          toast({ variant: 'destructive', title: 'Error', description: "Failed to add new vendor." });
+          return false;
+      }
+  }
 
   const expenseAccounts = accounts.filter(a => a.type === 'expense');
   const incomeAccounts = accounts.filter(a => a.type === 'income');
@@ -428,12 +444,17 @@ export function TransactionActions({ accounts, onTransactionAdded }: Transaction
                 <form onSubmit={payBillForm.handleSubmit(onPayBillSubmit)} className="space-y-4">
                     <FormField control={payBillForm.control} name="vendorId" render={({ field }) => (
                         <FormItem><FormLabel>Vendor</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl><SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger></FormControl>
-                            <SelectContent>
-                                {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
-                            </SelectContent>
-                            </Select>
+                            <div className="flex gap-2">
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
+                                </SelectContent>
+                                </Select>
+                                <VendorActions onAddVendor={handleAddVendor} asDialogTrigger>
+                                    <Button type="button" variant="outline" size="icon" className="shrink-0"><UserPlus className="h-4 w-4"/></Button>
+                                </VendorActions>
+                            </div>
                         <FormMessage /></FormItem>
                     )} />
                     <div className="grid grid-cols-2 gap-4">

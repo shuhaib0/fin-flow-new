@@ -31,10 +31,12 @@ const vendorFormSchema = z.object({
 type VendorFormData = z.infer<typeof vendorFormSchema>;
 
 interface VendorActionsProps {
-  onAddVendor: (data: Omit<Vendor, 'id' | 'createdAt' | 'updatedAt' | 'tenantId'>) => void;
+  onAddVendor: (data: Omit<Vendor, 'id' | 'createdAt' | 'updatedAt' | 'tenantId'>) => Promise<boolean | void> | void;
+  asDialogTrigger?: boolean;
+  children?: React.ReactNode;
 }
 
-export function VendorActions({ onAddVendor }: VendorActionsProps) {
+export function VendorActions({ onAddVendor, asDialogTrigger = false, children }: VendorActionsProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const form = useForm<VendorFormData>({
@@ -48,20 +50,26 @@ export function VendorActions({ onAddVendor }: VendorActionsProps) {
     },
   });
 
-  const onSubmit = (values: VendorFormData) => {
-    onAddVendor(values);
-    setIsOpen(false);
-    form.reset();
+  const onSubmit = async (values: VendorFormData) => {
+    const result = await onAddVendor(values);
+    const success = typeof result === 'boolean' ? result : true;
+    if (success) {
+      setIsOpen(false);
+      form.reset();
+    }
   };
+  
+  const trigger = asDialogTrigger ? (
+      <DialogTrigger asChild>{children}</DialogTrigger>
+  ) : (
+      <DialogTrigger asChild>
+          <Button><PlusCircle className="mr-2 h-4 w-4" /> Add New Vendor</Button>
+      </DialogTrigger>
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add New Vendor
-        </Button>
-      </DialogTrigger>
+      {trigger}
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Add New Vendor</DialogTitle>

@@ -164,6 +164,7 @@ function EditInvoicePage() {
                 mode="edit"
                 invoice={invoice}
                 clients={clients}
+                onClientsUpdate={setClients}
                 onSubmit={handleEditInvoice}
                 onCancel={() => router.push('/invoices')}
                 isSaving={isSaving}
