@@ -34,8 +34,21 @@ export async function addJournalEntry(
   if (entryData.lines.length < 2) {
       throw new Error('A journal entry must have at least two lines.');
   }
+  
+  // --- ALL READS MUST HAPPEN FIRST ---
+  const accountRefs = entryData.lines.map(line => doc(firestore, 'tenants', tenantId, 'accounts', line.accountId));
+  const accountDocs = await Promise.all(accountRefs.map(ref => transaction.get(ref)));
 
-  // Create new journal entry
+  for (const accountDoc of accountDocs) {
+    if (!accountDoc.exists()) {
+        const missingId = entryData.lines[accountDocs.indexOf(accountDoc)].accountId;
+        throw new Error(`Account with ID ${missingId} not found.`);
+    }
+  }
+
+  // --- ALL WRITES HAPPEN AFTER READS ---
+  
+  // 1. Create new journal entry
   const newEntryRef = doc(getJournalCollection(firestore, tenantId));
   const newEntryData = {
     ...entryData,
@@ -43,21 +56,12 @@ export async function addJournalEntry(
     tenantId,
     createdAt: serverTimestamp(),
   };
-
   transaction.set(newEntryRef, newEntryData);
   
-  // This is the crucial part: update account balances within the same transaction
-  const accountRefs = entryData.lines.map(line => doc(firestore, 'tenants', tenantId, 'accounts', line.accountId));
-  const accountDocs = await Promise.all(accountRefs.map(ref => transaction.get(ref)));
-
+  // 2. Update account balances
   for (let i = 0; i < entryData.lines.length; i++) {
     const line = entryData.lines[i];
     const accountDoc = accountDocs[i];
-
-    if (!accountDoc.exists()) {
-      throw new Error(`Account with ID ${line.accountId} not found.`);
-    }
-
     const account = accountDoc.data();
     const accountRef = accountRefs[i];
 
