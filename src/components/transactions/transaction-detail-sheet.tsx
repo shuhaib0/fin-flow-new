@@ -73,9 +73,9 @@ export function TransactionDetailSheet({ isOpen, onOpenChange, entry, accounts, 
                             </div>
                              <div>
                                 <p className="text-muted-foreground">Status</p>
-                                <p className="font-medium flex items-center gap-2">
+                                <div className="font-medium flex items-center gap-2">
                                     <Badge variant="outline" className="bg-green-100 text-green-800 border-green-200">Posted</Badge>
-                                </p>
+                                </div>
                             </div>
                              <div>
                                 <p className="text-muted-foreground">Reference</p>
