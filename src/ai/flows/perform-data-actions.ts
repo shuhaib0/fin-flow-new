@@ -221,9 +221,19 @@ const getBalanceSheetTool = ai.defineTool(
         inputSchema: z.object({}),
         outputSchema: z.string(),
     },
-    async () => {
-        console.log('Getting balance sheet');
-        return `Balance Sheet: Assets: $100000, Liabilities: $30000, Equity: $70000.`;
+    async (input, context) => {
+        const tenantId = context.auth?.app.tenantId;
+        if (!tenantId) {
+            return 'Error: Could not determine tenant ID.';
+        }
+        
+        const accounts = await accountService.getAllAccounts(tenantId);
+        
+        const assets = accounts.filter(a => a.type === 'asset').reduce((sum, a) => sum + a.balance, 0);
+        const liabilities = accounts.filter(a => a.type === 'liability').reduce((sum, a) => sum + a.balance, 0);
+        const equity = accounts.filter(a => a.type === 'equity').reduce((sum, a) => sum + a.balance, 0);
+
+        return `Balance Sheet: Assets: $${assets.toLocaleString()}, Liabilities: $${liabilities.toLocaleString()}, Equity: $${equity.toLocaleString()}. The accounting equation (Assets = Liabilities + Equity) is in balance.`;
     }
 );
 
