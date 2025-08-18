@@ -63,6 +63,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
   const { toast } = useToast();
   const [isClientPopoverOpen, setClientPopoverOpen] = useState(false);
   const [clientSearch, setClientSearch] = useState('');
+  const [selectedClientName, setSelectedClientName] = useState('');
   const [isAddClientOpen, setIsAddClientOpen] = useState(false);
 
   const form = useForm<InvoiceFormData>({
@@ -84,12 +85,19 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         taxId: 'none',
     }
   });
-  
+
+  const watchedClientId = form.watch('clientId');
+
   useEffect(() => {
     if (mode === 'add') {
       form.setValue('currency', companyProfile.baseCurrency as 'USD');
     }
   }, [companyProfile.baseCurrency, form, mode]);
+  
+  useEffect(() => {
+    const client = clients.find(c => c.id === watchedClientId);
+    setSelectedClientName(client ? client.companyName : '');
+  }, [watchedClientId, clients]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -117,7 +125,6 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         const updatedClients = [...clients, newClient];
         onClientsUpdate(updatedClients); // Update parent state
         form.setValue('clientId', newClient.id, { shouldValidate: true });
-        setClientSearch(newClient.companyName); // Update search field display
         toast({ title: 'Client Added', description: `${newClient.companyName} has been added.` });
         setIsAddClientOpen(false); // Close the 'add client' dialog
         return true; // Indicate success
@@ -129,10 +136,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
   };
 
   const handleFormSubmit = async (data: InvoiceFormData) => {
-      const processedData = {
-          ...data,
-      };
-      await onSubmit(processedData);
+      await onSubmit(data);
       if (mode === 'add') {
           form.reset({
             clientId: '', // Reset client for new invoice
@@ -144,7 +148,6 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
             notes: '',
             taxId: 'none',
           });
-          setClientSearch('');
       }
   };
   
@@ -153,13 +156,6 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         client.companyName.toLowerCase().includes(clientSearch.toLowerCase())
       )
     : clients;
-
-  useEffect(() => {
-    const selectedClient = clients.find(c => c.id === form.getValues('clientId'));
-    if (selectedClient) {
-        setClientSearch(selectedClient.companyName);
-    }
-  }, [form.getValues('clientId'), clients]);
 
   return (
     <>
@@ -186,9 +182,12 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                 <div className="relative">
                                     <Input
                                         placeholder="Select or create a client..."
-                                        value={clientSearch}
+                                        value={selectedClientName || clientSearch}
                                         onChange={(e) => setClientSearch(e.target.value)}
-                                        onFocus={() => setClientPopoverOpen(true)}
+                                        onFocus={() => {
+                                            setClientPopoverOpen(true);
+                                            setClientSearch('');
+                                        }}
                                         className="pr-10"
                                     />
                                     <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
@@ -198,21 +197,25 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                           <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                             <Command>
                               <CommandList>
-                                {filteredClients.length === 0 && clientSearch ? (
-                                    <CommandItem onSelect={() => setIsAddClientOpen(true)}>
-                                        <PlusCircle className="mr-2"/>
-                                        Create "{clientSearch}"
-                                    </CommandItem>
-                                ) : (
+                                 <CommandInput 
+                                    placeholder="Search client..."
+                                    value={clientSearch}
+                                    onValueChange={setClientSearch}
+                                 />
+                                <CommandEmpty onSelect={() => setIsAddClientOpen(true)}>
+                                    <button type="button" onClick={() => setIsAddClientOpen(true)} className="w-full text-left p-2">
+                                         <PlusCircle className="mr-2 inline"/>
+                                         Create "{clientSearch}"
+                                    </button>
+                                </CommandEmpty>
                                 <CommandGroup>
                                   {filteredClients.map((client) => (
                                     <CommandItem
                                       value={client.id}
                                       key={client.id}
-                                      onSelect={() => {
-                                        form.setValue("clientId", client.id)
-                                        setClientSearch(client.companyName)
-                                        setClientPopoverOpen(false)
+                                      onSelect={(currentValue) => {
+                                        form.setValue("clientId", currentValue);
+                                        setClientPopoverOpen(false);
                                       }}
                                     >
                                       <Check
@@ -227,6 +230,11 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                     </CommandItem>
                                   ))}
                                 </CommandGroup>
+                                {clientSearch.length > 0 && !filteredClients.some(c => c.companyName.toLowerCase() === clientSearch.toLowerCase()) && (
+                                     <CommandItem onSelect={() => setIsAddClientOpen(true)}>
+                                        <PlusCircle className="mr-2"/>
+                                        Create "{clientSearch}"
+                                    </CommandItem>
                                 )}
                               </CommandList>
                             </Command>
