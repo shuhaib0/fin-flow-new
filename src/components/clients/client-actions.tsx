@@ -1,7 +1,8 @@
 
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -40,17 +41,20 @@ interface ClientActionsProps {
   mode?: 'add' | 'edit';
   onAddClient?: (data: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity' | 'tenantId'>) => Promise<boolean | void> | void;
   onEditClient?: (data: ClientFormData) => void;
-  asDialogTrigger?: boolean;
-  children?: React.ReactNode;
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  initialValues?: Partial<ClientFormData>;
 }
 
-export function ClientActions({ client, mode = 'add', onAddClient, onEditClient, asDialogTrigger = false, children }: ClientActionsProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function ClientActions({ client, mode = 'add', onAddClient, onEditClient, isOpen, onOpenChange, initialValues }: ClientActionsProps) {
   const isEdit = mode === 'edit';
 
   const form = useForm<ClientFormData>({
     resolver: zodResolver(clientFormSchema),
-    defaultValues: isEdit && client ? {
+  });
+
+  useEffect(() => {
+    const defaultValues = isEdit && client ? {
       companyName: client.companyName,
       contactPerson: client.contacts[0]?.name || '',
       email: client.contacts[0]?.email || '',
@@ -71,9 +75,11 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient,
       source: '',
       tags: '',
       notes: '',
-      status: 'lead',
-    },
-  });
+      status: 'lead' as const,
+    };
+    form.reset({ ...defaultValues, ...initialValues });
+  }, [client, isEdit, form, initialValues, isOpen]);
+
 
   const onSubmit = async (values: ClientFormData) => {
     
@@ -102,25 +108,13 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient,
     }
     
     if (success) {
-      setIsOpen(false);
+      onOpenChange?.(false);
       form.reset();
     }
   };
 
-  const trigger = asDialogTrigger ? (
-    <DialogTrigger asChild>{children}</DialogTrigger>
-  ) : (
-    <DialogTrigger asChild>
-      <Button>
-        <PlusCircle className="mr-2 h-4 w-4" />
-        {isEdit ? 'Edit Client' : 'Add New Lead'}
-      </Button>
-    </DialogTrigger>
-  );
-
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      {trigger}
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Client' : 'Add New Lead'}</DialogTitle>
