@@ -45,7 +45,6 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
     const subtotal = invoiceData.items.reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
     // Note: This isn't ideal, as we can't easily access context here. A better solution
     // would be to pass the companyProfile or tax rates into this function.
-    // For now, we'll assume a tax lookup happens elsewhere or is passed in.
     // This part of the logic will be simplified for this mock service.
     const totalAmount = subtotal; // Simplified: does not include tax for now.
 
@@ -84,7 +83,7 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
 
         const newInvoiceRef = doc(getInvoicesCollection(tenantId));
 
-        const newInvoiceData = {
+        const newInvoiceData: any = {
             tenantId,
             invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
             clientId: client.id,
@@ -100,6 +99,11 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
         };
+
+        // If taxId is 'none' or falsy, delete it to avoid Firestore error
+        if (!newInvoiceData.taxId || newInvoiceData.taxId === 'none') {
+            delete newInvoiceData.taxId;
+        }
         
         transaction.set(newInvoiceRef, newInvoiceData);
 
@@ -122,10 +126,16 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
 export async function updateInvoice(invoiceId: string, updatedData: Partial<InvoiceFormData> & { totalAmount?: number }, tenantId: string): Promise<void> {
     if (!db) throw new Error("Firestore is not initialized");
     const docRef = doc(getInvoicesCollection(tenantId), invoiceId);
+    
+    const dataToUpdate: any = { ...updatedData };
+     if (dataToUpdate.taxId === 'none') {
+        dataToUpdate.taxId = null; // Use null to remove the field if needed, or handle accordingly
+    }
+    
     // Note: In a real app, if totalAmount changes, we'd need to void the old journal entry and create a new one.
     // This requires complex logic not suitable for this mock update.
     await updateDoc(docRef, { 
-        ...updatedData, 
+        ...dataToUpdate, 
         issueDate: updatedData.issueDate ? updatedData.issueDate.toISOString() : undefined,
         dueDate: updatedData.dueDate ? updatedData.dueDate.toISOString() : undefined,
         updatedAt: serverTimestamp() 
