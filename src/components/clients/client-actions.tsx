@@ -115,6 +115,12 @@ export function ClientActions({ client, mode = 'add', onAddClient, onEditClient,
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>
+        <Button>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          Add New Lead
+        </Button>
+      </DialogTrigger>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Client' : 'Add New Lead'}</DialogTitle>

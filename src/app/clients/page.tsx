@@ -20,6 +20,7 @@ function ClientsPage() {
   const [loading, setLoading] = useState(true);
   const { appUser } = useAuth();
   const { toast } = useToast();
+  const [isAddClientOpen, setIsAddClientOpen] = useState(false);
 
   useEffect(() => {
     async function fetchClients() {
@@ -42,13 +43,15 @@ function ClientsPage() {
 
 
   const handleAddClient = async (newClientData: Omit<Client, 'id' | 'createdAt' | 'updatedAt' | 'lastActivity' | 'tenantId'>) => {
-    if (!appUser?.tenantId) return;
+    if (!appUser?.tenantId) return false;
     try {
         const newClient = await clientService.addClient(newClientData, appUser.tenantId);
         setClients(prevClients => [...prevClients, newClient]);
+        return true;
     } catch(error) {
         console.error("Failed to add client:", error);
         toast({ variant: 'destructive', title: 'Error', description: 'Failed to add new client.' });
+        return false;
     }
   };
   
@@ -75,7 +78,11 @@ function ClientsPage() {
           <h1 className="text-3xl font-bold tracking-tight">Clients & Leads</h1>
           <p className="text-muted-foreground">Manage your sales funnel and customer relationships.</p>
         </div>
-        <ClientActions onAddClient={handleAddClient} />
+        <ClientActions 
+            isOpen={isAddClientOpen} 
+            onOpenChange={setIsAddClientOpen} 
+            onAddClient={handleAddClient} 
+        />
       </div>
 
        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
