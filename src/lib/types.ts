@@ -53,7 +53,6 @@ export interface InvoiceItem {
   description: string;
   quantity: number;
   unitPrice: number;
-  taxId?: string; // Link to a tax rate
 }
 
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'partial' | 'overdue' | 'void';
@@ -81,6 +80,7 @@ export interface Invoice {
   dueDate: string; // ISO String
   currency: string; // e.g., 'USD'
   notes?: string;
+  taxId?: string;
   journalEntryId?: string;
   payments?: InvoicePayment[];
   dunningHistory?: DunningEvent[];
@@ -276,6 +276,7 @@ export interface InvoiceFormData {
   currency: 'USD' | 'EUR' | 'GBP' | 'INR';
   notes?: string;
   items: InvoiceItem[];
+  taxId?: string;
 }
 
 export interface QuotationFormData {

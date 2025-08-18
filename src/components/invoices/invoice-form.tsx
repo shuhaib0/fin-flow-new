@@ -27,12 +27,12 @@ import * as clientService from '@/lib/services/clientService';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command';
+import { Separator } from '../ui/separator';
 
 const invoiceItemSchema = z.object({
   description: z.string().min(1, "Description is required"),
   quantity: z.coerce.number().min(0.1, "Quantity must be positive"),
   unitPrice: z.coerce.number().min(0.01, "Price must be positive"),
-  taxId: z.string().optional(),
 });
 
 const invoiceSchema = z.object({
@@ -43,6 +43,7 @@ const invoiceSchema = z.object({
   currency: z.enum(['USD', 'EUR', 'GBP', 'INR']),
   notes: z.string().optional(),
   items: z.array(invoiceItemSchema).min(1, "At least one item is required"),
+  taxId: z.string().optional(),
 });
 
 export type InvoiceFormData = z.infer<typeof invoiceSchema>;
@@ -77,9 +78,10 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         status: 'draft' as const,
         issueDate: new Date(),
         dueDate: new Date(new Date().setDate(new Date().getDate() + 30)),
-        items: [{ description: '', quantity: 1, unitPrice: 0, taxId: 'none' }],
+        items: [{ description: '', quantity: 1, unitPrice: 0 }],
         currency: companyProfile.baseCurrency as 'USD',
         notes: '',
+        taxId: 'none',
     }
   });
   
@@ -102,14 +104,9 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
       return acc + (quantity * unitPrice);
   }, 0);
 
-  const totalTax = watchedItems.reduce((acc, item) => {
-    const quantity = item.quantity || 0;
-    const unitPrice = item.unitPrice || 0;
-    const lineTotal = quantity * unitPrice;
-    const taxRates = companyProfile.taxRates || [];
-    const taxRate = taxRates.find(t => t.id === item.taxId)?.rate || 0;
-    return acc + (lineTotal * (taxRate / 100));
-  }, 0);
+  const watchedTaxId = form.watch('taxId');
+  const taxRate = companyProfile.taxRates?.find(t => t.id === watchedTaxId)?.rate || 0;
+  const totalTax = subtotal * (taxRate / 100);
 
   const total = subtotal + totalTax;
   
@@ -132,10 +129,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
   const handleFormSubmit = async (data: InvoiceFormData) => {
       const processedData = {
           ...data,
-          items: data.items.map(item => ({
-              ...item,
-              taxId: item.taxId === 'none' ? undefined : item.taxId,
-          })),
+          taxId: data.taxId === 'none' ? undefined : data.taxId,
       };
       await onSubmit(processedData);
       if (mode === 'add') {
@@ -144,9 +138,10 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
             status: 'draft' as const,
             issueDate: new Date(),
             dueDate: new Date(new Date().setDate(new Date().getDate() + 30)),
-            items: [{ description: '', quantity: 1, unitPrice: 0, taxId: 'none' }],
+            items: [{ description: '', quantity: 1, unitPrice: 0 }],
             currency: companyProfile.baseCurrency as 'USD',
             notes: '',
+            taxId: 'none',
           });
       }
   };
@@ -263,61 +258,73 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         
         <Card>
             <CardContent className="p-6 space-y-4">
-                 <div className="grid grid-cols-12 gap-2 text-sm font-medium text-muted-foreground px-1">
-                    <div className="col-span-5">Item</div>
-                    <div className="col-span-1 text-center">Qty</div>
-                    <div className="col-span-2 text-right">Price</div>
-                    <div className="col-span-2 text-center">Tax</div>
-                    <div className="col-span-2 text-right">Total</div>
+                 <div className="grid grid-cols-11 gap-2 text-sm font-medium text-muted-foreground px-1">
+                    <div className="col-span-6">Item</div>
+                    <div className="col-span-2 text-center">Qty</div>
+                    <div className="col-span-3 text-right">Price</div>
                 </div>
                 <div className="space-y-2">
                     {fields.map((field, index) => {
                       const quantity = form.watch(`items.${index}.quantity`) || 0;
                       const unitPrice = form.watch(`items.${index}.unitPrice`) || 0;
-                      const lineTotal = quantity * unitPrice;
                       return (
                         <div key={field.id} className="grid grid-cols-12 gap-2 items-start">
-                            <div className="col-span-5">
+                            <div className="col-span-6">
                                 <InvoiceItemSelect form={form as any} index={index} />
                             </div>
                             <FormField control={form.control} name={`items.${index}.quantity`} render={({ field }) => (
-                            <FormItem className="col-span-1"><FormControl><Input type="number" placeholder="Qty" {...field} className="text-center" /></FormControl><FormMessage /></FormItem>
+                            <FormItem className="col-span-2"><FormControl><Input type="number" placeholder="Qty" {...field} className="text-center" /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name={`items.${index}.unitPrice`} render={({ field }) => (
-                            <FormItem className="col-span-2"><FormControl><Input type="number" placeholder="Price" {...field} className="text-right" /></FormControl><FormMessage /></FormItem>
+                            <FormItem className="col-span-3"><FormControl><Input type="number" placeholder="Price" {...field} className="text-right" /></FormControl><FormMessage /></FormItem>
                             )} />
-                            <FormField control={form.control} name={`items.${index}.taxId`} render={({field}) => (
-                                <FormItem className="col-span-2">
-                                <Select onValueChange={field.onChange} value={field.value ?? 'none'}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Tax"/></SelectTrigger></FormControl>
-                                    <SelectContent>
-                                        <SelectItem value="none">No tax</SelectItem>
-                                        {(companyProfile.taxRates || []).map((tax: TaxRate) => <SelectItem key={tax.id} value={tax.id}>{tax.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                </FormItem>
-                            )}/>
                             <div className="col-span-1 flex items-center justify-end font-medium pt-2 text-right">
-                                ${lineTotal.toFixed(2)}
+                                ${(quantity * unitPrice).toFixed(2)}
                             </div>
                             <Button type="button" variant="ghost" size="icon" className="col-span-1" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
                         </div>
                       )
                     })}
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={() => append({ description: '', quantity: 1, unitPrice: 0, taxId: 'none' })}>
+                <Button type="button" variant="outline" size="sm" onClick={() => append({ description: '', quantity: 1, unitPrice: 0 })}>
                     <PlusCircle className="mr-2 h-4 w-4" /> Add Item
                 </Button>
+                <Separator className="my-4" />
                 <div className="flex justify-end">
-                    <div className="w-full max-w-xs space-y-2">
+                    <div className="w-full max-w-sm space-y-2">
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">Subtotal</span>
                             <span>${subtotal.toFixed(2)}</span>
                         </div>
+                         <FormField
+                            control={form.control}
+                            name="taxId"
+                            render={({ field }) => (
+                            <FormItem className="flex justify-between items-center">
+                                <FormLabel className="text-muted-foreground">Tax</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value ?? 'none'}>
+                                    <FormControl>
+                                        <SelectTrigger className="w-auto max-w-[150px] h-8 text-xs">
+                                            <SelectValue placeholder="Tax" />
+                                        </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="none">No tax</SelectItem>
+                                        {(companyProfile.taxRates || []).map((tax: TaxRate) => 
+                                            <SelectItem key={tax.id} value={tax.id}>
+                                                {tax.name} ({tax.rate}%)
+                                            </SelectItem>
+                                        )}
+                                    </SelectContent>
+                                </Select>
+                            </FormItem>
+                            )}
+                        />
                         <div className="flex justify-between">
-                            <span className="text-muted-foreground">Tax</span>
+                            <span className="text-muted-foreground">Tax Amount</span>
                             <span>${totalTax.toFixed(2)}</span>
                         </div>
+                        <Separator />
                         <div className="flex justify-between font-bold text-lg">
                             <span>Total</span>
                             <span>${total.toFixed(2)}</span>

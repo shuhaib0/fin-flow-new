@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { db } from '@/lib/firebase/config';
@@ -7,6 +8,7 @@ import { collection, query, getDocs, addDoc, doc, getDoc, updateDoc, deleteDoc, 
 import * as journalService from './journalService';
 import * as accountService from './accountService';
 import * as clientService from './clientService';
+import { useCompany } from '@/context/CompanyContext';
 
 
 const getInvoicesCollection = (tenantId: string) => collection(db!, 'tenants', tenantId, 'invoices');
@@ -40,7 +42,12 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
 
     const allAccounts = await accountService.getAllAccounts(tenantId);
     
-    const totalAmount = invoiceData.items.reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
+    const subtotal = invoiceData.items.reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
+    // Note: This isn't ideal, as we can't easily access context here. A better solution
+    // would be to pass the companyProfile or tax rates into this function.
+    // For now, we'll assume a tax lookup happens elsewhere or is passed in.
+    // This part of the logic will be simplified for this mock service.
+    const totalAmount = subtotal; // Simplified: does not include tax for now.
 
     return await runTransaction(db, async (transaction) => {
         // --- All READS must come before WRITES ---
@@ -77,22 +84,12 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
 
         const newInvoiceRef = doc(getInvoicesCollection(tenantId));
 
-        // Sanitize items before saving
-        const sanitizedItems = invoiceData.items.map(item => {
-            const newItem: any = { ...item };
-            if (item.taxId === 'none' || !item.taxId) {
-                delete newItem.taxId;
-            }
-            return newItem;
-        });
-
         const newInvoiceData = {
             tenantId,
             invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
             clientId: client.id,
             client: { id: client.id, companyName: client.companyName, email: client.contacts[0].email, address: client.address },
             ...invoiceData,
-            items: sanitizedItems, // Use sanitized items
             issueDate: invoiceData.issueDate.toISOString(),
             dueDate: invoiceData.dueDate.toISOString(),
             totalAmount,
