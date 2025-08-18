@@ -20,6 +20,7 @@ import * as journalService from '@/lib/services/journalService';
 import * as accountService from '@/lib/services/accountService';
 import { db } from '@/lib/firebase/config';
 import { runTransaction } from 'firebase/firestore';
+import { startOfMonth, endOfMonth, subMonths, format, parse, isValid, startOfYear, endOfYear, startOfQuarter, endOfQuarter } from 'date-fns';
 
 
 export async function performDataAction(input: PerformDataActionInput): Promise<PerformDataActionOutput> {
@@ -206,23 +207,89 @@ const createInvoiceTool = ai.defineTool(
 const getFinancialSummaryTool = ai.defineTool(
   {
     name: 'getFinancialSummary',
-    description: 'Retrieves a financial summary, including total revenue, total expenses, and net profit. Can be filtered by a date range.',
+    description: 'Retrieves a financial summary, including total revenue, total expenses, and net profit. Can be filtered by a date range, supporting natural language like "last month".',
     inputSchema: z.object({
-      fromDate: z.string().optional().describe("The start date for the summary, format YYYY-MM-DD."),
-      toDate: z.string().optional().describe("The end date for the summary, format YYYY-MM-DD.")
+      period: z.string().optional().describe("The time period for the summary (e.g., 'last month', 'this quarter', 'last year', 'YYYY-MM-DD to YYYY-MM-DD'). Defaults to all time if not provided."),
     }),
     outputSchema: z.string(),
   },
-  async (input) => {
-    // This is mock data. A real implementation would query the journal entries.
-    let reportPeriod = "for all time";
-    if(input.fromDate && input.toDate) {
-      reportPeriod = `from ${input.fromDate} to ${input.toDate}`;
+  async (input, context) => {
+    const tenantId = context.auth?.app.tenantId;
+    if (!tenantId) {
+        return 'Error: Could not determine tenant ID.';
     }
 
-    return `Financial Summary ${reportPeriod}: Total Revenue: $50,000, Total Expenses: $20,000, Net Profit: $30,000. 10 invoices are currently pending payment.`;
+    const allAccounts = await accountService.getAllAccounts(tenantId);
+    const allEntries = await journalService.getAllJournalEntries(tenantId);
+    
+    let fromDate: Date | null = null;
+    let toDate: Date | null = null;
+    let reportPeriod = "for all time";
+
+    if (input.period) {
+        const now = new Date();
+        const lowerPeriod = input.period.toLowerCase();
+        
+        if (lowerPeriod.includes('to')) {
+             const dates = lowerPeriod.split('to').map(d => parse(d.trim(), 'yyyy-MM-dd', new Date()));
+             if (dates.length === 2 && isValid(dates[0]) && isValid(dates[1])) {
+                 [fromDate, toDate] = dates;
+             }
+        } else if (lowerPeriod.includes('last month')) {
+            const lastMonth = subMonths(now, 1);
+            fromDate = startOfMonth(lastMonth);
+            toDate = endOfMonth(lastMonth);
+        } else if (lowerPeriod.includes('this month')) {
+            fromDate = startOfMonth(now);
+            toDate = endOfMonth(now);
+        } else if (lowerPeriod.includes('last year')) {
+            const lastYear = subMonths(now, 12);
+            fromDate = startOfYear(lastYear);
+            toDate = endOfYear(lastYear);
+        } else if (lowerPeriod.includes('this year')) {
+            fromDate = startOfYear(now);
+            toDate = endOfYear(now);
+        } else if (lowerPeriod.includes('last quarter')) {
+            const lastQuarter = subMonths(now, 3);
+            fromDate = startOfQuarter(lastQuarter);
+            toDate = endOfQuarter(lastQuarter);
+        } else if (lowerPeriod.includes('this quarter')) {
+            fromDate = startOfQuarter(now);
+            toDate = endOfQuarter(now);
+        }
+        
+        if(fromDate && toDate) {
+            reportPeriod = `from ${format(fromDate, 'PPP')} to ${format(toDate, 'PPP')}`;
+        }
+    }
+    
+    const filteredEntries = allEntries.filter(entry => {
+        if (!fromDate || !toDate) return true;
+        const entryDate = new Date(entry.date);
+        return entryDate >= fromDate && entryDate <= toDate;
+    });
+
+    let totalRevenue = 0;
+    let totalExpenses = 0;
+
+    filteredEntries.forEach(entry => {
+        entry.lines.forEach(line => {
+            const account = allAccounts.find(a => a.id === line.accountId);
+            if(account?.type === 'income' && line.credit > 0) {
+                totalRevenue += line.credit;
+            }
+            if(account?.type === 'expense' && line.debit > 0) {
+                totalExpenses += line.debit;
+            }
+        });
+    });
+
+    const netProfit = totalRevenue - totalExpenses;
+
+    return `Financial Summary ${reportPeriod}: Total Revenue: $${totalRevenue.toLocaleString()}, Total Expenses: $${totalExpenses.toLocaleString()}, Net Profit: $${netProfit.toLocaleString()}.`;
   }
 );
+
 
 const getBalanceSheetTool = ai.defineTool(
     {
@@ -306,7 +373,8 @@ If you can answer a question without a tool, do so.
 If a query cannot be fulfilled using internal tools or data, politely decline.
 Never answer general knowledge questions or perform external lookups.
 When optional information like a date or currency is missing, assume reasonable defaults (today's date, USD).
-Your context includes the user's authentication information, which contains their tenantId. All tool calls are automatically scoped to this tenant.`,
+Your context includes the user's authentication information, which contains their tenantId. All tool calls are automatically scoped to this tenant.
+When presenting a financial summary, state the period clearly.`,
   prompt: `User: {{{query}}}`,
   input: {schema: PerformDataActionInputSchema},
   tools: [
@@ -330,5 +398,7 @@ const performDataActionFlow = ai.defineFlow(
     return await prompt(input, context);
   }
 );
+
+      
 
       
