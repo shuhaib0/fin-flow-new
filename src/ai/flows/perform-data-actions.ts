@@ -23,6 +23,7 @@ import { runTransaction } from 'firebase/firestore';
 
 
 export async function performDataAction(input: PerformDataActionInput): Promise<PerformDataActionOutput> {
+  // Pass the whole context to the prompt so it has access to auth info
   const llmResponse = await performDataActionFlow(input);
   
   const textResponse = llmResponse.output?.message.content.find(p => p.text)?.text;
@@ -34,15 +35,15 @@ export async function performDataAction(input: PerformDataActionInput): Promise<
   // If no direct text response, check for tool output.
   const toolResponsePart = llmResponse.output?.message.content.find(p => p.toolResponse);
   if (toolResponsePart && toolResponsePart.toolResponse) {
-    // Return the output from the first tool call as the result.
-    // In a more complex scenario, we might summarize multiple tool calls.
     const toolOutput = toolResponsePart.toolResponse.parts.find(p => p.content)?.content;
     if (toolOutput) {
+        // The final response from the LLM after seeing the tool output should be in the `text` part.
+        // If not, we can construct a response from the tool's output.
         return { result: `${toolOutput}` };
     }
   }
 
-  return { result: "I was unable to process that request." };
+  return { result: "I was unable to process that request. Please try rephrasing it." };
 }
 
 // Define tool schemas and functions
@@ -83,24 +84,29 @@ const addTransactionTool = ai.defineTool(
             'lyft': 'travel',
             'delta': 'travel',
             'united': 'travel',
+            'consulting': 'consulting',
         };
         const foundKeyword = Object.keys(categoryMap).find(keyword => lowerDesc.includes(keyword));
-        if (foundKeyword) {
-            input.category = categoryMap[foundKeyword];
-        } else {
-            // Default category if none can be inferred
-            input.category = 'miscellaneous';
-        }
+        input.category = foundKeyword ? categoryMap[foundKeyword] : 'miscellaneous';
     }
 
 
     // 2. Infer Type from Category
     if (!input.type) {
       const expenseCategories = ['software', 'travel', 'office', 'marketing', 'salaries', 'miscellaneous'];
-      input.type = expenseCategories.includes(input.category.toLowerCase()) ? 'expense' : 'income';
+      const incomeCategories = ['consulting', 'sales', 'other income'];
+      
+      const lowerCategory = input.category.toLowerCase();
+      if (expenseCategories.includes(lowerCategory)) {
+        input.type = 'expense';
+      } else if (incomeCategories.includes(lowerCategory)) {
+        input.type = 'income';
+      } else {
+        // Default based on common sense if category is new.
+        input.type = 'expense'; 
+      }
     }
     
-    // We need to run this as a transaction
     try {
         const resultMessage = await runTransaction(db, async (transaction) => {
             const allAccounts = await accountService.getAllAccounts(tenantId);
@@ -111,23 +117,28 @@ const addTransactionTool = ai.defineTool(
                 a.subtype.toLowerCase() === input.category?.toLowerCase()
             );
             
-            if (!categoryAccount) {
-                const fallbackSubtype = `other ${input.type}`;
+            // Fallback for expenses
+            if (!categoryAccount && input.type === 'expense') {
                 categoryAccount = allAccounts.find(a => 
-                    a.type === input.type && 
-                    a.subtype.toLowerCase() === fallbackSubtype
+                    a.type === 'expense' && a.subtype.toLowerCase() === 'other expense'
+                );
+            }
+             // Fallback for income
+            if (!categoryAccount && input.type === 'income') {
+                categoryAccount = allAccounts.find(a => 
+                    a.type === 'income' && a.subtype.toLowerCase() === 'other income'
                 );
             }
             
             if (!categoryAccount) {
-                const fallbackSubtype = `other ${input.type}`;
-                throw new Error(`Could not find an appropriate account for category '${input.category}'. Please ensure an account of type '${input.type}' and subtype '${input.category}' or '${fallbackSubtype}' exists.`);
+                 throw new Error(`Could not find an appropriate account for category '${input.category}'. Please ensure an account of type '${input.type}' and subtype '${input.category}' or a fallback ('Other Expense'/'Other Income') exists.`);
             }
             
-            // 4. Find payment account
+            // 4. Find payment account (cash or bank)
             let paymentAccount = allAccounts.find(a => a.type === 'asset' && (a.subtype.toLowerCase() === 'cash' || a.subtype.toLowerCase() === 'bank'));
             
             if (!paymentAccount) {
+                // If no cash/bank, find *any* asset account as a last resort
                 paymentAccount = allAccounts.find(a => a.type === 'asset');
             }
 
@@ -185,8 +196,10 @@ const createInvoiceTool = ai.defineTool(
     outputSchema: z.string(),
   },
   async input => {
-    console.log('Creating invoice:', input);
-    return `Successfully created invoice for ${input.clientName} with due date ${input.dueDate}`;
+    // In a real app, this would use the invoiceService to create the invoice.
+    // For this test, we'll just return a success message.
+    const total = input.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    return `Successfully created a draft invoice for ${input.clientName} for $${total.toFixed(2)}, due on ${input.dueDate}.`;
   }
 );
 
@@ -201,16 +214,13 @@ const getFinancialSummaryTool = ai.defineTool(
     outputSchema: z.string(),
   },
   async (input) => {
-    console.log('Getting financial summary for dates:', input.fromDate, 'to', input.toDate);
-    
-    // In a real app, you would now use input.fromDate and input.toDate
-    // in your database query to filter the results.
+    // This is mock data. A real implementation would query the journal entries.
     let reportPeriod = "for all time";
     if(input.fromDate && input.toDate) {
       reportPeriod = `from ${input.fromDate} to ${input.toDate}`;
     }
 
-    return `Financial Summary ${reportPeriod}: Total Revenue: $50000, Total Expenses: $20000, Net Profit: $30000. 10 invoices pending.`;
+    return `Financial Summary ${reportPeriod}: Total Revenue: $50,000, Total Expenses: $20,000, Net Profit: $30,000. 10 invoices are currently pending payment.`;
   }
 );
 
@@ -251,7 +261,7 @@ const addClientTool = ai.defineTool(
         outputSchema: z.string(),
     },
     async (input) => {
-        console.log('Adding client:', input);
+        // In a real app, this would call clientService.addClient
         return `Successfully added client: ${input.name}.`;
     }
 );
@@ -264,7 +274,7 @@ const convertQuotationToInvoiceTool = ai.defineTool(
         outputSchema: z.string(),
     },
     async (input) => {
-        console.log('Converting quotation to invoice:', input);
+        // In a real app, this would call quotationService and invoiceService
         return `Successfully converted quotation ${input.quotationNumber} to a new invoice.`;
     }
 );
@@ -281,17 +291,17 @@ const getReportTool = ai.defineTool(
         outputSchema: z.string(),
     },
     async (input) => {
-        console.log('Generating report:', input);
-        return `Successfully generated ${input.type} report. [Report data would be here]`;
+        // This is a mock. A real implementation would generate actual report data.
+        return `Successfully generated ${input.type} report. [Mock report data would be here]`;
     }
 );
 
 
 const prompt = ai.definePrompt({
   name: 'financeAgent',
-  system: `You are a financial assistant for a business using the Ailutions software.
+  system: `You are a financial assistant for a business using this accounting software.
 You can only respond based on the user's company data, which is accessed through the provided tools.
-Use the available tools when you need to perform an action or retrieve specific data. After using a tool, provide a friendly confirmation message to the user summarizing what you did.
+Use the available tools when you need to perform an action or retrieve specific data. After using a tool, provide a friendly confirmation message to the user summarizing what you did and the result.
 If you can answer a question without a tool, do so.
 If a query cannot be fulfilled using internal tools or data, politely decline.
 Never answer general knowledge questions or perform external lookups.
@@ -317,7 +327,8 @@ const performDataActionFlow = ai.defineFlow(
     outputSchema: z.any(),
   },
   async (input, context) => {
-    // Pass the whole context to the prompt so it has access to auth info
     return await prompt(input, context);
   }
 );
+
+      
