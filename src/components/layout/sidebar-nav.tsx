@@ -6,7 +6,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, useSidebar } from '@/components/ui/sidebar';
-import { Bot, Home, Users, FileText, Receipt, LogOut, Settings, BarChart, Briefcase, ChevronDown, Target, Clock } from 'lucide-react';
+import { Bot, Home, Users, FileText, Receipt, LogOut, Settings, BarChart, Briefcase, ChevronDown, Target, Clock, Truck } from 'lucide-react';
 import { auth } from '@/lib/firebase/config';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
@@ -65,6 +65,7 @@ export function SidebarNav() {
         { href: '/accounting/ar', label: 'AR Aging', icon: <Clock /> },
         { href: '/transactions', label: 'Journal', icon: <Receipt /> },
         { href: '/bills', label: 'Bills', icon: <Receipt /> },
+        { href: '/vendors', label: 'Vendors', icon: <Truck /> },
       ] 
     },
     { 
