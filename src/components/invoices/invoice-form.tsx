@@ -64,7 +64,8 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
   
   const [isClientPopoverOpen, setClientPopoverOpen] = useState(false);
   const [isAddClientOpen, setIsAddClientOpen] = useState(false);
-  
+  const [searchQuery, setSearchQuery] = useState('');
+
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
     defaultValues: isEdit && invoice ? {
@@ -85,6 +86,20 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         taxId: 'none',
     }
   });
+
+  const selectedClientId = form.watch('clientId');
+
+  useEffect(() => {
+    if (selectedClientId) {
+        const selectedClient = clients.find(c => c.id === selectedClientId);
+        if (selectedClient) {
+            setSearchQuery(selectedClient.companyName);
+        }
+    } else {
+        setSearchQuery('');
+    }
+  }, [selectedClientId, clients]);
+
   
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -112,6 +127,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         const updatedClients = [...clients, newClient];
         onClientsUpdate(updatedClients); // Update parent state
         form.setValue('clientId', newClient.id, { shouldValidate: true });
+        setSearchQuery(newClient.companyName);
         toast({ title: 'Client Added', description: `${newClient.companyName} has been added.` });
         setIsAddClientOpen(false); // Close the 'add client' dialog
         return true; // Indicate success
@@ -138,12 +154,22 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
       }
   };
 
+  const filteredClients =
+    searchQuery === ''
+      ? clients
+      : clients.filter((client) =>
+          client.companyName
+            .toLowerCase()
+            .includes(searchQuery.toLowerCase())
+        );
+
   return (
     <>
     <ClientActions
         isOpen={isAddClientOpen}
         onOpenChange={setIsAddClientOpen}
         onAddClient={handleAddClient}
+        initialValues={{ companyName: searchQuery }}
     />
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
@@ -159,43 +185,33 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                         <Popover open={isClientPopoverOpen} onOpenChange={setClientPopoverOpen}>
                             <PopoverTrigger asChild>
                                 <FormControl>
-                                    <Button
-                                        variant="outline"
-                                        role="combobox"
-                                        className={cn(
-                                            "w-full justify-between",
-                                            !field.value && "text-muted-foreground"
-                                        )}
-                                    >
-                                        {field.value
-                                            ? clients.find(
-                                                (client) => client.id === field.value
-                                            )?.companyName
-                                            : "Select a client"}
-                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                    </Button>
+                                    <div className="relative">
+                                       <Input
+                                          placeholder="Select or create a client..."
+                                          value={searchQuery}
+                                          onChange={(e) => {
+                                            setSearchQuery(e.target.value);
+                                            if (e.target.value === '') {
+                                                field.onChange('');
+                                            }
+                                            setClientPopoverOpen(true);
+                                          }}
+                                          className="pr-10"
+                                        />
+                                        <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 shrink-0 opacity-50" />
+                                    </div>
                                 </FormControl>
                             </PopoverTrigger>
                             <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                                 <Command>
-                                    <CommandInput placeholder="Search clients..." />
                                      <CommandList>
-                                        <CommandEmpty>
-                                             <Button variant="ghost" className="w-full" onClick={() => {
-                                                setClientPopoverOpen(false);
-                                                setIsAddClientOpen(true);
-                                            }}>
-                                                <PlusCircle className="mr-2 h-4 w-4" />
-                                                Create a new client
-                                            </Button>
-                                        </CommandEmpty>
                                         <CommandGroup>
-                                            {clients.map((client) => (
+                                            {filteredClients.map((client) => (
                                                 <CommandItem
-                                                    value={client.companyName}
+                                                    value={client.id}
                                                     key={client.id}
                                                     onSelect={() => {
-                                                        form.setValue("clientId", client.id);
+                                                        field.onChange(client.id);
                                                         setClientPopoverOpen(false);
                                                     }}
                                                 >
@@ -211,6 +227,17 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                                 </CommandItem>
                                             ))}
                                         </CommandGroup>
+                                        {filteredClients.length === 0 && searchQuery !== '' && (
+                                             <CommandItem
+                                                onSelect={() => {
+                                                    setClientPopoverOpen(false);
+                                                    setIsAddClientOpen(true);
+                                                }}
+                                             >
+                                                <PlusCircle className="mr-2 h-4 w-4" />
+                                                Create "{searchQuery}"
+                                             </CommandItem>
+                                        )}
                                      </CommandList>
                                 </Command>
                             </PopoverContent>
