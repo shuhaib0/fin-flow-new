@@ -8,8 +8,6 @@ import { collection, query, getDocs, addDoc, doc, getDoc, updateDoc, deleteDoc, 
 import * as journalService from './journalService';
 import * as accountService from './accountService';
 import * as clientService from './clientService';
-import { useCompany } from '@/context/CompanyContext';
-
 
 const getInvoicesCollection = (tenantId: string) => collection(db!, 'tenants', tenantId, 'invoices');
 const getClientsCollection = (tenantId: string) => collection(db!, 'tenants', tenantId, 'clients');
@@ -43,10 +41,9 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
     const allAccounts = await accountService.getAllAccounts(tenantId);
     
     const subtotal = invoiceData.items.reduce((acc, item) => acc + item.quantity * item.unitPrice, 0);
-    // Note: This isn't ideal, as we can't easily access context here. A better solution
-    // would be to pass the companyProfile or tax rates into this function.
-    // This part of the logic will be simplified for this mock service.
-    const totalAmount = subtotal; // Simplified: does not include tax for now.
+    const taxRate = invoiceData.taxRate || 0;
+    const totalTax = subtotal * (taxRate / 100);
+    const totalAmount = subtotal + totalTax;
 
     return await runTransaction(db, async (transaction) => {
         // --- All READS must come before WRITES ---
@@ -99,11 +96,6 @@ export async function addInvoice(invoiceData: InvoiceFormData, tenantId: string)
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
         };
-
-        // If taxId is 'none' or falsy, delete it to avoid Firestore error
-        if (!newInvoiceData.taxId || newInvoiceData.taxId === 'none') {
-            delete newInvoiceData.taxId;
-        }
         
         transaction.set(newInvoiceRef, newInvoiceData);
 
@@ -128,9 +120,6 @@ export async function updateInvoice(invoiceId: string, updatedData: Partial<Invo
     const docRef = doc(getInvoicesCollection(tenantId), invoiceId);
     
     const dataToUpdate: any = { ...updatedData };
-     if (dataToUpdate.taxId === 'none') {
-        dataToUpdate.taxId = null; // Use null to remove the field if needed, or handle accordingly
-    }
     
     // Note: In a real app, if totalAmount changes, we'd need to void the old journal entry and create a new one.
     // This requires complex logic not suitable for this mock update.

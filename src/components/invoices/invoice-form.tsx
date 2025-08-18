@@ -12,14 +12,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, PlusCircle, Trash2, Save, Loader2, ChevronsUpDown, Check } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, Save, Loader2, ChevronsUpDown, Check, Percent } from 'lucide-react';
 import type { Client, Invoice, InvoiceStatus, TaxRate } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { InvoiceItemSelect } from './invoice-item-select';
 import { useCompany } from '@/context/CompanyContext';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { ClientActions } from '../clients/client-actions';
 import * as clientService from '@/lib/services/clientService';
 import { useAuth } from '@/context/AuthContext';
@@ -41,7 +41,7 @@ const invoiceSchema = z.object({
   currency: z.enum(['USD', 'EUR', 'GBP', 'INR']),
   notes: z.string().optional(),
   items: z.array(invoiceItemSchema).min(1, "At least one item is required"),
-  taxId: z.string().optional(),
+  taxRate: z.coerce.number().optional(),
 });
 
 export type InvoiceFormData = z.infer<typeof invoiceSchema>;
@@ -64,7 +64,8 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
   
   const [isClientPopoverOpen, setClientPopoverOpen] = useState(false);
   const [isAddClientOpen, setIsAddClientOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [clientSearch, setClientSearch] = useState("");
+
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
@@ -74,7 +75,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         issueDate: new Date(invoice.issueDate), // Convert string to Date
         dueDate: new Date(invoice.dueDate),
         notes: invoice.notes || '',
-        taxId: invoice.taxId || 'none',
+        taxRate: invoice.taxRate || 0,
     } : {
         clientId: '',
         status: 'draft' as const,
@@ -83,18 +84,18 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         items: [{ description: '', quantity: 1, unitPrice: 0 }],
         currency: companyProfile.baseCurrency as 'USD',
         notes: '',
-        taxId: 'none',
+        taxRate: 0,
     }
   });
 
   const selectedClientId = form.watch('clientId');
 
   useEffect(() => {
-    const selectedClient = clients.find(c => c.id === selectedClientId);
-    if (selectedClient) {
-      setSearchQuery(selectedClient.companyName);
-    } else {
-        setSearchQuery('');
+    if (selectedClientId) {
+      const selectedClient = clients.find(c => c.id === selectedClientId);
+      if (selectedClient) {
+        setClientSearch(selectedClient.companyName);
+      }
     }
   }, [selectedClientId, clients]);
 
@@ -112,8 +113,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
       return acc + (quantity * unitPrice);
   }, 0);
 
-  const watchedTaxId = form.watch('taxId');
-  const taxRate = companyProfile.taxRates?.find(t => t.id === watchedTaxId)?.rate || 0;
+  const taxRate = form.watch('taxRate') || 0;
   const totalTax = subtotal * (taxRate / 100);
 
   const total = subtotal + totalTax;
@@ -125,7 +125,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         const updatedClients = [...clients, newClient];
         onClientsUpdate(updatedClients); // Update parent state
         form.setValue('clientId', newClient.id, { shouldValidate: true });
-        setSearchQuery(newClient.companyName);
+        setClientSearch(newClient.companyName);
         toast({ title: 'Client Added', description: `${newClient.companyName} has been added.` });
         setIsAddClientOpen(false); // Close the 'add client' dialog
         return true; // Indicate success
@@ -147,24 +147,25 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
             items: [{ description: '', quantity: 1, unitPrice: 0 }],
             currency: companyProfile.baseCurrency as 'USD',
             notes: '',
-            taxId: 'none',
+            taxRate: 0,
           });
+          setClientSearch('');
       }
   };
   
   const handleClientSelect = (client: Client) => {
     form.setValue('clientId', client.id);
-    setSearchQuery(client.companyName);
+    setClientSearch(client.companyName);
     setClientPopoverOpen(false);
   };
 
   const filteredClients =
-    searchQuery === '' || clients.find(c => c.companyName.toLowerCase() === searchQuery.toLowerCase())
+    clientSearch === ''
       ? clients
       : clients.filter((client) =>
           client.companyName
             .toLowerCase()
-            .includes(searchQuery.toLowerCase())
+            .includes(clientSearch.toLowerCase())
         );
 
   return (
@@ -173,7 +174,7 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
         isOpen={isAddClientOpen}
         onOpenChange={setIsAddClientOpen}
         onAddClient={handleAddClient}
-        initialValues={{ companyName: searchQuery }}
+        initialValues={{ companyName: clientSearch }}
     />
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
@@ -208,18 +209,30 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                             </PopoverTrigger>
                             <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
                                 <Command>
-                                    <CommandInput placeholder="Search client..." onValueChange={setSearchQuery}/>
+                                    <CommandInput placeholder="Search client..." onValueChange={setClientSearch}/>
                                      <CommandList>
-                                        <CommandEmpty>No client found.</CommandEmpty>
+                                        <CommandEmpty>
+                                            <div className="p-2 text-center text-sm">
+                                                No client found.
+                                                <Button 
+                                                    variant="link" 
+                                                    className="p-1 h-auto"
+                                                    onMouseDown={(e) => {
+                                                        e.preventDefault();
+                                                        setClientPopoverOpen(false);
+                                                        setIsAddClientOpen(true);
+                                                    }}
+                                                >
+                                                    Create "{clientSearch}"
+                                                </Button>
+                                            </div>
+                                        </CommandEmpty>
                                         <CommandGroup>
                                             {filteredClients.map((client) => (
                                                 <CommandItem
                                                     value={client.companyName}
                                                     key={client.id}
-                                                    onSelect={() => {
-                                                        form.setValue("clientId", client.id)
-                                                        setClientPopoverOpen(false)
-                                                    }}
+                                                    onSelect={() => handleClientSelect(client)}
                                                 >
                                                     <Check
                                                         className={cn(
@@ -232,17 +245,6 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                                     {client.companyName}
                                                 </CommandItem>
                                             ))}
-                                            {filteredClients.length === 0 && searchQuery !== '' && (
-                                             <CommandItem
-                                                onSelect={() => {
-                                                    setClientPopoverOpen(false);
-                                                    setIsAddClientOpen(true);
-                                                }}
-                                             >
-                                                <PlusCircle className="mr-2 h-4 w-4" />
-                                                Create "{searchQuery}"
-                                             </CommandItem>
-                                            )}
                                         </CommandGroup>
                                      </CommandList>
                                 </Command>
@@ -334,25 +336,16 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                         </div>
                          <FormField
                             control={form.control}
-                            name="taxId"
+                            name="taxRate"
                             render={({ field }) => (
                             <FormItem className="flex justify-between items-center">
                                 <FormLabel className="text-muted-foreground">Tax</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value ?? 'none'}>
+                                <div className="relative w-[150px]">
                                     <FormControl>
-                                        <SelectTrigger className="w-auto max-w-[150px] h-8 text-xs">
-                                            <SelectValue placeholder="Tax" />
-                                        </SelectTrigger>
+                                        <Input type="number" placeholder="0" {...field} className="text-right pr-7"/>
                                     </FormControl>
-                                    <SelectContent>
-                                        <SelectItem value="none">No tax</SelectItem>
-                                        {(companyProfile.taxRates || []).map((tax: TaxRate) => 
-                                            <SelectItem key={tax.id} value={tax.id}>
-                                                {tax.name} ({tax.rate}%)
-                                            </SelectItem>
-                                        )}
-                                    </SelectContent>
-                                </Select>
+                                    <Percent className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                </div>
                             </FormItem>
                             )}
                         />

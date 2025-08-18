@@ -80,7 +80,8 @@ export interface Invoice {
   dueDate: string; // ISO String
   currency: string; // e.g., 'USD'
   notes?: string;
-  taxId?: string;
+  taxId?: string; // Kept for backwards compatibility if needed
+  taxRate?: number;
   journalEntryId?: string;
   payments?: InvoicePayment[];
   dunningHistory?: DunningEvent[];
@@ -276,7 +277,7 @@ export interface InvoiceFormData {
   currency: 'USD' | 'EUR' | 'GBP' | 'INR';
   notes?: string;
   items: InvoiceItem[];
-  taxId?: string;
+  taxRate?: number;
 }
 
 export interface QuotationFormData {

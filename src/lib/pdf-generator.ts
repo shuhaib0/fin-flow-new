@@ -140,8 +140,7 @@ export const generateInvoicePdf = (invoice: Invoice, companyProfile: CompanyProf
   let currentY = finalY + 15;
 
   const subtotal = invoice.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
-  const taxRateInfo = companyProfile.taxRates?.find(t => t.id === invoice.taxId);
-  const taxRate = taxRateInfo?.rate || 0;
+  const taxRate = invoice.taxRate || 0;
   const totalTax = subtotal * (taxRate / 100);
 
   doc.setFont(bodyFont, 'normal');
@@ -152,8 +151,8 @@ export const generateInvoicePdf = (invoice: Invoice, companyProfile: CompanyProf
   doc.text(`${currencySymbol}${subtotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, valueX, currentY, { align: 'right' });
   currentY += 7;
   
-  if (taxRate > 0 && taxRateInfo) {
-    doc.text(`Tax (${taxRateInfo.name} ${taxRate}%):`, totalsX, currentY);
+  if (taxRate > 0) {
+    doc.text(`Tax (${taxRate}%):`, totalsX, currentY);
     doc.text(`${currencySymbol}${totalTax.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, valueX, currentY, { align: 'right' });
     currentY += 10;
   }
