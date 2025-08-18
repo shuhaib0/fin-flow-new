@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import withAuth from "@/components/auth/withAuth";
 import { MoreHorizontal, Receipt, Upload } from "lucide-react";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useCallback } from "react";
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { TransactionActions } from '@/components/transactions/transaction-actions';
@@ -34,27 +34,28 @@ function BillsPage() {
     const [selectedEntry, setSelectedEntry] = useState<JournalEntry | null>(null);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
 
-    useEffect(() => {
-        async function fetchData() {
-            if (!appUser?.tenantId) return;
-            try {
-                setLoading(true);
-                const [fetchedAccounts, fetchedJournalEntries] = await Promise.all([
-                    accountService.getAllAccounts(appUser.tenantId),
-                    journalService.getAllJournalEntries(appUser.tenantId),
-                ]);
-                setAccounts(fetchedAccounts);
-                setJournalEntries(fetchedJournalEntries);
-            } catch (error) {
-                console.error("Failed to fetch bills data:", error);
-            } finally {
-                setLoading(false);
-            }
+    const fetchData = useCallback(async () => {
+        if (!appUser?.tenantId) return;
+        try {
+            setLoading(true);
+            const [fetchedAccounts, fetchedJournalEntries] = await Promise.all([
+                accountService.getAllAccounts(appUser.tenantId),
+                journalService.getAllJournalEntries(appUser.tenantId),
+            ]);
+            setAccounts(fetchedAccounts);
+            setJournalEntries(fetchedJournalEntries);
+        } catch (error) {
+            console.error("Failed to fetch bills data:", error);
+        } finally {
+            setLoading(false);
         }
+    }, [appUser]);
+
+    useEffect(() => {
         if (appUser?.tenantId) {
             fetchData();
         }
-    }, [appUser]);
+    }, [appUser, fetchData]);
 
     const expenseEntries = useMemo(() => {
         return journalEntries.filter(entry => {
@@ -112,7 +113,7 @@ function BillsPage() {
                 </div>
                 <div className="flex items-center gap-2">
                     <Button variant="outline"><Upload className="mr-2" /> Upload Bill</Button>
-                    <TransactionActions accounts={accounts} onAddTransaction={() => {}} />
+                    <TransactionActions accounts={accounts} onTransactionAdded={fetchData} />
                 </div>
             </div>
 
