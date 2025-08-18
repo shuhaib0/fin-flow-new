@@ -192,9 +192,9 @@ export function InvoiceForm({ invoice, clients, onClientsUpdate, mode, onSubmit,
                                     <CommandItem
                                       value={client.id}
                                       key={client.id}
-                                      onSelect={() => {
-                                        form.setValue("clientId", client.id);
-                                        setClientPopoverOpen(false);
+                                      onSelect={(currentValue) => {
+                                        form.setValue("clientId", currentValue === field.value ? "" : currentValue)
+                                        setClientPopoverOpen(false)
                                       }}
                                     >
                                       <Check
